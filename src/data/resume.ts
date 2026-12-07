@@ -18,7 +18,8 @@ export type IconName =
   | 'terminal'
   | 'box'
   | 'monitor'
-  | 'eye';
+  | 'eye'
+  | 'book';
 
 export interface Project {
   /** 决定详情页地址：/projects/<slug>/ */
@@ -376,6 +377,9 @@ export const resume = {
         en: 'A pluginized BYOK agent workbench. Code (coding agent, working directory as project) and Design (infinite canvas) modes; the server is a plugin kernel where third-party plugins contribute tools / prompt fragments / HTTP routes / UI panels. Ships as a local desktop bundle (embedded Postgres + runtimes, zero install), Docker self-hosting, or a multi-tenant cloud.',
       },
       tech: ['Next.js 16', 'React 19', 'Fastify 5', 'LangChain', 'PostgreSQL'],
+      links: {
+        repo: 'https://github.com/IsKenKenYa/KenFutWork',
+      },
       highlights: {
         zh: [
           '插件内核：第三方插件以 tools / systemPrompt / routes / ui 四面能力扩展平台，且拿不到内核服务',
@@ -494,6 +498,41 @@ export const resume = {
       },
       links: {
         repo: 'https://github.com/IsKenKenYa/1Panel-Client',
+      },
+    },
+    {
+      slug: 'kenfutwiki',
+      icon: 'book',
+      logo: '/logos/kenfutwiki.png',
+      period: { zh: '2026.11 – 至今', en: '2026.11 – present' },
+      status: { zh: '开源 · PandaWiki 发行版', en: 'Open source · PandaWiki distro' },
+      title: {
+        zh: 'KenFutWiki — AI 知识库（PandaWiki 发行版）',
+        en: 'KenFutWiki — AI Knowledge Base (PandaWiki distro)',
+      },
+      tagline: {
+        zh: '基于 PandaWiki 持续维护与加固的开源知识库',
+        en: 'An open-source knowledge base — a maintained, hardened PandaWiki fork',
+      },
+      description: {
+        zh: '基于开源项目 PandaWiki 维护的发行版：AI 大模型驱动的知识库 / 产品文档 / FAQ 系统。持续合入上游安全修复，并叠加自有加固与管理端优化。',
+        en: 'A maintained distribution of PandaWiki (an AI-powered knowledge base for product docs / FAQs): continuously merging upstream security fixes plus our own hardening and admin improvements.',
+      },
+      tech: ['TypeScript', 'PandaWiki'],
+      highlights: {
+        zh: [
+          '上游维护：跟踪并合入 PandaWiki 上游修复（v3.87.7 文件上传加固与静态文件响应头、RAG 幂等加固），剔除 SaaS 推广横幅',
+          '自有加固：管理端强化文章与文档的区分；阻止密码管理器误填模型与存储密钥',
+          '品牌化与文档：KenFutWiki 品牌 LOGO，README 重写为部署文档；prune 脚本带自定义 UA',
+        ],
+        en: [
+          'Upstream maintenance: tracking and merging PandaWiki fixes (v3.87.7 upload hardening and static-file response headers, RAG idempotency), with SaaS promo banners stripped',
+          'Our own hardening: clearer admin separation of articles vs documents; password managers blocked from autofilling model and storage secrets',
+          'Branding & docs: KenFutWiki logo, README rewritten as a deployment guide, custom-UA prune script',
+        ],
+      },
+      links: {
+        repo: 'https://github.com/IsKenKenYa/KenFutWiki',
       },
     },
     {
