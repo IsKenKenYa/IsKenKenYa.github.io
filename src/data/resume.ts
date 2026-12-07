@@ -17,7 +17,8 @@ export type IconName =
   | 'server'
   | 'terminal'
   | 'box'
-  | 'monitor';
+  | 'monitor'
+  | 'eye';
 
 export interface Project {
   /** 决定详情页地址：/projects/<slug>/ */
@@ -391,17 +392,86 @@ export const resume = {
       },
     },
     {
+      slug: 'kenfutremote',
+      icon: 'monitor',
+      logo: '/logos/kenfutremote.svg',
+      period: { zh: '2026.12 – 至今', en: '2026.12 – present' },
+      status: { zh: '开源 · AGPL-3.0', en: 'Open source · AGPL-3.0' },
+      title: { zh: 'KenFutRemote — 鸿蒙原生远控', en: 'KenFutRemote — Native Remote Control' },
+      tagline: {
+        zh: '纯原生、真满帧的双向远控与串流平台（无 WebView / Electron）',
+        en: 'Pure-native, ultra-low-latency remote desktop & game streaming (no WebView/Electron)',
+      },
+      description: {
+        zh: '纯原生、双向（Windows + macOS）的开源全能远控与串流平台（AGPL-3.0）：GPU 零拷贝管线做到真 60 / 144FPS+，Rust 共享核心 + 原生 UI 壳，单端口 QUIC 传输与 E2EE 媒体流，自托管多租户服务端。理念上融合 Sunshine / Apollo + EasyTier + RustDesk。',
+        en: 'A pure-native, bidirectional (Windows + macOS) open-source remote desktop and game-streaming platform (AGPL-3.0): a GPU zero-copy pipeline for true 60 / 144FPS+, a shared Rust core with authentic native UI shells, single-port QUIC transport with E2EE media, and a self-hostable multi-tenant server. Ideas merged from Sunshine / Apollo + EasyTier + RustDesk.',
+      },
+      tech: ['Rust', 'SwiftUI', 'WinUI 3', 'QUIC', 'D3D11 / Metal'],
+      highlights: {
+        zh: [
+          '零拷贝管线：Windows（D3D11 + NVENC / AMF / QSV）与 macOS（ScreenCaptureKit + VideoToolbox）硬编 H.264 / HEVC / AV1，真 60 / 144FPS+；macOS 客户端含 10-bit P010 Metal 渲染路径',
+          '传输与安全：单端口 QUIC + TLS 1.3，ALPN 多路复用认证、E2EE 媒体流与 TCP 端口转发；Windows Session 0 / SAS / 隐私屏与 macOS 虚拟显示器',
+          '自托管多租户服务端（axum + sqlx + quinn BBR 中继）：租户 / 用户 / 设备 / 好友共享 ACL、云地址簿、TOTP 2FA、审计日志、令牌桶限速与内嵌零依赖 /admin 控制台',
+          '原生三端壳：macOS 纯 SwiftUI + AppKit + 独立 CAMetalLayer（Swift 6）；Windows WinUI 3 + Win32 HWND + D3D11 FLIP_DISCARD 保 DirectFlip 零延迟',
+          '协作扩展：文件剪贴板、双栏文件浏览器、真 PTY 终端、端口转发、6 阶段遥测 HUD',
+        ],
+        en: [
+          'Zero-copy pipeline: hardware encode H.264 / HEVC / AV1 on Windows (D3D11 + NVENC / AMF / QSV) and macOS (ScreenCaptureKit + VideoToolbox) for true 60 / 144FPS+; the macOS client ships a 10-bit P010 Metal render path',
+          'Transport & security: single-port QUIC + TLS 1.3 with ALPN-multiplexed auth, E2EE media and TCP port forwarding; Windows Session 0 / SAS / privacy screen and macOS virtual display',
+          'Self-hostable multi-tenant Rust server (axum + sqlx + quinn BBR relay): tenant / user / device / friend-share ACL, cloud address book, TOTP 2FA, audit logs, token-bucket rate limiting and an embedded zero-dependency /admin console',
+          'Authentic native shells: pure SwiftUI + AppKit + dedicated CAMetalLayer on macOS (Swift 6); WinUI 3 + Win32 HWND + D3D11 FLIP_DISCARD on Windows to preserve DirectFlip zero-latency',
+          'Collaborative extensions: delayed-materialization file clipboard, dual-pane file browser, real PTY terminal, authenticated port forwarding, 6-stage telemetry HUD',
+        ],
+      },
+      links: {
+        repo: 'https://github.com/IsKenKenYa/KenFutRemote',
+      },
+    },
+    {
+      slug: 'agentwatch',
+      icon: 'eye',
+      logo: '/logos/agentwatch.png',
+      period: { zh: '2026.11 – 至今', en: '2026.11 – present' },
+      status: { zh: '开发中 · GPL-3.0', en: 'In development · GPL-3.0' },
+      title: {
+        zh: 'AgentWatch — Coding Agent 观察与调度台',
+        en: 'AgentWatch — Coding-Agent Watchtower & Scheduler',
+      },
+      tagline: {
+        zh: '手机提醒 + 多 Agent 团队 + 三层隐私，一个控制面',
+        en: 'Phone alerts, multi-agent teamwork and tiered privacy in one control plane',
+      },
+      description: {
+        zh: 'Agent 在电脑上干活，AgentWatch 把提醒送到手机：把同一台电脑上的多个 coding Agent 连成一个可调度团队。支持 Claude Code、Codex、ZCode、Grok Build、OpenCode 等 14 款 harness；它本身不是 harness——只做观察、消息中转、任务调度与共享记忆，不发模型请求、不碰 API Key。',
+        en: 'Agents work on your computer; AgentWatch pushes the alerts to your phone and wires multiple coding agents on one machine into a schedulable team. Supports 14 harnesses (Claude Code, Codex, ZCode, Grok Build, OpenCode and more) — it is not a harness itself: observation, message relay, task scheduling and shared memory only, with no model requests and no API-key handling.',
+      },
+      tech: ['Agent 编排', 'MCP', 'PTY / ConPTY', 'E2EE'],
+      highlights: {
+        zh: [
+          '14 款 harness 接入：Claude Code、Codex、ZCode、Grok Build、OpenCode 等保留各自 Agent 循环与登录态；观察模式读 hooks / 插件 / 本地会话日志，受管模式以 PTY / ConPTY / stream-json 持有会话',
+          '三层隐私模型：L0 平台只见固定标题 + 不透明 ID + 脱敏计数；L1 完整数据留本机 SQLite 与 127.0.0.1 控制台；L2 手机端仅收 E2EE 密文——平台永远拿不到密钥；local_only 模式禁用一切外联',
+          '多 Agent 团队：共享记忆、任务调度与消息中转；Agent 经 MCP 加入（消息 / 任务 / 共享记忆），手机系统推送 + PWA 收件箱与控制台',
+        ],
+        en: [
+          '14-harness support: Claude Code, Codex, ZCode, Grok Build, OpenCode and more keep their own agent loops and logins; observe mode reads hooks / plugins / local session logs, managed mode owns sessions via PTY / ConPTY / stream-json',
+          'Three-tier privacy: L0 shows the platform only fixed titles, opaque IDs and masked counts; L1 keeps full data in local SQLite and a 127.0.0.1 console; L2 delivers E2EE ciphertext to the paired phone — the platform never sees keys; local_only mode disables every outbound channel',
+          'Multi-agent team: shared memory, task scheduling and message relay; agents join via MCP (messages / tasks / shared memory), with phone push notifications plus a PWA inbox and console',
+        ],
+      },
+    },
+    {
       slug: '1panel-client',
       icon: 'server',
+      logo: '/logos/kenpanel.png',
       period: { zh: '2025.12 – 至今', en: '2025.12 – present' },
       status: { zh: '开源 · 持续维护', en: 'Open source · in active development' },
       title: {
-        zh: '1Panel-Client 跨平台管理客户端',
-        en: '1Panel-Client — Cross-platform Management Client',
+        zh: 'KenPanel — 1Panel 第三方跨平台客户端',
+        en: 'KenPanel — Unofficial 1Panel Multi-platform Client',
       },
       tagline: {
-        zh: '开源 · 34 个运维模块 · 425+ API 端点',
-        en: 'Open source · 34 modules · 425+ API endpoints',
+        zh: '开源 · 34 个运维模块 · 425+ API 端点（原名 1Panel-Client）',
+        en: 'Open source · 34 modules · 425+ API endpoints (formerly 1Panel-Client)',
       },
       description: {
         zh: '面向 1Panel 服务器运维面板的第三方跨平台客户端（开源），支持 Android / iOS / 鸿蒙 / Windows / macOS，覆盖 34 个运维模块、425+ API 端点。',
