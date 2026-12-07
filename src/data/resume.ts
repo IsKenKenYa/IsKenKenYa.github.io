@@ -287,8 +287,8 @@ export const resume = {
         en: 'Woowu’s agent-based AIGC creation platform',
       },
       description: {
-        zh: '挖物（Woowu）旗下对话驱动的 AI 创作平台（内部商业项目，已上线 wa.woowuclub.com）：在无限画布上与 Agent 对话，完成图片 / 视频生成、素材管理、画布排版和导出；同时提供电商创作技能、消息中心、文档阅读、MCP / CLI 开放接入与运营后台。',
-        en: 'Woowu’s dialogue-driven AI creation platform (internal commercial product, live at wa.woowuclub.com): talk to an agent on an infinite canvas to generate images / videos, manage assets, arrange the canvas and export — plus e-commerce skills, a message center, document reading, MCP / CLI access and an admin console.',
+        zh: '挖物（Woowu）旗下对话驱动的 AI 创作平台（内部商业项目，已上线 wa.woowuclub.com）：在无限画布上与 Agent 对话，完成图片 / 视频生成、素材管理、画布排版和导出；同时提供电商创作技能、消息中心、文档阅读、桌面客户端、MCP / CLI 开放接入、海外独立部署与运营后台。',
+        en: 'Woowu’s dialogue-driven AI creation platform (internal commercial product, live at wa.woowuclub.com): talk to an agent on an infinite canvas to generate images / videos, manage assets, arrange the canvas and export — plus e-commerce skills, a message center, document reading, a desktop client, MCP / CLI access, an overseas deployment and an admin console.',
       },
       tech: [
         'TypeScript',
@@ -301,6 +301,9 @@ export const resume = {
         'BullMQ',
         'PostgreSQL',
         'Vue 3',
+        'Electron',
+        'MCP',
+        'Better Auth',
       ],
       highlights: {
         zh: [
@@ -308,7 +311,8 @@ export const resume = {
           '媒体生成：图片 / 视频异步任务管线，接入 Seedream、GPT Image、Nano Banana 2、Seedance、MiniMax Hailuo 等多供应商；持久化上游任务号，失败或重启后继续执行；超时、失败分类、自动重试、退款与终态对账',
           '画布与素材：基于 Excalidraw 实现 Asset / Placement / Layer 分离与 revision 并发控制；抠图、高清、扩图、消除、长图合成等画布 AI 工具，统一计费与输出',
           '商业域与后台：会员、积分（挖豆）、订单、支付、退款、发票、签到、邀请与佣金结算，余额变更与不可变流水同事务提交；Vue 3 + Element Plus 运营后台；SearXNG 联网搜索与 OSS / MinIO 存储',
-          '产品交付：7 期公开更新——生成确认卡、电商技能（亚马逊主图套系 / A+ 详情页 / 营销套图 / UGC 视频）、消息中心、文档多模态输入、MCP / CLI 开放接入、中英文界面',
+          '产品交付：7 期公开更新——生成确认卡、电商技能（亚马逊主图套系 / A+ 详情页 / 营销套图 / UGC 视频）、消息中心、文档多模态输入、中英文界面',
+          '多端与开放接入：Electron 桌面客户端（登录接力、本地文件、下载、通知、本地执行沙箱，macOS / Windows 打包与更新向导）；Streamable HTTP MCP 服务与 CLI（OAuth、凭据存储、平台 Agent 委派、会话续接）；海外独立部署（Better Auth + Google 登录、独立数据库与 Worker，商业接口不依赖国内服务）',
           '工程与发布：Web / API / Worker / Admin / Desktop / CLI 多应用 monorepo；1,100+ 自动化测试文件；545 个前向数据库迁移（SHA-256 校验）；Gitea Actions CI / CD，一次构建、双环境部署',
         ],
         en: [
@@ -316,7 +320,8 @@ export const resume = {
           'Media generation: async image / video pipelines across providers (Seedream, GPT Image, Nano Banana 2, Seedance, MiniMax Hailuo and more); persisted upstream task IDs survive failures and restarts; timeouts, failure classification, auto-retry, refunds and terminal-state reconciliation',
           'Canvas & assets: Asset / Placement / Layer separation with revision concurrency control on Excalidraw; canvas AI tools (matting, upscaling, outpainting, removal, long-image stitching) with unified billing and output',
           'Commerce & admin: memberships, credits, orders, payments, refunds, invoices, check-ins, referrals and commission settlement — balance changes and immutable ledger committed in one transaction; Vue 3 + Element Plus admin console; SearXNG web search and OSS / MinIO storage',
-          'Product delivery: 7 public update cycles — generation confirmation cards, e-commerce skills (Amazon main-image sets / A+ pages / marketing bundles / UGC video), message center, multimodal document input, MCP / CLI access, zh/en i18n',
+          'Product delivery: 7 public update cycles — generation confirmation cards, e-commerce skills (Amazon main-image sets / A+ pages / marketing bundles / UGC video), message center, multimodal document input, zh/en i18n',
+          'Multi-platform & open access: Electron desktop client (login handoff, local files, downloads, notifications, local sandbox; macOS / Windows packaging and update wizards), Streamable HTTP MCP service and CLI (OAuth, credential storage, platform-agent delegation, session continuation), and an overseas standalone deployment (Better Auth + Google login, isolated database and worker)',
           'Engineering & release: multi-app monorepo (Web / API / Worker / Admin / Desktop / CLI); 1,100+ automated test files; 545 forward database migrations with SHA-256 checks; Gitea Actions CI/CD, one build deployed to two environments',
         ],
       },
@@ -351,36 +356,6 @@ export const resume = {
           'Previz system: one-click script preview, day/night scene switching, path animation and occlusion avoidance',
           'Document model with atomic edit commands: undo / redo, runtime clock and save isolation; viewfinder, timeline, camera plan, storyboard board and shot list',
           'Export: local PNG / MP4 and ZIP delivery packages with screenshot-annotated shot and edit lists',
-        ],
-      },
-    },
-    {
-      slug: 'woowu-desktop-mcp',
-      icon: 'monitor',
-      period: { zh: '2026.10 – 2026.11', en: '2026.10 – 2026.11' },
-      title: {
-        zh: 'WoowuAgent 桌面端 · MCP / CLI · 海外独立部署',
-        en: 'WoowuAgent Desktop, MCP/CLI & Overseas Deployment',
-      },
-      tagline: {
-        zh: 'Electron 桌面客户端 + 开放接入 + 海外独立部署',
-        en: 'Electron desktop client, open access and overseas deployment',
-      },
-      description: {
-        zh: 'WoowuAgent 的多端与开放生态：Electron 桌面客户端（登录接力、本地文件、下载、通知与本地执行沙箱）；Streamable HTTP MCP 服务与 CLI（OAuth 授权、凭据存储、平台 Agent 委派、会话续接与媒体生成）；以及面向海外的独立部署（Better Auth + Google 登录，独立数据库与 Worker，商业接口不依赖国内服务）。',
-        en: 'WoowuAgent’s multi-platform and open ecosystem: an Electron desktop client (login handoff, local files, downloads, notifications, local execution sandbox), a Streamable HTTP MCP service and CLI (OAuth, credential storage, platform-agent delegation, session continuation, media generation), and an overseas standalone deployment (Better Auth + Google login with an isolated database and worker).',
-      },
-      tech: ['Electron', 'MCP', 'Node.js', 'Better Auth'],
-      highlights: {
-        zh: [
-          'Electron 桌面端：加载线上工作台，提供登录接力、本地文件、下载、通知和本地执行沙箱；完成 macOS / Windows 打包、安装与更新向导',
-          'MCP / CLI：Streamable HTTP MCP 服务与 CLI（Node 包 + 独立可执行文件），支持 OAuth 授权、凭据存储、平台 Agent 委派、会话续接、图片 / 视频生成与画布操作',
-          '海外独立部署：Better Auth + Google 登录替换国内统一登录，独立数据库与 Redis 命名空间、独立 Worker，商业接口不依赖国内服务；完成 Windows 本机登录、创作、扣费、退款与重启恢复验收',
-        ],
-        en: [
-          'Electron desktop: loads the online workspace with login handoff, local files, downloads, notifications and a local execution sandbox; macOS / Windows packaging, install and update wizards',
-          'MCP / CLI: Streamable HTTP MCP service and CLI (npm package + standalone binary) with OAuth authorization, credential storage, platform-agent delegation, session continuation, image / video generation and canvas operations',
-          'Overseas deployment: Better Auth + Google login replacing the domestic unified login, isolated database and Redis namespace with a dedicated worker, commerce APIs independent of domestic services; full Windows acceptance on login, creation, billing, refunds and restart recovery',
         ],
       },
     },
