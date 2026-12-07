@@ -11,7 +11,13 @@
 
 export type Localized<T> = { zh: T; en: T };
 
-export type IconName = 'sparkles' | 'message' | 'server' | 'terminal';
+export type IconName =
+  | 'sparkles'
+  | 'message'
+  | 'server'
+  | 'terminal'
+  | 'box'
+  | 'monitor';
 
 export interface Project {
   /** 决定详情页地址：/projects/<slug>/ */
@@ -69,19 +75,19 @@ export const resume = {
     openTo: { zh: '求职意向：全栈工程师', en: 'Open to full-stack roles' },
     location: { zh: '福建 · 福州', en: 'Fuzhou, China' },
     intro: {
-      zh: '全栈方向：Flutter 多端、React / Next.js、Vue3 都有实际项目落地。参与过从 0 到 1 的 AIGC 商业平台（已上线），维护一个跨平台开源客户端。重视工程规范与隐私脱敏，日常用 AI 工具链提效。',
-      en: 'Full-stack developer with real project experience across Flutter, React / Next.js and Vue3. Took part in building an AIGC SaaS platform from zero to launch, and maintain a cross-platform open-source client. I care about engineering discipline and privacy, and lean on AI tooling to move fast.',
+      zh: '全栈 / AI 应用方向：Flutter 多端、React / Next.js、Vue3 都有实际项目落地。参与 AI 创作平台从 MVP 到商用上线（Agent 编排、媒体生成与商业化闭环），维护一个跨平台开源客户端。重视工程规范与隐私脱敏，日常用 AI 工具链提效。',
+      en: 'Full-stack / AI application developer with real delivery across Flutter, React / Next.js and Vue3. Took an AI creation platform from MVP to commercial launch (agent orchestration, media generation and monetization), and maintain a cross-platform open-source client. I care about engineering discipline and privacy, and lean on AI tooling to move fast.',
     },
     strengths: {
       zh: [
         '方向：Flutter 多端与 React / Next.js 全栈，Vue3 企业后台也写过',
-        '有从 0 到 1 的 AIGC 平台经验（已上线），在维护开源客户端 1Panel-Client',
+        '主导 AI 创作平台从 MVP 到商用上线（2026.09），在维护开源客户端 1Panel-Client',
         '习惯单向依赖、模块解耦，交付时补文档、补测试',
         '熟练把 AI 工具链（Cursor / Claude Code 等）融入日常开发流程',
       ],
       en: [
         'Focus: Flutter multi-platform plus React / Next.js full-stack; Vue3 admin panels too',
-        'Shipped an AIGC platform from zero to launch; maintaining the open-source 1Panel-Client',
+        'Shipped an AI creation platform from MVP to commercial launch (2026.09); maintaining the open-source 1Panel-Client',
         'Single-direction dependencies, decoupled modules, docs and tests as part of delivery',
         'Comfortable folding AI tooling (Cursor / Claude Code) into the daily workflow',
       ],
@@ -97,15 +103,15 @@ export const resume = {
     {
       name: { zh: '前端与跨端', en: 'Frontend & Cross-platform' },
       items: {
-        zh: ['React 19 / Next.js', 'Vue3 + Element Plus', 'Flutter 多端（Android / iOS / 鸿蒙）'],
-        en: ['React 19 / Next.js', 'Vue3 + Element Plus', 'Flutter (Android / iOS / HarmonyOS)'],
+        zh: ['React 19 / Next.js', 'Vue3 + Element Plus', 'Flutter 多端（Android / iOS / 鸿蒙）', 'Three.js'],
+        en: ['React 19 / Next.js', 'Vue3 + Element Plus', 'Flutter (Android / iOS / HarmonyOS)', 'Three.js'],
       },
     },
     {
       name: { zh: '后端', en: 'Backend' },
       items: {
-        zh: ['Java / Spring Boot / MyBatis-Plus', 'Golang（了解）', 'SpringCloud（了解）'],
-        en: ['Java / Spring Boot / MyBatis-Plus', 'Golang (basics)', 'SpringCloud (basics)'],
+        zh: ['Node.js / Fastify', 'LangGraph / DeepAgents', 'Java / Spring Boot / MyBatis-Plus', 'Golang（了解）'],
+        en: ['Node.js / Fastify', 'LangGraph / DeepAgents', 'Java / Spring Boot / MyBatis-Plus', 'Golang (basics)'],
       },
     },
     {
@@ -121,13 +127,17 @@ export const resume = {
         zh: [
           'Git 工作流',
           'Docker 部署',
-          'GitHub Actions CI/CD',
+          'GitHub Actions / Gitea Actions CI/CD',
+          'Turborepo monorepo',
+          'MCP 接入',
           'AI 辅助开发（Cursor / Claude Code）',
         ],
         en: [
           'Git workflow',
           'Docker deployment',
-          'GitHub Actions CI/CD',
+          'GitHub / Gitea Actions CI/CD',
+          'Turborepo monorepo',
+          'MCP integration',
           'AI-assisted development (Cursor / Claude Code)',
         ],
       },
@@ -137,14 +147,20 @@ export const resume = {
   experience: [
     {
       company: '福建星美夸克数字科技有限公司',
-      role: { zh: '全栈工程师', en: 'Full-stack Engineer' },
+      role: { zh: '核心开发（Node / Agent 平台方向）', en: 'Core Developer (Node / Agent Platform)' },
       period: '2026.06 – 至今',
       points: {
         zh: [
-          '负责 WoowuAgent（挖物 AI 营销 2.0）相关研发：Agent 驱动的 AIGC 创作平台，已上线运营',
+          '负责挖物（Woowu）旗下 WoowuAgent AI 创作平台的研发：约半年完成 7 期公开更新，2026.09 上线，版本从 v0.1.0 迭代到 v0.1.9',
+          '主导对话式创作、生成确认、消息中心、电商技能、文档阅读、MCP / CLI 接入和中英文界面等用户可见能力',
+          '与 Java 后台、产品、AIGC、测试协作，负责接口约定、数据迁移、发布验收和技术文档',
+          '建设多应用 monorepo、自动化测试、数据库迁移校验和 CI / CD 发布体系，支撑高频迭代与双环境发布',
         ],
         en: [
-          'Working on WoowuAgent (Woowu AI Marketing 2.0): an agent-driven AIGC creation platform, live in production',
+          'Built WoowuAgent, Woowu’s AI creation platform: 7 public update cycles in about half a year, launched 2026.09, versions v0.1.0 → v0.1.9',
+          'Led user-facing capabilities: conversational creation, generation confirmation, message center, e-commerce skills, document reading, MCP/CLI access, and zh/en i18n',
+          'Worked with the Java backend, product, AIGC and QA teams on API contracts, data migrations, release acceptance and docs',
+          'Built a multi-app monorepo, automated tests, migration checks and CI/CD to support frequent iteration and dual-environment releases',
         ],
       },
     },
@@ -264,33 +280,108 @@ export const resume = {
       icon: 'sparkles',
       logo: '/logos/woowuagent.png',
       period: { zh: '2026.06 – 至今', en: '2026.06 – present' },
-      status: { zh: '已上线 · 内部商业项目', en: 'Live · internal commercial product' },
+      status: { zh: '2026.09 正式上线 · 持续迭代', en: 'Launched 2026.09 · in active development' },
       title: { zh: 'WoowuAgent — AI 创意工作台', en: 'WoowuAgent — AI Creative Workbench' },
       tagline: {
         zh: '挖物（Woowu）旗下 · 基于 Agent 的 AIGC 创作平台',
         en: 'Woowu’s agent-based AIGC creation platform',
       },
       description: {
-        zh: '挖物（Woowu）旗下 AI 创作平台（内部商业项目，已上线 wa.woowuclub.com）：在无限画布上与 AI 对话进行创作，对标 Lovart / Canva 的产品形态，数据私有、可私有化部署。当前迭代方向为挖物 AI 营销 2.0。',
-        en: 'Woowu’s AI creation platform (internal commercial product, live at wa.woowuclub.com): create on an infinite canvas by talking to an agent — a Lovart / Canva-style workspace that is data-private and self-hostable. Current focus: Woowu AI Marketing 2.0.',
+        zh: '挖物（Woowu）旗下对话驱动的 AI 创作平台（内部商业项目，已上线 wa.woowuclub.com）：在无限画布上与 Agent 对话，完成图片 / 视频生成、素材管理、画布排版和导出；同时提供电商创作技能、消息中心、文档阅读、MCP / CLI 开放接入与运营后台。',
+        en: 'Woowu’s dialogue-driven AI creation platform (internal commercial product, live at wa.woowuclub.com): talk to an agent on an infinite canvas to generate images / videos, manage assets, arrange the canvas and export — plus e-commerce skills, a message center, document reading, MCP / CLI access and an admin console.',
       },
-      tech: ['Next.js 15', 'React 19', 'Fastify 5', 'LangGraph', 'Excalidraw', 'BullMQ', 'PostgreSQL'],
+      tech: [
+        'TypeScript',
+        'Next.js 15',
+        'React 19',
+        'Fastify 5',
+        'LangGraph',
+        'DeepAgents',
+        'Excalidraw',
+        'BullMQ',
+        'PostgreSQL',
+        'Vue 3',
+      ],
       highlights: {
         zh: [
-          '对话式画布：基于 Excalidraw 的无限画布，Agent 理解画布上下文，生成 / 编辑 / 排版多轮迭代',
-          '多模型矩阵：图像接入 Seedream、GPT Image 2 / 2.5、Nano Banana 2（Pro / Lite）等；视频接入 Seedance（2 / mini / fast / 2.5）与 MiniMax Hailuo（H3）等',
-          'Agent 工程：LangGraph ReAct 循环 + deepagents，Redis / BullMQ Worker 承载异步生成任务',
-          '商业化与基建：挖豆积分 + LemonSqueezy 订阅、阿里云 OSS / MinIO 双存储适配、SearXNG 双路由联网搜索、Vue 3 后台管理',
+          'Agent 运行时：ReAct 循环、工具注册与模型路由、父子 Agent 任务委派；LangGraph interrupt / resume 实现可持久化人工确认，刷新或重启后可恢复未完成回合；上下文压缩与长期记忆',
+          '媒体生成：图片 / 视频异步任务管线，接入 Seedream、GPT Image、Nano Banana 2、Seedance、MiniMax Hailuo 等多供应商；持久化上游任务号，失败或重启后继续执行；超时、失败分类、自动重试、退款与终态对账',
+          '画布与素材：基于 Excalidraw 实现 Asset / Placement / Layer 分离与 revision 并发控制；抠图、高清、扩图、消除、长图合成等画布 AI 工具，统一计费与输出',
+          '商业域与后台：会员、积分（挖豆）、订单、支付、退款、发票、签到、邀请与佣金结算，余额变更与不可变流水同事务提交；Vue 3 + Element Plus 运营后台；SearXNG 联网搜索与 OSS / MinIO 存储',
+          '产品交付：7 期公开更新——生成确认卡、电商技能（亚马逊主图套系 / A+ 详情页 / 营销套图 / UGC 视频）、消息中心、文档多模态输入、MCP / CLI 开放接入、中英文界面',
+          '工程与发布：Web / API / Worker / Admin / Desktop / CLI 多应用 monorepo；1,100+ 自动化测试文件；545 个前向数据库迁移（SHA-256 校验）；Gitea Actions CI / CD，一次构建、双环境部署',
         ],
         en: [
-          'Conversational canvas: an infinite Excalidraw canvas whose agent understands on-canvas context across multi-turn generate / edit / layout flows',
-          'Model matrix: image generation via Seedream, GPT Image 2 / 2.5, Nano Banana 2 (Pro / Lite) and more; video via Seedance (2 / mini / fast / 2.5) and MiniMax Hailuo (H3)',
-          'Agent engineering: LangGraph ReAct loop with deepagents; Redis / BullMQ workers power async generation',
-          'Commerce & infra: credits + LemonSqueezy subscriptions, Aliyun OSS / MinIO dual storage, SearXNG dual-route web search, Vue 3 admin console',
+          'Agent runtime: ReAct loop, tool registration and model routing, parent-child agent delegation; LangGraph interrupt/resume for persistent human confirmation that survives refreshes and restarts; context compaction and long-term memory',
+          'Media generation: async image / video pipelines across providers (Seedream, GPT Image, Nano Banana 2, Seedance, MiniMax Hailuo and more); persisted upstream task IDs survive failures and restarts; timeouts, failure classification, auto-retry, refunds and terminal-state reconciliation',
+          'Canvas & assets: Asset / Placement / Layer separation with revision concurrency control on Excalidraw; canvas AI tools (matting, upscaling, outpainting, removal, long-image stitching) with unified billing and output',
+          'Commerce & admin: memberships, credits, orders, payments, refunds, invoices, check-ins, referrals and commission settlement — balance changes and immutable ledger committed in one transaction; Vue 3 + Element Plus admin console; SearXNG web search and OSS / MinIO storage',
+          'Product delivery: 7 public update cycles — generation confirmation cards, e-commerce skills (Amazon main-image sets / A+ pages / marketing bundles / UGC video), message center, multimodal document input, MCP / CLI access, zh/en i18n',
+          'Engineering & release: multi-app monorepo (Web / API / Worker / Admin / Desktop / CLI); 1,100+ automated test files; 545 forward database migrations with SHA-256 checks; Gitea Actions CI/CD, one build deployed to two environments',
         ],
       },
       links: {
         live: 'https://wa.woowuclub.com',
+      },
+    },
+    {
+      slug: '3d-storyboard',
+      icon: 'box',
+      period: { zh: '2026.10 – 2026.12', en: '2026.10 – 2026.12' },
+      status: { zh: '进行中', en: 'In progress' },
+      title: { zh: '3D 导演台与分镜预演', en: '3D Director Suite & Storyboard Previz' },
+      tagline: {
+        zh: 'Web 端 Three.js 3D 场景编辑与分镜预演',
+        en: 'Web-based Three.js scene editing and storyboard previz',
+      },
+      description: {
+        zh: '面向短剧 / 视频创作的 3D 导演台：在 Web 端完成 3D 场景编辑与分镜预演——白模、地形笔刷、素材库、关节人偶、灯光、相机与毫秒级关键帧；支持剧本一键预演、日夜切换、路径动画与遮挡避让，并可导出 PNG / MP4 与 ZIP 交付包（含镜头表与剪辑表）。',
+        en: 'A 3D director suite for short-drama / video creation: edit 3D scenes in the browser (gray-box models, terrain brushes, asset library, jointed mannequins, lights, cameras, millisecond keyframes), preview scripts in one click, and export PNG / MP4 plus a ZIP delivery package with shot and edit lists.',
+      },
+      tech: ['Three.js', 'TypeScript'],
+      highlights: {
+        zh: [
+          '3D 场景编辑：白模、地形笔刷、素材库、关节人偶、灯光、相机与毫秒级关键帧',
+          '预演系统：剧本一键预演、场次日夜切换、路径动画与遮挡避让',
+          '文档模型与原子编辑命令：撤销 / 重做、运行时钟与保存隔离；取景窗、时间轴、机位平面图、分镜板与镜头表',
+          '导出：PNG / MP4 本地导出与 ZIP 交付包，含带截图的镜头表与剪辑表',
+        ],
+        en: [
+          '3D scene editing: gray-box models, terrain brushes, asset library, jointed mannequins, lights, cameras and millisecond keyframes',
+          'Previz system: one-click script preview, day/night scene switching, path animation and occlusion avoidance',
+          'Document model with atomic edit commands: undo / redo, runtime clock and save isolation; viewfinder, timeline, camera plan, storyboard board and shot list',
+          'Export: local PNG / MP4 and ZIP delivery packages with screenshot-annotated shot and edit lists',
+        ],
+      },
+    },
+    {
+      slug: 'woowu-desktop-mcp',
+      icon: 'monitor',
+      period: { zh: '2026.10 – 2026.11', en: '2026.10 – 2026.11' },
+      title: {
+        zh: 'WoowuAgent 桌面端 · MCP / CLI · 海外独立部署',
+        en: 'WoowuAgent Desktop, MCP/CLI & Overseas Deployment',
+      },
+      tagline: {
+        zh: 'Electron 桌面客户端 + 开放接入 + 海外独立部署',
+        en: 'Electron desktop client, open access and overseas deployment',
+      },
+      description: {
+        zh: 'WoowuAgent 的多端与开放生态：Electron 桌面客户端（登录接力、本地文件、下载、通知与本地执行沙箱）；Streamable HTTP MCP 服务与 CLI（OAuth 授权、凭据存储、平台 Agent 委派、会话续接与媒体生成）；以及面向海外的独立部署（Better Auth + Google 登录，独立数据库与 Worker，商业接口不依赖国内服务）。',
+        en: 'WoowuAgent’s multi-platform and open ecosystem: an Electron desktop client (login handoff, local files, downloads, notifications, local execution sandbox), a Streamable HTTP MCP service and CLI (OAuth, credential storage, platform-agent delegation, session continuation, media generation), and an overseas standalone deployment (Better Auth + Google login with an isolated database and worker).',
+      },
+      tech: ['Electron', 'MCP', 'Node.js', 'Better Auth'],
+      highlights: {
+        zh: [
+          'Electron 桌面端：加载线上工作台，提供登录接力、本地文件、下载、通知和本地执行沙箱；完成 macOS / Windows 打包、安装与更新向导',
+          'MCP / CLI：Streamable HTTP MCP 服务与 CLI（Node 包 + 独立可执行文件），支持 OAuth 授权、凭据存储、平台 Agent 委派、会话续接、图片 / 视频生成与画布操作',
+          '海外独立部署：Better Auth + Google 登录替换国内统一登录，独立数据库与 Redis 命名空间、独立 Worker，商业接口不依赖国内服务；完成 Windows 本机登录、创作、扣费、退款与重启恢复验收',
+        ],
+        en: [
+          'Electron desktop: loads the online workspace with login handoff, local files, downloads, notifications and a local execution sandbox; macOS / Windows packaging, install and update wizards',
+          'MCP / CLI: Streamable HTTP MCP service and CLI (npm package + standalone binary) with OAuth authorization, credential storage, platform-agent delegation, session continuation, image / video generation and canvas operations',
+          'Overseas deployment: Better Auth + Google login replacing the domestic unified login, isolated database and Redis namespace with a dedicated worker, commerce APIs independent of domestic services; full Windows acceptance on login, creation, billing, refunds and restart recovery',
+        ],
       },
     },
     {
