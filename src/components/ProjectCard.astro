@@ -3,6 +3,7 @@ import type { Project } from '../data/resume';
 import type { Lang } from '../i18n/ui';
 import { useTranslations } from '../i18n/utils';
 import Icon from './Icon.astro';
+import TechBadge from './TechBadge.astro';
 
 interface Props {
   project: Project;
@@ -83,8 +84,8 @@ const t = useTranslations(lang);
         {project.tech && (
           <ul class="flex flex-wrap gap-1.5">
             {project.tech.slice(0, 7).map((item) => (
-              <li class="rounded-md bg-surface px-2 py-0.5 font-mono text-xs text-muted">
-                {item}
+              <li>
+                <TechBadge label={item} size="xs" />
               </li>
             ))}
           </ul>
@@ -173,8 +174,8 @@ const t = useTranslations(lang);
         {project.tech && (
           <ul class="mt-2.5 flex flex-wrap gap-1.5">
             {project.tech.slice(0, 4).map((item) => (
-              <li class="rounded-md bg-surface px-2 py-0.5 font-mono text-[11px] text-muted">
-                {item}
+              <li>
+                <TechBadge label={item} size="xs" />
               </li>
             ))}
           </ul>

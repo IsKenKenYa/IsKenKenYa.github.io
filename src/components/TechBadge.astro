@@ -1,0 +1,47 @@
+---
+import { resolveTechIcon } from '../data/techIcons';
+
+interface Props {
+  label: string;
+  size?: 'xs' | 'sm';
+  subtle?: boolean;
+}
+
+const { label, size = 'sm', subtle = false } = Astro.props;
+const meta = resolveTechIcon(label);
+const isBasic = subtle || /（了解）|\(basics\)/i.test(label);
+const iconSize = size === 'xs' ? 12 : 14;
+---
+
+<span
+  class:list={[
+    'tech-badge inline-flex items-center gap-1.5 rounded-md font-mono transition',
+    size === 'xs' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs',
+    isBasic
+      ? 'border border-dashed border-line bg-surface/50 text-muted'
+      : 'border border-line/70 bg-surface text-fg/90',
+  ]}
+>
+  {
+    meta && (
+      <svg
+        width={iconSize}
+        height={iconSize}
+        viewBox="0 0 24 24"
+        fill={meta.stroke ? 'none' : 'currentColor'}
+        stroke={meta.stroke ? 'currentColor' : 'none'}
+        stroke-width={meta.stroke ? '2' : undefined}
+        stroke-linecap={meta.stroke ? 'round' : undefined}
+        stroke-linejoin={meta.stroke ? 'round' : undefined}
+        aria-hidden="true"
+        class:list={[
+          'tech-badge-icon shrink-0',
+          meta.lightOnDark && 'tech-badge-invert',
+        ]}
+        style={`color: ${meta.color};`}
+        set:html={meta.svg}
+      />
+    )
+  }
+  <span>{label}</span>
+</span>

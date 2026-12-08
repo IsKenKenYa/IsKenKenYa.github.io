@@ -77,7 +77,13 @@ export interface ExperienceItem {
   company: Localized<string>;
   role?: Localized<string>;
   period: Localized<string>;
+  /** 直观展示在职时长或性质 */
+  duration?: Localized<string>;
+  /** 是否为当前在职经历 */
+  current?: boolean;
   tracks: TrackId[];
+  /** 该段经历核心使用的技术标签 */
+  tech?: string[];
   /** 关联的代表项目详情页 slug */
   projectSlug?: string;
   points: Localized<string[]>;
@@ -92,6 +98,7 @@ export interface EducationItem {
 
 export interface SkillGroup {
   name: Localized<string>;
+  icon: 'layers' | 'sparkles' | 'cpu' | 'database';
   tracks: TrackId[];
   items: Localized<string[]>;
 }
@@ -158,6 +165,7 @@ export const resume = {
   skillGroups: [
     {
       name: { zh: '前端与跨端', en: 'Frontend & Cross-platform' },
+      icon: 'layers',
       tracks: ['fullstack', 'native'],
       items: {
         zh: [
@@ -180,6 +188,7 @@ export const resume = {
     },
     {
       name: { zh: '后端与 AI Agent', en: 'Backend & AI Agent' },
+      icon: 'sparkles',
       tracks: ['ai', 'fullstack'],
       items: {
         zh: [
@@ -204,6 +213,7 @@ export const resume = {
     },
     {
       name: { zh: '系统原生与网络', en: 'Systems & Native' },
+      icon: 'cpu',
       tracks: ['native'],
       items: {
         zh: ['Rust（axum / sqlx / quinn）', 'SwiftUI / Metal', 'WinUI 3 / D3D11', 'QUIC / TLS 1.3 / E2EE', 'Golang（了解）'],
@@ -212,6 +222,7 @@ export const resume = {
     },
     {
       name: { zh: '数据库与工程化', en: 'Data & Engineering' },
+      icon: 'database',
       tracks: ['ai', 'fullstack'],
       items: {
         zh: [
@@ -239,7 +250,10 @@ export const resume = {
       company: { zh: '福建星美夸克数字科技有限公司', en: 'Fujian Xingmei Quark Digital Tech Co., Ltd.' },
       role: { zh: '核心开发（Node / AI Agent 平台方向）', en: 'Core Developer (Node / AI Agent Platform)' },
       period: { zh: '2026.06 – 至今', en: '2026.06 – Present' },
+      duration: { zh: '在职 · 6 个月+', en: 'Current · 6m+' },
+      current: true,
       tracks: ['ai', 'fullstack'],
+      tech: ['Next.js 15', 'Fastify 5', 'LangGraph', 'BullMQ', 'PostgreSQL', 'Electron', 'MCP'],
       projectSlug: 'woowuagent',
       points: {
         zh: [
@@ -260,7 +274,9 @@ export const resume = {
       company: { zh: '福州倍司网络科技有限公司', en: 'Fuzhou Beisi Network Tech Co., Ltd.' },
       role: { zh: '全栈开发工程师', en: 'Full-stack Developer' },
       period: { zh: '2026.01 – 2026.05', en: '2026.01 – 2026.05' },
+      duration: { zh: '5 个月', en: '5 mos' },
       tracks: ['ai', 'fullstack'],
+      tech: ['Next.js', 'TypeScript', 'PostgreSQL', 'Redis', 'n8n', 'LangChain'],
       projectSlug: 'visionflow',
       points: {
         zh: [
@@ -279,7 +295,9 @@ export const resume = {
       company: { zh: '福州市骏拓数智科技有限公司', en: 'Fuzhou Juntuo Digital Intelligence Tech Co., Ltd.' },
       role: { zh: '全栈 AI 软件开发工程师（实习）', en: 'Full-stack AI Software Engineer (Intern)' },
       period: { zh: '2025.07 – 2025.12', en: '2025.07 – 2025.12' },
+      duration: { zh: '6 个月 · 实习', en: '6 mos · Intern' },
       tracks: ['fullstack', 'native', 'ai'],
+      tech: ['React 19', 'Next.js', 'TypeScript', 'Flutter'],
       points: {
         zh: [
           '参与 AI 标书生成系统前端开发（React 19 + TypeScript + Next.js）：实现 SSE 流式 Markdown 渲染、万级内容虚拟滚动与智能目录生成',

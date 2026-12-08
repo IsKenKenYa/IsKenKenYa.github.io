@@ -187,6 +187,15 @@ h3 {
   display: none;
 }
 
+/* 技术品牌图标在暗色 / 终端主题下的对比度适配 */
+.dark .tech-badge-invert {
+  color: #e2e8f0 !important;
+}
+
+[data-theme='terminal'] .tech-badge-icon {
+  color: var(--accent) !important;
+}
+
 /* ============ 打印 / 导出 PDF：干净黑白纸质简历 ============ */
 @media print {
   @page {
