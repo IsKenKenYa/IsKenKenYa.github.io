@@ -2,7 +2,6 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from './Icon.astro';
 import QrShareModal from './QrShareModal';
-import TechBadge from './TechBadge.astro';
 import { resume } from '../data/resume';
 import { useTranslations } from '../i18n/utils';
 import type { Lang } from '../i18n/ui';
@@ -16,8 +15,38 @@ const t = useTranslations(lang);
 const altUrl = lang === 'zh' ? '/en/' : '/';
 const resumeUrl = lang === 'zh' ? '/resume/' : '/en/resume/';
 const projectPrefix = lang === 'zh' ? '/projects/' : '/en/projects/';
-const { profile, skillGroups, experience, education, projects } = resume;
-const primarySchool = education[0];
+const { profile, projects } = resume;
+
+const nowItems =
+  lang === 'zh'
+    ? [
+        {
+          label: '商业产品',
+          text: '持续迭代 WoowuAgent AI 创意工作台，完善 Agent 编排、画布工具与多端接入。',
+        },
+        {
+          label: '开源主线',
+          text: '推进纯原生跨平台远控 KenFutRemote，同步维护 1Panel 跨平台客户端 KenPanel。',
+        },
+        {
+          label: '工作与交流',
+          text: '常驻福建福州，欢迎全栈 / AI 应用方向的工作机会与开源技术交流。',
+        },
+      ]
+    : [
+        {
+          label: 'Production',
+          text: 'Iterating on WoowuAgent — agent orchestration, infinite canvas tools and multi-platform access.',
+        },
+        {
+          label: 'Open Source',
+          text: 'Building KenFutRemote (pure-native remote streaming) and maintaining KenPanel (5-platform 1Panel client).',
+        },
+        {
+          label: 'Location',
+          text: 'Based in Fuzhou, China. Open to full-stack / AI engineering roles and technical conversations.',
+        },
+      ];
 
 const featuredProjects = projects.filter((p) => p.featured);
 const moreProjects = projects.filter((p) => !p.featured && p.slug !== 'personal-website');
@@ -30,94 +59,93 @@ const moreProjects = projects.filter((p) => !p.featured && p.slug !== 'personal-
   title={t('site.title')}
   description={profile.intro[lang]}
 >
-  <!-- 顶部开放式介绍抬头（单一纯色底 + 细分割线，无多余套盒） -->
-  <header class="border-b border-line pb-10 pt-2 sm:pb-12 sm:pt-4">
+  <!-- 极简个人主页开场：只说“我是谁、做什么”，不堆简历条目 -->
+  <header class="border-b border-line pb-10 pt-4 sm:pb-12 sm:pt-8">
     <p class="terminal-only mb-2 font-mono text-xs text-accent">
-      &gt; whoami --handle {profile.handle}
+      &gt; hello --from {profile.handle}
     </p>
-    <div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-      <div class="max-w-2xl">
-        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 class="text-3xl font-bold tracking-tight text-fg sm:text-4xl">
-            {profile.name[lang]}
-          </h1>
-          <span class="text-base font-medium text-accent sm:text-lg">
-            {profile.role[lang]}
-          </span>
-        </div>
-        <p class="mt-3 text-sm leading-7 text-muted sm:text-base">
-          {profile.intro[lang]}
-        </p>
-        <p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-          <span>{profile.graduation[lang]}</span>
-          {primarySchool && <span>{primarySchool.school[lang]}</span>}
-          <span>{profile.location[lang]}</span>
-          <a
-            href={`mailto:${profile.contacts.email}`}
-            class="font-mono text-fg underline decoration-line underline-offset-4 transition hover:text-accent hover:decoration-accent"
-          >
-            {profile.contacts.email}
-          </a>
-        </p>
-      </div>
+    <h1 class="text-3xl font-bold tracking-tight text-fg sm:text-5xl">
+      {lang === 'zh' ? `你好，我是${profile.name.zh}。` : `Hi, I'm ${profile.name.en}.`}
+    </h1>
+    <p class="mt-4 max-w-2xl text-base leading-8 text-muted sm:text-lg">
+      {
+        lang === 'zh'
+          ? '全栈与 AI 应用开发者，喜欢把想法做成真正上线可用、跨平台且顺手的软件——涵盖 AI Agent 创作平台、纯原生远控与开源运维工具。'
+          : 'Full-stack & AI application developer building real, usable software across web, mobile and native desktop — from AI agent workbenches to low-latency remote streaming.'
+      }
+    </p>
 
-      <div class="flex flex-wrap items-center gap-2.5 md:shrink-0">
-        <a
-          href={resumeUrl}
-          class="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 dark:text-bg"
-        >
-          <span>{t('nav.resume')}</span>
-          <span aria-hidden="true">→</span>
-        </a>
-        <a
-          href={profile.contacts.github}
-          target="_blank"
-          rel="me noopener noreferrer"
-          class="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-3.5 py-2 text-sm text-fg transition hover:border-accent hover:text-accent"
-        >
-          <Icon name="github" size={15} />
-          <span>GitHub</span>
-        </a>
-        <QrShareModal client:load lang={lang} />
-      </div>
+    <div class="mt-7 flex flex-wrap items-center gap-3 text-sm">
+      <a
+        href={profile.contacts.github}
+        target="_blank"
+        rel="me noopener noreferrer"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-4 py-2 font-medium text-fg transition hover:border-accent hover:text-accent"
+      >
+        <Icon name="github" size={15} />
+        <span>GitHub</span>
+      </a>
+      <a
+        href={`mailto:${profile.contacts.email}`}
+        class="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-4 py-2 font-mono text-xs text-fg transition hover:border-accent hover:text-accent sm:text-sm"
+      >
+        <Icon name="mail" size={15} />
+        <span>{profile.contacts.email}</span>
+      </a>
+      <QrShareModal client:load lang={lang} />
     </div>
   </header>
 
   <div class="space-y-14 py-10 sm:py-12">
-    <!-- 1. 核心代表作（2×2 平面网格） -->
+    <!-- 1. 最近在做（Now — 个人主页独有近况，与标准简历区分） -->
+    <section>
+      <h2 class="mb-5 text-sm font-semibold tracking-wider text-muted uppercase">
+        <span class="terminal-only-inline font-mono text-accent">$ </span>
+        {lang === 'zh' ? '最近在做' : 'Now'}
+      </h2>
+      <div class="grid gap-4 sm:grid-cols-3">
+        {
+          nowItems.map((item) => (
+            <div class="rounded-xl border border-line bg-card p-4 sm:p-5">
+              <p class="text-xs font-semibold text-accent">{item.label}</p>
+              <p class="mt-2 text-sm leading-6 text-fg/90">{item.text}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- 2. 我的作品（纯净产品陈列，直达体验 / 源码 / 详情） -->
     <section id="showcase">
       <div class="mb-5 flex items-baseline justify-between gap-3">
-        <h2 class="text-lg font-bold tracking-tight text-fg">
+        <h2 class="text-sm font-semibold tracking-wider text-muted uppercase">
           <span class="terminal-only-inline font-mono text-accent">$ </span>
-          {t('section.featuredProjects')}
+          {lang === 'zh' ? '主要作品' : 'Selected Works'}
         </h2>
-        <span class="font-mono text-xs text-muted">01 — 0{featuredProjects.length}</span>
+        <span class="font-mono text-xs text-muted">{projects.length - 1} {lang === 'zh' ? '个项目' : 'projects'}</span>
       </div>
 
       <div class="grid gap-4 sm:grid-cols-2">
         {
           featuredProjects.map((project) => (
-            <a
-              href={`${projectPrefix}${project.slug}/`}
-              class="resume-card group flex flex-col justify-between rounded-xl border border-line p-5"
-            >
-              <div>
+            <div class="resume-card flex flex-col justify-between rounded-xl border border-line p-5">
+              <a href={`${projectPrefix}${project.slug}/`} class="group block">
                 <div class="flex items-start justify-between gap-3">
-                  <div class="flex items-center gap-3">
-                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-bg">
+                  <div class="flex items-center gap-3.5">
+                    <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-bg">
                       {project.logo ? (
                         project.logoDark ? (
                           <>
                             <img
                               src={project.logo}
                               alt=""
-                              class="h-7 w-7 object-contain dark:hidden"
+                              class="h-8 w-8 object-contain dark:hidden"
                               loading="lazy"
                             />
                             <img
                               src={project.logoDark}
                               alt=""
-                              class="hidden h-7 w-7 object-contain dark:block"
+                              class="hidden h-8 w-8 object-contain dark:block"
                               loading="lazy"
                             />
                           </>
@@ -125,13 +153,13 @@ const moreProjects = projects.filter((p) => !p.featured && p.slug !== 'personal-
                           <img
                             src={project.logo}
                             alt=""
-                            class="h-7 w-7 object-contain"
+                            class="h-8 w-8 object-contain"
                             loading="lazy"
                           />
                         )
                       ) : (
                         <span class="text-accent">
-                          <Icon name={project.icon} size={20} />
+                          <Icon name={project.icon} size={22} />
                         </span>
                       )}
                     </div>
@@ -140,7 +168,7 @@ const moreProjects = projects.filter((p) => !p.featured && p.slug !== 'personal-
                         {project.title[lang].split(' — ')[0]}
                       </h3>
                       {project.status && (
-                        <p class="text-xs text-muted">{project.status[lang]}</p>
+                        <p class="mt-0.5 text-xs text-muted">{project.status[lang]}</p>
                       )}
                     </div>
                   </div>
@@ -151,25 +179,47 @@ const moreProjects = projects.filter((p) => !p.featured && p.slug !== 'personal-
                     ↗
                   </span>
                 </div>
-
                 <p class="mt-3.5 text-sm leading-6 text-muted">{project.tagline[lang]}</p>
-              </div>
+              </a>
 
-              {project.tech && (
-                <div class="mt-4 flex flex-wrap gap-1.5 border-t border-line pt-3.5">
-                  {project.tech.slice(0, 4).map((item) => (
-                    <TechBadge label={item} size="xs" />
-                  ))}
-                </div>
-              )}
-            </a>
+              <div class="mt-4 flex flex-wrap items-center gap-4 border-t border-line pt-3 text-xs font-medium">
+                {project.links?.live && (
+                  <a
+                    href={project.links.live}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-fg transition hover:text-accent"
+                  >
+                    {t('project.viewOnline')} ↗
+                  </a>
+                )}
+                {project.links?.repo && (
+                  <a
+                    href={project.links.repo}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-fg transition hover:text-accent"
+                  >
+                    GitHub ↗
+                  </a>
+                )}
+                <a
+                  href={`${projectPrefix}${project.slug}/`}
+                  class="ml-auto text-accent transition hover:underline"
+                >
+                  {t('action.viewDetails')} →
+                </a>
+              </div>
+            </div>
           ))
         }
       </div>
 
-      <!-- 其余开源与探索项目索引 -->
+      <!-- 更多开源与实验 -->
       <div class="mt-8 border-t border-line pt-6">
-        <h3 class="mb-3 text-xs font-medium text-muted">{t('section.moreProjects')}</h3>
+        <h3 class="mb-3 text-xs font-medium text-muted">
+          {lang === 'zh' ? '其他开源与实验' : 'Other Open Source & Experiments'}
+        </h3>
         <ul class="divide-y divide-line">
           {
             moreProjects.map((project) => (
@@ -216,55 +266,28 @@ const moreProjects = projects.filter((p) => !p.featured && p.slug !== 'personal-
       </div>
     </section>
 
-    <!-- 2. 工作经历与核心技术（双栏收尾） -->
-    <section class="grid gap-10 border-t border-line pt-10 md:grid-cols-12">
-      <div class="md:col-span-7">
-        <div class="mb-4 flex items-baseline justify-between gap-3">
-          <h2 class="text-lg font-bold tracking-tight text-fg">
-            <span class="terminal-only-inline font-mono text-accent">$ </span>
-            {t('section.experience')}
+    <!-- 3. 招聘 / 简历专属分流入口 -->
+    <section class="border-t border-line pt-8">
+      <div class="flex flex-col justify-between gap-4 rounded-xl border border-line bg-card p-5 sm:flex-row sm:items-center sm:p-6">
+        <div>
+          <h2 class="text-base font-semibold text-fg">
+            {lang === 'zh' ? '招聘或合作？查看我的标准简历' : 'Hiring or collaborating? View my resume'}
           </h2>
-          <a href={resumeUrl} class="text-xs font-medium text-accent transition hover:underline">
-            {t('landing.viewFullResume')} →
-          </a>
+          <p class="mt-1 text-xs leading-5 text-muted">
+            {
+              lang === 'zh'
+                ? '包含完整基本信息、技能矩阵、工作时间轴、HR 视角筛选、30 秒速览与带二维码 PDF 导出。'
+                : 'Includes full background, skills matrix, work timeline, recruiter lens, 30s brief and printable PDF with QR code.'
+            }
+          </p>
         </div>
-        <ol class="divide-y divide-line">
-          {
-            experience.map((job) => (
-              <li class="py-4 first:pt-0">
-                <div class="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 class="text-sm font-semibold text-fg">{job.company[lang]}</h3>
-                  <span class="font-mono text-xs text-muted">{job.period[lang]}</span>
-                </div>
-                {job.role && <p class="mt-0.5 text-xs font-medium text-accent">{job.role[lang]}</p>}
-                <p class="mt-2 text-xs leading-5 text-muted">{job.points[lang][0]}</p>
-              </li>
-            ))
-          }
-        </ol>
-      </div>
-
-      <div class="md:col-span-5">
-        <h2 class="mb-4 text-lg font-bold tracking-tight text-fg">
-          <span class="terminal-only-inline font-mono text-accent">$ </span>
-          {t('section.skills')}
-        </h2>
-        <div class="space-y-4">
-          {
-            skillGroups.map((group) => (
-              <div>
-                <h3 class="mb-2 text-xs font-medium text-muted">{group.name[lang]}</h3>
-                <ul class="flex flex-wrap gap-1.5">
-                  {group.items[lang].map((item) => (
-                    <li>
-                      <TechBadge label={item} size="xs" />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))
-          }
-        </div>
+        <a
+          href={resumeUrl}
+          class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 dark:text-bg"
+        >
+          <span>{t('landing.openResume')}</span>
+          <span aria-hidden="true">→</span>
+        </a>
       </div>
     </section>
   </div>
