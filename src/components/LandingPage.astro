@@ -1,8 +1,8 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import CodeShowreel from './CodeShowreel';
 import Icon from './Icon.astro';
 import QrShareModal from './QrShareModal';
+import TechBadge from './TechBadge.astro';
 import { resume } from '../data/resume';
 import { useTranslations } from '../i18n/utils';
 import type { Lang } from '../i18n/ui';
@@ -16,7 +16,7 @@ const t = useTranslations(lang);
 const altUrl = lang === 'zh' ? '/en/' : '/';
 const resumeUrl = lang === 'zh' ? '/resume/' : '/en/resume/';
 const projectPrefix = lang === 'zh' ? '/projects/' : '/en/projects/';
-const { profile, experience, education, projects } = resume;
+const { profile, skillGroups, experience, education, projects } = resume;
 const primarySchool = education[0];
 
 const groups = [
@@ -192,18 +192,35 @@ const groups = [
         </div>
       </section>
 
-      <!-- 代码演示（与当前明暗主题统一配色） -->
+      <!-- 核心技术（简洁分组，无多余嵌套边框） -->
       <section>
-        <div class="mb-5 flex items-baseline justify-between gap-3 border-b border-line pb-3">
+        <div class="mb-4 flex items-baseline justify-between gap-3 border-b border-line pb-3">
           <h2 class="text-lg font-bold tracking-tight text-fg">
             <span class="terminal-only-inline font-mono text-accent">$ </span>
-            {lang === 'zh' ? '代码与架构演示' : 'Code & Architecture Reel'}
+            {t('section.skills')}
           </h2>
           <a href={resumeUrl} class="text-xs font-medium text-accent transition hover:underline">
             {t('landing.openResume')} →
           </a>
         </div>
-        <CodeShowreel client:load lang={lang} />
+        <div class="divide-y divide-line">
+          {
+            skillGroups.map((group) => (
+              <div class="grid gap-3 py-4 sm:grid-cols-12 sm:items-start sm:gap-6">
+                <h3 class="pt-1 text-xs font-medium text-muted sm:col-span-3">
+                  {group.name[lang]}
+                </h3>
+                <ul class="flex flex-wrap gap-1.5 sm:col-span-9">
+                  {group.items[lang].map((item) => (
+                    <li>
+                      <TechBadge label={item} size="xs" />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          }
+        </div>
       </section>
 
       <!-- 近期经历 -->
