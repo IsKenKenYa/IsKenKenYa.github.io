@@ -13,20 +13,19 @@
 :root,
 [data-theme='clean'] {
   color-scheme: light;
-  accent-color: #3b6ec6;
-  --bg: #f6f5f0;
+  accent-color: #0f766e;
+  --bg: #fafaf8;
   --fg: #18181b;
-  --accent: #3b6ec6;
-  --accent-soft: rgba(59, 110, 198, 0.08);
-  --muted: #6b6b68;
-  --card: #f6f5f0;
-  --surface: #eeede7;
-  --line: rgba(24, 24, 27, 0.11);
-  --code-bg: #efeee8;
+  --accent: #0f766e;
+  --accent-soft: rgba(15, 118, 110, 0.08);
+  --muted: #646460;
+  --card: #ffffff;
+  --surface: #f2f2ee;
+  --line: rgba(24, 24, 27, 0.1);
+  --code-bg: #f2f2ee;
   --code-fg: #1f2328;
   --code-muted: #656d76;
-  --code-hl: rgba(59, 110, 198, 0.11);
-  --edge-bar: #3b6ec6;
+  --code-hl: rgba(15, 118, 110, 0.1);
   --font-body:
     -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', sans-serif;
@@ -35,20 +34,19 @@
 
 [data-theme='dark'] {
   color-scheme: dark;
-  accent-color: #6b9eff;
-  --bg: #111214;
+  accent-color: #2dd4bf;
+  --bg: #101214;
   --fg: #ececef;
-  --accent: #6b9eff;
-  --accent-soft: rgba(107, 158, 255, 0.12);
+  --accent: #2dd4bf;
+  --accent-soft: rgba(45, 212, 191, 0.11);
   --muted: #8e8e93;
-  --card: #16171a;
-  --surface: #1c1d21;
+  --card: #15181b;
+  --surface: #1b1f23;
   --line: rgba(255, 255, 255, 0.1);
-  --code-bg: #16181d;
+  --code-bg: #15181b;
   --code-fg: #e6edf3;
   --code-muted: #8b949e;
-  --code-hl: rgba(107, 158, 255, 0.14);
-  --edge-bar: #6b9eff;
+  --code-hl: rgba(45, 212, 191, 0.13);
   --font-body:
     -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', sans-serif;
@@ -127,12 +125,6 @@ body {
   background-color: var(--bg);
   color: var(--fg);
   font-family: var(--font-body);
-}
-
-/* 纯净平面主题左侧 5px 沉稳边条 */
-[data-theme='clean'] body,
-[data-theme='dark'] body {
-  border-left: 5px solid var(--edge-bar);
 }
 
 /* 仅 Code 浅色 / 暗色主题显示 30px 终端网格背景 */

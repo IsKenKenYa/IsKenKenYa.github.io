@@ -10,8 +10,8 @@ interface Props {
 }
 
 const THEMES: { id: ThemeId; dot: string }[] = [
-  { id: 'clean', dot: '#3b6ec6' },
-  { id: 'dark', dot: '#1f2937' },
+  { id: 'clean', dot: '#0f766e' },
+  { id: 'dark', dot: '#2dd4bf' },
   { id: 'code-light', dot: '#00aa2c' },
   { id: 'code-dark', dot: '#00ff41' },
 ];
