@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import CodeShowreel from './CodeShowreel';
 import CopyEmailButton from './CopyEmailButton';
 import Icon from './Icon.astro';
 import ProjectVisual from './ProjectVisual.astro';
@@ -60,14 +61,11 @@ const pillars = [
   title={t('site.title')}
   description={profile.intro[lang]}
 >
-  <!-- 开放式首屏 Hero -->
+  <!-- 开放式首屏 Hero + 交互式代码演示视频 -->
   <section class="fade-up pb-12 pt-4 sm:pb-16 sm:pt-8">
     <div class="flex flex-wrap items-center gap-2.5 text-xs font-medium">
       <span class="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent-soft px-3.5 py-1 text-accent">
-        <span class="relative flex h-2 w-2">
-          <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60"></span>
-          <span class="relative inline-flex h-2 w-2 rounded-full bg-accent"></span>
-        </span>
+        <span aria-hidden="true" class="h-1.5 w-1.5 rounded-full bg-accent"></span>
         {profile.openTo[lang]}
       </span>
       <span class="inline-flex items-center gap-1 rounded-full border border-line bg-card px-3 py-1 text-muted">
@@ -80,19 +78,19 @@ const pillars = [
       &gt; ./introduce --user {profile.handle} --mode showcase
     </p>
 
-    <h1 class="mt-5 max-w-3xl text-3xl leading-tight font-bold tracking-tight text-fg sm:text-5xl sm:leading-[1.15]">
+    <h1 class="mt-5 max-w-3xl text-3xl leading-tight font-bold tracking-tight text-fg sm:text-5xl sm:leading-[1.14]">
       <span>{profile.name[lang]} · {t('landing.headlinePrefix')}</span>
       <span class="gradient-text block sm:mt-1">{t('landing.headlineAccent')}</span>
     </h1>
 
-    <p class="mt-5 max-w-2xl text-base leading-8 text-muted sm:text-lg">
+    <p class="mt-4 max-w-2xl text-base leading-7 text-muted sm:text-lg sm:leading-8">
       {profile.intro[lang]}
     </p>
 
-    <div class="mt-8 flex flex-wrap items-center gap-3">
+    <div class="mt-7 flex flex-wrap items-center gap-3">
       <a
         href={resumeUrl}
-        class="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 dark:text-bg"
+        class="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 active:scale-[0.98] dark:text-bg"
       >
         <Icon name="briefcase" size={15} />
         <span>{t('landing.openResume')}</span>
@@ -100,29 +98,19 @@ const pillars = [
       </a>
       <a
         href="#showcase"
-        class="inline-flex items-center gap-2 rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-medium text-fg transition hover:border-accent hover:text-accent"
+        class="inline-flex items-center gap-2 rounded-xl border border-line bg-card px-4 py-2.5 text-sm font-medium text-fg transition hover:border-accent hover:text-accent active:scale-[0.98]"
       >
         <span>{t('landing.exploreProjects')}</span>
       </a>
-      <CopyEmailButton
-        client:load
-        email={profile.contacts.email}
-        label={t('action.copyEmail')}
-        copiedLabel={t('action.copied')}
-      />
-      <a
-        href={profile.contacts.github}
-        target="_blank"
-        rel="me noopener noreferrer"
-        class="inline-flex items-center gap-2 rounded-xl border border-line bg-card px-3.5 py-2 text-sm text-fg transition hover:border-accent hover:text-accent"
-      >
-        <Icon name="github" size={15} />
-        <span>GitHub</span>
-      </a>
+    </div>
+
+    <!-- 交互式代码视频演示播放器（4 章节自动轮播 + 暂停控制） -->
+    <div class="mt-9">
+      <CodeShowreel client:load lang={lang} />
     </div>
 
     <!-- Bento 关键数据条 -->
-    <dl class="mt-10 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+    <dl class="mt-6 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
       {
         profile.metrics.map((item) => (
           <div class="resume-card rounded-2xl border border-line p-4 sm:p-5">
@@ -138,7 +126,7 @@ const pillars = [
   </section>
 
   <!-- 核心能力三柱 -->
-  <section class="fade-up py-10">
+  <section class="py-10">
     <div class="mb-6 flex items-end justify-between gap-4">
       <h2 class="text-xl font-bold tracking-tight text-fg sm:text-2xl">
         <span class="terminal-only-inline font-mono text-accent">$ </span>{t('landing.pillarsTitle')}
@@ -169,7 +157,7 @@ const pillars = [
   </section>
 
   <!-- 代表作品 Bento 展示区 -->
-  <section id="showcase" class="fade-up py-10">
+  <section id="showcase" class="py-10">
     <div class="mb-6">
       <h2 class="text-xl font-bold tracking-tight text-fg sm:text-2xl">
         <span class="terminal-only-inline font-mono text-accent">$ </span>{t('landing.flagshipTitle')}
@@ -297,7 +285,7 @@ const pillars = [
   </section>
 
   <!-- 近期工作轨迹速览 -->
-  <section class="fade-up py-10">
+  <section class="py-10">
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
       <h2 class="text-xl font-bold tracking-tight text-fg sm:text-2xl">
         <span class="terminal-only-inline font-mono text-accent">$ </span>{t('landing.journeyTitle')}
@@ -344,7 +332,7 @@ const pillars = [
   </section>
 
   <!-- 底部行动号召卡片 -->
-  <section class="fade-up pt-6 pb-4">
+  <section class="pt-6 pb-4">
     <div class="relative overflow-hidden rounded-2xl border border-accent/25 bg-card p-6 sm:p-8">
       <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
         <div class="max-w-xl">
