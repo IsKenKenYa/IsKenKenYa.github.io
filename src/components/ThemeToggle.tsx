@@ -17,13 +17,20 @@ const THEMES: { id: ThemeId; dot: string }[] = [
   { id: 'code-dark', dot: '#00ff41' },
 ];
 
+function isDarkForTheme(theme: ThemeId) {
+  if (theme === 'dark' || theme === 'code-dark') return true;
+  if (theme === 'glass') return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  return false;
+}
+
 function applyTheme(next: ThemeId) {
   const root = document.documentElement;
   root.dataset.theme = next;
-  root.classList.toggle('dark', DARK_THEMES.has(next));
+  root.classList.toggle('dark', isDarkForTheme(next));
   try {
     localStorage.setItem('resume-theme', next);
   } catch {}
+  window.dispatchEvent(new Event('resume-theme-change'));
 }
 
 export default function ThemeToggle({ labels, ariaLabel }: Props) {

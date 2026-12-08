@@ -108,7 +108,11 @@ export default function CommandPalette({ items, placeholder, emptyText, triggerL
       case 'theme': {
         const next = item.action.value;
         document.documentElement.dataset.theme = next;
-        document.documentElement.classList.toggle('dark', DARK_THEMES.has(next));
+        const sysDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.classList.toggle(
+          'dark',
+          DARK_THEMES.has(next) || (next === 'glass' && sysDark),
+        );
         try {
           localStorage.setItem('resume-theme', next);
         } catch {}

@@ -9,6 +9,8 @@ import type { Lang } from '../i18n/ui';
 import CommandPalette, { type CommandItem } from '../components/CommandPalette';
 import HudDecorations from '../components/HudDecorations.astro';
 import LangSwitch from '../components/LangSwitch.astro';
+import LiquidGlassCanvas from '../components/LiquidGlassCanvas';
+import ScrollEnhancements from '../components/ScrollEnhancements';
 import ThemeToggle from '../components/ThemeToggle';
 
 interface Props {
@@ -201,16 +203,25 @@ const commandItems: CommandItem[] = [
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <script is:inline>
-      // 首屏渲染前同步已保存主题，默认使用纯净暖白平面风（clean）
+      // 首屏渲染前自动跟随系统深浅色；并监听系统主题实时变化（含液态玻璃亮/暗自适应）
       (() => {
         const valid = ['clean', 'glass', 'dark', 'code-light', 'code-dark'];
-        let theme = 'clean';
-        try {
-          const saved = localStorage.getItem('resume-theme');
-          if (saved && valid.includes(saved)) theme = saved;
-        } catch {}
-        document.documentElement.dataset.theme = theme;
-        document.documentElement.classList.toggle('dark', theme === 'dark' || theme === 'code-dark');
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const apply = () => {
+          let saved = null;
+          try {
+            saved = localStorage.getItem('resume-theme');
+          } catch {}
+          const theme = saved && valid.includes(saved) ? saved : mq.matches ? 'dark' : 'clean';
+          const isDark = theme === 'dark' || theme === 'code-dark' || (theme === 'glass' && mq.matches);
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.classList.toggle('dark', isDark);
+        };
+        apply();
+        mq.addEventListener('change', () => {
+          apply();
+          window.dispatchEvent(new Event('resume-theme-change'));
+        });
       })();
     </script>
   </head>
@@ -243,6 +254,11 @@ const commandItems: CommandItem[] = [
     <a href="#main-content" class="skip-link print:hidden">
       {lang === 'zh' ? '跳到正文' : 'Skip to content'}
     </a>
+    <LiquidGlassCanvas client:load />
+    <ScrollEnhancements
+      client:load
+      backToTopLabel={lang === 'zh' ? '回到顶部' : 'Back to top'}
+    />
     <HudDecorations />
 
     <!-- 悬浮液态毛玻璃顶栏（全屏壁纸顶部通透悬浮，滚动后自动切换主题毛玻璃胶囊） -->
