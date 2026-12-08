@@ -100,18 +100,23 @@ const milestones =
   title={t('site.title')}
   description={profile.intro[lang]}
 >
-  <!-- 第 1 屏：真正 100dvh 全屏必应每日壁纸开场（顶栏悬浮其上，无割裂白条） -->
-  <section class="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-hidden bg-[#101214] px-4 py-20 text-center text-white">
+  <!-- 固定视口必应每日壁纸（滚屏时保持静止不动，下方内容幕布式平滑盖过，每日自动同步当日壁纸） -->
+  <div
+    aria-hidden="true"
+    class="pointer-events-none fixed inset-0 -z-10 bg-[#101214] print:hidden"
+  >
     <img
       src={bingWallpaperUrl}
       alt=""
-      aria-hidden="true"
       fetchpriority="high"
       decoding="async"
-      class="pointer-events-none absolute inset-0 h-full w-full object-cover"
+      class="h-full w-full object-cover"
     />
-    <!-- 统一深色压暗遮罩，确保任意每日壁纸下文字清晰易读 -->
-    <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-black/50"></div>
+    <div class="absolute inset-0 bg-black/48"></div>
+  </div>
+
+  <!-- 第 1 屏：真正 100dvh 全屏开场（背景固定静止，顶栏悬浮其上） -->
+  <section class="relative flex min-h-dvh w-full flex-col items-center justify-center px-4 py-20 text-center text-white">
 
     <div class="relative z-10 mx-auto flex max-w-3xl flex-col items-center">
       <p class="terminal-only mb-3 font-mono text-xs text-accent">
@@ -158,10 +163,10 @@ const milestones =
     </a>
   </section>
 
-  <!-- 第 2 屏：关于我（全屏留白居中叙事） -->
+  <!-- 第 2 屏：关于我（纯色幕布覆盖固定壁纸，液态玻璃主题下略带通透） -->
   <section
     id="about"
-    class="flex min-h-[calc(100dvh-3.5rem)] w-full items-center border-t border-line bg-bg px-4 py-16 sm:px-6"
+    class="relative z-10 flex min-h-[calc(100dvh-3.5rem)] w-full items-center border-t border-line bg-bg px-4 py-16 sm:px-6"
   >
     <div class="mx-auto max-w-3xl text-center">
       <h2 class="text-2xl font-bold tracking-tight text-fg sm:text-3xl">
@@ -210,7 +215,7 @@ const milestones =
   <!-- 第 3 屏：我的作品（全宽交替底色 + 3 列封面卡片） -->
   <section
     id="works"
-    class="flex min-h-[calc(100dvh-3.5rem)] w-full items-center border-t border-line bg-surface/55 px-4 py-16 sm:px-6"
+    class="relative z-10 flex min-h-[calc(100dvh-3.5rem)] w-full items-center border-t border-line bg-surface px-4 py-16 backdrop-blur-2xl sm:px-6"
   >
     <div class="mx-auto w-full max-w-5xl">
       <div class="text-center">
@@ -312,7 +317,7 @@ const milestones =
   <!-- 第 4 屏：折腾足迹与联系收尾（全屏居中） -->
   <section
     id="milestones"
-    class="flex min-h-[calc(100dvh-3.5rem)] w-full items-center border-t border-line bg-bg px-4 py-16 sm:px-6"
+    class="relative z-10 flex min-h-[calc(100dvh-3.5rem)] w-full items-center border-t border-line bg-bg px-4 py-16 sm:px-6"
   >
     <div class="mx-auto w-full max-w-5xl">
       <div class="text-center">
