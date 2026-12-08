@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from './Icon.astro';
+import OtherWorksModal, { type ArchiveWork } from './OtherWorksModal';
 import QrShareModal from './QrShareModal';
 import { resume } from '../data/resume';
 import { useTranslations } from '../i18n/utils';
@@ -17,39 +18,45 @@ const resumeUrl = lang === 'zh' ? '/resume/' : '/en/resume/';
 const projectPrefix = lang === 'zh' ? '/projects/' : '/en/projects/';
 const { profile, projects } = resume;
 
-const nowItems =
+const identityTags =
+  lang === 'zh'
+    ? ['全栈 / AI 工程师', '开源作者', 'Flutter 多端', 'Rust 原生探索', '福建 · 福州']
+    : ['Full-stack & AI', 'Open-source Author', 'Flutter Multi-platform', 'Rust Native', 'Fuzhou, China'];
+
+const mainSlugs = ['woowuagent', 'visionflow', 'kenfutremote', '1panel-client', 'kenfutwork'];
+const mainWorks = mainSlugs
+  .map((slug) => projects.find((p) => p.slug === slug))
+  .filter((p): p is NonNullable<typeof p> => Boolean(p));
+
+const archiveWorks: ArchiveWork[] = projects
+  .filter((p) => !mainSlugs.includes(p.slug))
+  .map((p) => ({
+    slug: p.slug,
+    title: p.title[lang].split(' — ')[0],
+    tagline: p.tagline[lang],
+    status: p.status?.[lang] ?? '',
+    href: `${projectPrefix}${p.slug}/`,
+    logo: p.logo,
+  }));
+
+const milestones =
   lang === 'zh'
     ? [
-        {
-          label: '商业产品',
-          text: '持续迭代 WoowuAgent AI 创意工作台，完善 Agent 编排、画布工具与多端接入。',
-        },
-        {
-          label: '开源主线',
-          text: '推进纯原生跨平台远控 KenFutRemote，同步维护 1Panel 跨平台客户端 KenPanel。',
-        },
-        {
-          label: '工作与交流',
-          text: '常驻福建福州，欢迎全栈 / AI 应用方向的工作机会与开源技术交流。',
-        },
+        { date: '2025.07', title: '首次双端完整交付', desc: '接手 Meiiwo 轻社交 App，完成 uniapp 到 Flutter 的架构迁移并交付上线。' },
+        { date: '2025.12', title: '开源 KenPanel', desc: '启动 1Panel 第三方五端客户端，按单向依赖划分 34 个模块与 425+ 端点。' },
+        { date: '2026.04', title: 'VisionFlow 商业上线', desc: '参与跨境电商多模态 AIGC 平台从 0 到 1 上线，实践预授权计费与熔断路由。' },
+        { date: '2026.09', title: 'WoowuAgent 正式商用', desc: '主导 AI 创意工作台半年 7 期公开更新，建设千级测试与多应用 Monorepo。' },
+        { date: '2026.12', title: '纯原生远控 KenFutRemote', desc: '开源 Rust 核心 + SwiftUI / WinUI 3 零拷贝远控串流平台，探索 144FPS+ 原生体验。' },
+        { date: '未完待续', title: '继续造好用的软件', desc: '保持对架构简洁与响应速度的执着，持续打磨手上的开源与商业作品。' },
       ]
     : [
-        {
-          label: 'Production',
-          text: 'Iterating on WoowuAgent — agent orchestration, infinite canvas tools and multi-platform access.',
-        },
-        {
-          label: 'Open Source',
-          text: 'Building KenFutRemote (pure-native remote streaming) and maintaining KenPanel (5-platform 1Panel client).',
-        },
-        {
-          label: 'Location',
-          text: 'Based in Fuzhou, China. Open to full-stack / AI engineering roles and technical conversations.',
-        },
+        { date: '2025.07', title: 'First End-to-End Mobile Ship', desc: 'Migrated Meiiwo from uniapp to Flutter across Android & iOS and completed handover.' },
+        { date: '2025.12', title: 'Open-sourced KenPanel', desc: 'Launched a 5-platform 1Panel ops client structured into 34 modules & 425+ endpoints.' },
+        { date: '2026.04', title: 'VisionFlow Production Launch', desc: 'Shipped a multi-brand e-commerce AIGC SaaS with pre-auth billing and circuit breakers.' },
+        { date: '2026.09', title: 'WoowuAgent Commercial Launch', desc: 'Led 7 public update cycles, 1,100+ test files and a multi-app monorepo.' },
+        { date: '2026.12', title: 'KenFutRemote Open Source', desc: 'Building a pure-native GPU zero-copy remote streaming platform in Rust, SwiftUI & WinUI 3.' },
+        { date: 'Next…', title: 'Keep Shipping Useful Tools', desc: 'Focused on fast, clean engineering across AI agents and native cross-platform software.' },
       ];
-
-const featuredProjects = projects.filter((p) => p.featured);
-const moreProjects = projects.filter((p) => !p.featured && p.slug !== 'personal-website');
 ---
 
 <BaseLayout
@@ -59,28 +66,203 @@ const moreProjects = projects.filter((p) => !p.featured && p.slug !== 'personal-
   title={t('site.title')}
   description={profile.intro[lang]}
 >
-  <!-- 极简个人主页开场：只说“我是谁、做什么”，不堆简历条目 -->
-  <header class="border-b border-line pb-10 pt-4 sm:pb-12 sm:pt-8">
-    <p class="terminal-only mb-2 font-mono text-xs text-accent">
-      &gt; hello --from {profile.handle}
+  <!-- 1. 居中开场：克制留白 + 个人辨识度（与标准简历完全区分） -->
+  <section class="flex flex-col items-center py-12 text-center sm:py-20">
+    <p class="terminal-only mb-3 font-mono text-xs text-accent">
+      &gt; ./kenken --home
     </p>
-    <h1 class="text-3xl font-bold tracking-tight text-fg sm:text-5xl">
-      {lang === 'zh' ? `你好，我是${profile.name.zh}。` : `Hi, I'm ${profile.name.en}.`}
+    <h1 class="text-4xl font-bold tracking-tight text-fg sm:text-5xl">
+      {lang === 'zh' ? '把想法做成顺手的软件。' : 'Building software that feels right.'}
     </h1>
-    <p class="mt-4 max-w-2xl text-base leading-8 text-muted sm:text-lg">
+    <span aria-hidden="true" class="mt-5 h-1 w-10 rounded-full bg-accent"></span>
+    <p class="mt-5 font-mono text-xs text-muted sm:text-sm">
       {
         lang === 'zh'
-          ? '全栈与 AI 应用开发者，喜欢把想法做成真正上线可用、跨平台且顺手的软件——涵盖 AI Agent 创作平台、纯原生远控与开源运维工具。'
-          : 'Full-stack & AI application developer building real, usable software across web, mobile and native desktop — from AI agent workbenches to low-latency remote streaming.'
+          ? `/* 这里是${profile.name.zh}（${profile.handle}）的个人主页 */`
+          : `/* ${profile.name.en} (${profile.handle}) — personal homepage */`
       }
     </p>
 
-    <div class="mt-7 flex flex-wrap items-center gap-3 text-sm">
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-3 text-sm">
+      <a
+        href="#works"
+        class="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 font-medium text-white transition hover:opacity-90 dark:text-bg"
+      >
+        <span>{lang === 'zh' ? '看看作品' : 'Explore Works'}</span>
+        <span aria-hidden="true">↓</span>
+      </a>
+      <a
+        href={resumeUrl}
+        class="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-4 py-2 font-medium text-fg transition hover:border-accent hover:text-accent"
+      >
+        <span>{t('nav.resume')}</span>
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- 2. 关于我：说人话的居中自我介绍 -->
+  <section id="about" class="border-t border-line py-14 text-center sm:py-16">
+    <h2 class="text-2xl font-bold tracking-tight text-fg">
+      {lang === 'zh' ? '关于我' : 'About Me'}
+    </h2>
+    <span aria-hidden="true" class="mx-auto mt-3 block h-0.5 w-8 rounded-full bg-accent"></span>
+
+    <ul class="mt-6 flex flex-wrap justify-center gap-2">
+      {
+        identityTags.map((tag) => (
+          <li class="rounded-full bg-surface px-3 py-1 text-xs font-medium text-muted">
+            {tag}
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="mx-auto mt-7 max-w-2xl space-y-3 text-sm leading-8 text-fg/85 sm:text-base">
+      {
+        lang === 'zh' ? (
+          <>
+            <p>我是啃啃，一名常驻福州的全栈与 AI 应用开发者。</p>
+            <p>
+              白天的核心精力放在商业级 AI 创作平台的架构与迭代，业余则喜欢折腾跨平台运维客户端和纯原生远控工具——比起堆叠概念，我更在意代码边界清晰、首帧无卡顿、以及用起来真正顺手。
+            </p>
+            <p class="text-muted">
+              如果你是来逛作品的，下面是我最花心思的几个项目；如果是招聘或业务合作，可以直接切到顶部「标准简历」。请多指教！
+            </p>
+          </>
+        ) : (
+          <>
+            <p>I’m Ken, a full-stack and AI application developer based in Fuzhou, China.</p>
+            <p>
+              By day I architect and ship commercial AI creation platforms; on the side I build cross-platform ops tools and pure-native remote streaming software. I care about clean boundaries, instant responsiveness and software that simply feels good to use.
+            </p>
+            <p class="text-muted">
+              Browse my flagship works below — or switch to the Standard Resume for hiring details and printable PDF export.
+            </p>
+          </>
+        )
+      }
+    </div>
+  </section>
+
+  <!-- 3. 我的作品：居中 3 列封面卡片 + 原生弹窗收纳其余实验作品 -->
+  <section id="works" class="border-t border-line py-14 sm:py-16">
+    <div class="text-center">
+      <h2 class="text-2xl font-bold tracking-tight text-fg">
+        {lang === 'zh' ? '我的作品' : 'My Works'}
+      </h2>
+      <span aria-hidden="true" class="mx-auto mt-3 block h-0.5 w-8 rounded-full bg-accent"></span>
+    </div>
+
+    <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {
+        mainWorks.map((project) => (
+          <a
+            href={`${projectPrefix}${project.slug}/`}
+            class="resume-card group flex flex-col overflow-hidden rounded-2xl border border-line"
+          >
+            <!-- 16:9 干净纯色封面板 + 真实项目 Logo -->
+            <div class="flex aspect-video items-center justify-center border-b border-line bg-surface/75 p-6">
+              {project.logo ? (
+                project.logoDark ? (
+                  <>
+                    <img
+                      src={project.logo}
+                      alt=""
+                      class="h-14 w-14 object-contain transition duration-300 group-hover:scale-105 dark:hidden"
+                      loading="lazy"
+                    />
+                    <img
+                      src={project.logoDark}
+                      alt=""
+                      class="hidden h-14 w-14 object-contain transition duration-300 group-hover:scale-105 dark:block"
+                      loading="lazy"
+                    />
+                  </>
+                ) : (
+                  <img
+                    src={project.logo}
+                    alt=""
+                    class="h-14 w-14 object-contain transition duration-300 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                )
+              ) : (
+                <span class="text-accent">
+                  <Icon name={project.icon} size={36} />
+                </span>
+              )}
+            </div>
+
+            <div class="flex flex-1 flex-col justify-between p-5">
+              <div>
+                <h3 class="text-base font-semibold text-fg transition group-hover:text-accent">
+                  {project.title[lang].split(' — ')[0]}
+                </h3>
+                <p class="mt-1.5 line-clamp-2 text-xs leading-5 text-muted">
+                  {project.tagline[lang]}
+                </p>
+              </div>
+              {project.status && (
+                <p class="mt-4 font-mono text-[11px] text-muted">{project.status[lang]}</p>
+              )}
+            </div>
+          </a>
+        ))
+      }
+
+      <!-- 第 6 格：打开“其他与实验作品”原生弹窗 -->
+      <OtherWorksModal client:load lang={lang} works={archiveWorks} />
+    </div>
+  </section>
+
+  <!-- 4. 折腾足迹（横向滑动时间卡片，个人主页独有叙事） -->
+  <section id="milestones" class="border-t border-line py-14 sm:py-16">
+    <div class="text-center">
+      <h2 class="text-2xl font-bold tracking-tight text-fg">
+        {lang === 'zh' ? '折腾足迹' : 'Milestones'}
+      </h2>
+      <span aria-hidden="true" class="mx-auto mt-3 block h-0.5 w-8 rounded-full bg-accent"></span>
+      <p class="mt-3 text-xs text-muted">
+        {lang === 'zh' ? '左右滑动查看' : 'Scroll horizontally to browse'}
+      </p>
+    </div>
+
+    <div class="mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4">
+      {
+        milestones.map((item) => (
+          <article class="w-64 shrink-0 snap-start rounded-2xl border border-line bg-card p-5">
+            <p class="font-mono text-xs font-semibold text-accent">{item.date}</p>
+            <h3 class="mt-2 text-sm font-semibold text-fg">{item.title}</h3>
+            <p class="mt-2 text-xs leading-5 text-muted">{item.desc}</p>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- 5. 联系与简历分流 -->
+  <section class="border-t border-line py-12 text-center">
+    <p class="text-sm text-muted">
+      {
+        lang === 'zh'
+          ? '欢迎交流技术、开源协作，或查看面向招聘的标准简历。'
+          : 'Open to technical chats, open-source collaboration, or hiring inquiries.'
+      }
+    </p>
+    <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+      <a
+        href={resumeUrl}
+        class="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 dark:text-bg"
+      >
+        <span>{t('landing.openResume')}</span>
+        <span aria-hidden="true">→</span>
+      </a>
       <a
         href={profile.contacts.github}
         target="_blank"
         rel="me noopener noreferrer"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-4 py-2 font-medium text-fg transition hover:border-accent hover:text-accent"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-4 py-2 text-sm text-fg transition hover:border-accent hover:text-accent"
       >
         <Icon name="github" size={15} />
         <span>GitHub</span>
@@ -94,201 +276,5 @@ const moreProjects = projects.filter((p) => !p.featured && p.slug !== 'personal-
       </a>
       <QrShareModal client:load lang={lang} />
     </div>
-  </header>
-
-  <div class="space-y-14 py-10 sm:py-12">
-    <!-- 1. 最近在做（Now — 个人主页独有近况，与标准简历区分） -->
-    <section>
-      <h2 class="mb-5 text-sm font-semibold tracking-wider text-muted uppercase">
-        <span class="terminal-only-inline font-mono text-accent">$ </span>
-        {lang === 'zh' ? '最近在做' : 'Now'}
-      </h2>
-      <div class="grid gap-4 sm:grid-cols-3">
-        {
-          nowItems.map((item) => (
-            <div class="rounded-xl border border-line bg-card p-4 sm:p-5">
-              <p class="text-xs font-semibold text-accent">{item.label}</p>
-              <p class="mt-2 text-sm leading-6 text-fg/90">{item.text}</p>
-            </div>
-          ))
-        }
-      </div>
-    </section>
-
-    <!-- 2. 我的作品（纯净产品陈列，直达体验 / 源码 / 详情） -->
-    <section id="showcase">
-      <div class="mb-5 flex items-baseline justify-between gap-3">
-        <h2 class="text-sm font-semibold tracking-wider text-muted uppercase">
-          <span class="terminal-only-inline font-mono text-accent">$ </span>
-          {lang === 'zh' ? '主要作品' : 'Selected Works'}
-        </h2>
-        <span class="font-mono text-xs text-muted">{projects.length - 1} {lang === 'zh' ? '个项目' : 'projects'}</span>
-      </div>
-
-      <div class="grid gap-4 sm:grid-cols-2">
-        {
-          featuredProjects.map((project) => (
-            <div class="resume-card flex flex-col justify-between rounded-xl border border-line p-5">
-              <a href={`${projectPrefix}${project.slug}/`} class="group block">
-                <div class="flex items-start justify-between gap-3">
-                  <div class="flex items-center gap-3.5">
-                    <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-bg">
-                      {project.logo ? (
-                        project.logoDark ? (
-                          <>
-                            <img
-                              src={project.logo}
-                              alt=""
-                              class="h-8 w-8 object-contain dark:hidden"
-                              loading="lazy"
-                            />
-                            <img
-                              src={project.logoDark}
-                              alt=""
-                              class="hidden h-8 w-8 object-contain dark:block"
-                              loading="lazy"
-                            />
-                          </>
-                        ) : (
-                          <img
-                            src={project.logo}
-                            alt=""
-                            class="h-8 w-8 object-contain"
-                            loading="lazy"
-                          />
-                        )
-                      ) : (
-                        <span class="text-accent">
-                          <Icon name={project.icon} size={22} />
-                        </span>
-                      )}
-                    </div>
-                    <div class="min-w-0">
-                      <h3 class="truncate text-base font-semibold text-fg transition group-hover:text-accent">
-                        {project.title[lang].split(' — ')[0]}
-                      </h3>
-                      {project.status && (
-                        <p class="mt-0.5 text-xs text-muted">{project.status[lang]}</p>
-                      )}
-                    </div>
-                  </div>
-                  <span
-                    aria-hidden="true"
-                    class="text-sm text-muted transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent"
-                  >
-                    ↗
-                  </span>
-                </div>
-                <p class="mt-3.5 text-sm leading-6 text-muted">{project.tagline[lang]}</p>
-              </a>
-
-              <div class="mt-4 flex flex-wrap items-center gap-4 border-t border-line pt-3 text-xs font-medium">
-                {project.links?.live && (
-                  <a
-                    href={project.links.live}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="text-fg transition hover:text-accent"
-                  >
-                    {t('project.viewOnline')} ↗
-                  </a>
-                )}
-                {project.links?.repo && (
-                  <a
-                    href={project.links.repo}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="text-fg transition hover:text-accent"
-                  >
-                    GitHub ↗
-                  </a>
-                )}
-                <a
-                  href={`${projectPrefix}${project.slug}/`}
-                  class="ml-auto text-accent transition hover:underline"
-                >
-                  {t('action.viewDetails')} →
-                </a>
-              </div>
-            </div>
-          ))
-        }
-      </div>
-
-      <!-- 更多开源与实验 -->
-      <div class="mt-8 border-t border-line pt-6">
-        <h3 class="mb-3 text-xs font-medium text-muted">
-          {lang === 'zh' ? '其他开源与实验' : 'Other Open Source & Experiments'}
-        </h3>
-        <ul class="divide-y divide-line">
-          {
-            moreProjects.map((project) => (
-              <li>
-                <a
-                  href={`${projectPrefix}${project.slug}/`}
-                  class="group -mx-2 flex items-center justify-between gap-4 rounded-lg px-2 py-3 transition hover:bg-surface/70"
-                >
-                  <div class="flex min-w-0 items-center gap-3">
-                    <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-bg">
-                      {project.logo ? (
-                        <img
-                          src={project.logo}
-                          alt=""
-                          class="h-5 w-5 object-contain"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <span class="text-accent">
-                          <Icon name={project.icon} size={15} />
-                        </span>
-                      )}
-                    </div>
-                    <div class="min-w-0 sm:flex sm:items-baseline sm:gap-3">
-                      <span class="block shrink-0 text-sm font-semibold text-fg transition group-hover:text-accent">
-                        {project.title[lang].split(' — ')[0]}
-                      </span>
-                      <span class="block truncate text-xs text-muted">
-                        {project.tagline[lang]}
-                      </span>
-                    </div>
-                  </div>
-                  <span
-                    aria-hidden="true"
-                    class="shrink-0 text-xs text-muted transition group-hover:text-accent"
-                  >
-                    ↗
-                  </span>
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
-    </section>
-
-    <!-- 3. 招聘 / 简历专属分流入口 -->
-    <section class="border-t border-line pt-8">
-      <div class="flex flex-col justify-between gap-4 rounded-xl border border-line bg-card p-5 sm:flex-row sm:items-center sm:p-6">
-        <div>
-          <h2 class="text-base font-semibold text-fg">
-            {lang === 'zh' ? '招聘或合作？查看我的标准简历' : 'Hiring or collaborating? View my resume'}
-          </h2>
-          <p class="mt-1 text-xs leading-5 text-muted">
-            {
-              lang === 'zh'
-                ? '包含完整基本信息、技能矩阵、工作时间轴、HR 视角筛选、30 秒速览与带二维码 PDF 导出。'
-                : 'Includes full background, skills matrix, work timeline, recruiter lens, 30s brief and printable PDF with QR code.'
-            }
-          </p>
-        </div>
-        <a
-          href={resumeUrl}
-          class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 dark:text-bg"
-        >
-          <span>{t('landing.openResume')}</span>
-          <span aria-hidden="true">→</span>
-        </a>
-      </div>
-    </section>
-  </div>
+  </section>
 </BaseLayout>
