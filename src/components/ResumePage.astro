@@ -17,7 +17,7 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = useTranslations(lang);
-const altUrl = lang === 'zh' ? '/en/' : '/';
+const altUrl = lang === 'zh' ? '/en/resume/' : '/resume/';
 const projectPrefix = lang === 'zh' ? '/projects/' : '/en/projects/';
 const { profile, skillGroups, experience, education, honors, projects } = resume;
 
@@ -38,8 +38,9 @@ const viewLabels = {
 
 <BaseLayout
   lang={lang}
+  activePage="resume"
   altUrl={altUrl}
-  title={t('site.title')}
+  title={t('site.resumeTitle')}
   description={profile.intro[lang]}
 >
   <!-- 首屏名片区：让 HR 在 3 秒内抓到定位、关键成果与联系方式 -->

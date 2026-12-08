@@ -14,18 +14,19 @@ interface Props {
 
 const { project, lang } = Astro.props;
 const t = useTranslations(lang);
-const homeUrl = lang === 'zh' ? '/' : '/en/';
+const resumeUrl = lang === 'zh' ? '/resume/' : '/en/resume/';
 const altUrl = lang === 'zh' ? `/en/projects/${project.slug}/` : `/projects/${project.slug}/`;
 ---
 
 <BaseLayout
   lang={lang}
+  activePage="project"
   altUrl={altUrl}
   title={`${project.title[lang]} · ${t('site.title')}`}
   description={project.description[lang]}
 >
   <a
-    href={homeUrl}
+    href={resumeUrl}
     class="inline-flex items-center gap-1 text-sm text-muted transition hover:text-accent print:hidden"
   >
     ← {t('project.backHome')}

@@ -1,0 +1,121 @@
+---
+/**
+ * 为 4 个核心代表作提供纯矢量微缩产品/架构视觉预览，
+ * 零外部图片依赖，自动适配极简 / 深色 / 纸质 / 终端四套主题。
+ */
+interface Props {
+  slug: string;
+}
+
+const { slug } = Astro.props;
+---
+
+<div
+  aria-hidden="true"
+  class="relative overflow-hidden rounded-xl border border-line bg-surface/80 p-3.5"
+>
+  {
+    slug === 'woowuagent' && (
+      <div class="grid grid-cols-12 gap-2.5 font-mono text-[10px]">
+        <div class="col-span-5 space-y-1.5 rounded-lg border border-line bg-card p-2.5">
+          <div class="flex items-center gap-1.5 text-accent">
+            <span class="h-1.5 w-1.5 rounded-full bg-accent" />
+            <span>ReAct Agent</span>
+          </div>
+          <div class="rounded bg-surface px-2 py-1 text-muted">LangGraph interrupt</div>
+          <div class="rounded border border-accent/40 bg-accent-soft px-2 py-1 text-accent">
+            Confirm → Resume
+          </div>
+        </div>
+        <div class="col-span-7 flex flex-col justify-between rounded-lg border border-line bg-card p-2.5">
+          <div class="flex items-center justify-between text-muted">
+            <span>Excalidraw Canvas</span>
+            <span class="text-accent">v0.1.9</span>
+          </div>
+          <div class="my-2 grid grid-cols-3 gap-1.5">
+            <div class="h-8 rounded border border-accent/35 bg-accent-soft/70" />
+            <div class="h-8 rounded border border-line bg-surface" />
+            <div class="h-8 rounded border border-line bg-surface" />
+          </div>
+          <div class="flex items-center justify-between text-[9px] text-muted">
+            <span>BullMQ Workers</span>
+            <span>1,100+ Tests</span>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  {
+    slug === 'visionflow' && (
+      <div class="flex flex-col gap-2 font-mono text-[10px]">
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="rounded-md border border-line bg-card px-2 py-1 text-fg">Prompt / SKU</span>
+          <span class="text-accent">→</span>
+          <span class="rounded-md border border-accent/40 bg-accent-soft px-2 py-1 text-accent">
+            n8n Pipeline
+          </span>
+          <span class="text-accent">→</span>
+          <span class="rounded-md border border-line bg-card px-2 py-1 text-fg">Batch Output</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <div class="rounded-md border border-line bg-card px-2 py-1.5 text-center">
+            <p class="text-[9px] text-muted">Pre-auth</p>
+            <p class="font-semibold text-accent">Freeze / Commit</p>
+          </div>
+          <div class="rounded-md border border-line bg-card px-2 py-1.5 text-center">
+            <p class="text-[9px] text-muted">Routing</p>
+            <p class="font-semibold text-fg">Circuit Breaker</p>
+          </div>
+          <div class="rounded-md border border-line bg-card px-2 py-1.5 text-center">
+            <p class="text-[9px] text-muted">SaaS</p>
+            <p class="font-semibold text-fg">Multi-brand</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  {
+    slug === 'kenfutremote' && (
+      <div class="flex flex-col gap-2 font-mono text-[10px]">
+        <div class="flex items-center justify-between rounded-lg border border-line bg-card px-2.5 py-1.5">
+          <span class="text-accent">GPU ZERO-COPY</span>
+          <span class="rounded bg-accent-soft px-1.5 py-0.5 font-semibold text-accent">
+            144 FPS · 10-bit
+          </span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 text-center">
+          <div class="rounded-md border border-line bg-card px-2 py-1.5">
+            <p class="text-[9px] text-muted">Encode</p>
+            <p class="text-fg">NVENC / VT</p>
+          </div>
+          <div class="rounded-md border border-accent/40 bg-accent-soft px-2 py-1.5">
+            <p class="text-[9px] text-accent">Transport</p>
+            <p class="font-semibold text-accent">QUIC + E2EE</p>
+          </div>
+          <div class="rounded-md border border-line bg-card px-2 py-1.5">
+            <p class="text-[9px] text-muted">Render</p>
+            <p class="text-fg">Metal / D3D11</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  {
+    slug === '1panel-client' && (
+      <div class="flex flex-col gap-2 font-mono text-[10px]">
+        <div class="flex items-center justify-between rounded-lg border border-line bg-card px-2.5 py-1.5">
+          <span class="text-fg">KenPanel · 5 Platforms</span>
+          <span class="text-accent">34 Modules · 425+ APIs</span>
+        </div>
+        <div class="grid grid-cols-5 gap-1 text-center text-[9px]">
+          {['Android', 'iOS', 'Harmony', 'macOS', 'Win'].map((os) => (
+            <span class="rounded border border-line bg-card py-1 text-muted">{os}</span>
+          ))}
+        </div>
+      </div>
+    )
+  }
+</div>

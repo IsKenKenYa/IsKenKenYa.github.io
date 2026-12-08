@@ -31,9 +31,10 @@ pnpm preview    # 本地预览构建产物
 
 | 路径 | 说明 |
 | :--- | :--- |
-| `/` | 简历首页（中文，默认语言） |
-| `/projects/[slug]/` | 项目详情页（中文） |
-| `/en/`、`/en/projects/[slug]/` | 对应英文版 |
+| `/` | 个人介绍与代表作展示页（中文，默认语言） |
+| `/resume/` | 标准简历页（中文，支持 HR 视角、30 秒速览与打印 PDF） |
+| `/projects/[slug]/` | 项目详情页（中文，含分层架构图与设计权衡） |
+| `/en/`、`/en/resume/`、`/en/projects/[slug]/` | 对应英文版 |
 | `/llms.txt` | 构建期生成的 AI Agent 友好 Markdown 简历 |
 | `/resume.json` | 构建期生成的 JSON Resume 兼容接口 |
 | `/404.html` | 未找到页面 |
