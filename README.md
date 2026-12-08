@@ -7,7 +7,7 @@
 ## 技术栈
 
 - [Astro](https://astro.build) 静态输出 + React islands（主题切换、HR 视角与阅读模式、命令面板 `⌘K`、复制邮箱、打印按钮）
-- [Tailwind CSS](https://tailwindcss.com) v4，默认纯净暖白平面风，支持一键切换纯净 / 暗色 / Code 浅 / Code 暗四套主题（Fira Code 自托管）
+- [Tailwind CSS](https://tailwindcss.com) v4，默认纯净平面风，支持一键切换纯净 / 液态玻璃 / 暗色 / Code 浅 / Code 暗五套风格审美（Fira Code 自托管）
 - TypeScript · pnpm
 - 部署：GitHub Actions → GitHub Pages（推送 `main` 即自动发布）
 

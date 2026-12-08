@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export type ThemeId = 'clean' | 'dark' | 'code-light' | 'code-dark';
+export type ThemeId = 'clean' | 'glass' | 'dark' | 'code-light' | 'code-dark';
 
 const DARK_THEMES = new Set<ThemeId>(['dark', 'code-dark']);
 
@@ -11,6 +11,7 @@ interface Props {
 
 const THEMES: { id: ThemeId; dot: string }[] = [
   { id: 'clean', dot: '#0f766e' },
+  { id: 'glass', dot: '#38bdf8' },
   { id: 'dark', dot: '#2dd4bf' },
   { id: 'code-light', dot: '#00aa2c' },
   { id: 'code-dark', dot: '#00ff41' },
