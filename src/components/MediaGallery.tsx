@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export interface ScreenshotItem {
   src: string;
@@ -20,21 +20,45 @@ export default function MediaGallery({
   videoLabel,
   galleryLabel,
 }: Props) {
-  const [activeIdx, setActiveIdx] = useState<number | null>(null);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    if (activeIdx === null || !screenshots?.length) return;
+    const dialog = dialogRef.current;
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
+    const onClick = (event: MouseEvent) => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      const inside =
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width;
+      if (!inside) dialog.close();
+    };
+    dialog.addEventListener('click', onClick);
+    return () => dialog.removeEventListener('click', onClick);
+  }, []);
+
+  useEffect(() => {
+    if (!screenshots?.length) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setActiveIdx(null);
-      if (e.key === 'ArrowRight') setActiveIdx((i) => (i === null ? 0 : (i + 1) % screenshots.length));
-      if (e.key === 'ArrowLeft')
-        setActiveIdx((i) => (i === null ? 0 : (i - 1 + screenshots.length) % screenshots.length));
+      if (!dialogRef.current?.open) return;
+      if (e.key === 'ArrowRight') setActiveIdx((i) => (i + 1) % screenshots.length);
+      if (e.key === 'ArrowLeft') setActiveIdx((i) => (i - 1 + screenshots.length) % screenshots.length);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [activeIdx, screenshots]);
+  }, [screenshots]);
 
   if (!video && (!screenshots || screenshots.length === 0)) return null;
+
+  const openLightbox = (idx: number) => {
+    setActiveIdx(idx);
+    dialogRef.current?.showModal();
+  };
+
+  const activeShot = screenshots?.[activeIdx];
 
   return (
     <div className="space-y-6">
@@ -62,7 +86,7 @@ export default function MediaGallery({
               <button
                 key={shot.src}
                 type="button"
-                onClick={() => setActiveIdx(idx)}
+                onClick={() => openLightbox(idx)}
                 className="group overflow-hidden rounded-xl border border-line bg-surface text-left transition hover:border-accent"
               >
                 <img
@@ -77,32 +101,31 @@ export default function MediaGallery({
         </section>
       )}
 
-      {activeIdx !== null && screenshots && screenshots[activeIdx] && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs print:hidden"
-          onClick={() => setActiveIdx(null)}
+      {screenshots && screenshots.length > 0 && (
+        <dialog
+          ref={dialogRef}
+          {...({ closedby: 'any' } as Record<string, string>)}
+          aria-label={activeShot?.alt ?? galleryLabel}
+          className="m-auto max-h-[92vh] max-w-[min(64rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-bg p-2 shadow-2xl print:hidden"
         >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={screenshots[activeIdx].alt}
-            className="relative max-h-[90vh] max-w-5xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <img
-              src={screenshots[activeIdx].src}
-              alt={screenshots[activeIdx].alt}
-              className="max-h-[85vh] w-auto rounded-xl border border-white/15 object-contain shadow-2xl"
-            />
-            <button
-              type="button"
-              onClick={() => setActiveIdx(null)}
-              className="absolute right-3 top-3 rounded-lg bg-black/70 px-2.5 py-1 font-mono text-xs text-white transition hover:bg-black"
-            >
-              ESC
-            </button>
-          </div>
-        </div>
+          {activeShot && (
+            <div className="relative">
+              <img
+                src={activeShot.src}
+                alt={activeShot.alt}
+                className="max-h-[85vh] w-auto rounded-xl object-contain"
+              />
+              <button
+                type="button"
+                onClick={() => dialogRef.current?.close()}
+                aria-label="Close"
+                className="absolute right-3 top-3 rounded-lg bg-black/75 px-2.5 py-1 font-mono text-xs text-white transition hover:bg-black"
+              >
+                ESC
+              </button>
+            </div>
+          )}
+        </dialog>
       )}
     </div>
   );

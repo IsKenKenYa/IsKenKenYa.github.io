@@ -12,6 +12,8 @@
  * ============================================================ */
 :root,
 [data-theme='clean'] {
+  color-scheme: light;
+  accent-color: #3b6ec6;
   --bg: #f6f5f0;
   --fg: #18181b;
   --accent: #3b6ec6;
@@ -32,6 +34,8 @@
 }
 
 [data-theme='dark'] {
+  color-scheme: dark;
+  accent-color: #6b9eff;
   --bg: #111214;
   --fg: #ececef;
   --accent: #6b9eff;
@@ -52,6 +56,8 @@
 }
 
 [data-theme='code-light'] {
+  color-scheme: light;
+  accent-color: #00aa2c;
   --bg: #f2f2f2;
   --fg: #171717;
   --accent: #00aa2c;
@@ -71,6 +77,8 @@
 }
 
 [data-theme='code-dark'] {
+  color-scheme: dark;
+  accent-color: #00ff41;
   --bg: #0a0a0a;
   --fg: #e6e6e6;
   --accent: #00ff41;
@@ -156,6 +164,42 @@ body {
 
 ::selection {
   background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* 原生模态框顶层滚动锁定与遮罩样式（modern-web-guidance） */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* 键盘焦点可见环与跳转正文辅助链接 */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: 0.75rem;
+  z-index: 60;
+  transform: translateY(-200%);
+  border-radius: 0.5rem;
+  background: var(--accent);
+  color: #fff;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
 }
 
 /* 克制交互：零阴影堆叠，仅柔和边框或浅底色响应 */
