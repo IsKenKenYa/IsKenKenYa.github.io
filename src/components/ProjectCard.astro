@@ -1,72 +1,179 @@
 ---
 import type { Project } from '../data/resume';
 import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/utils';
 import Icon from './Icon.astro';
 
 interface Props {
   project: Project;
   lang: Lang;
   href: string;
+  variant?: 'featured' | 'compact';
 }
 
-const { project, lang, href } = Astro.props;
+const { project, lang, href, variant = 'compact' } = Astro.props;
+const t = useTranslations(lang);
 ---
 
-<a
-  href={href}
-  class="terminal-card group flex items-start gap-4 rounded-lg border border-line bg-card p-5 print:break-inside-avoid"
->
-  <div
-    class="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-line bg-bg"
-  >
-    {
-      project.logo ? (
-        project.logoDark ? (
-          <>
-            <img
-              src={project.logo}
-              alt=""
-              class="h-10 w-10 object-contain dark:hidden"
-              loading="lazy"
-            />
-            <img
-              src={project.logoDark}
-              alt=""
-              class="hidden h-10 w-10 object-contain dark:block"
-              loading="lazy"
-            />
-          </>
-        ) : (
-          <img src={project.logo} alt="" class="h-10 w-10 object-contain" loading="lazy" />
-        )
-      ) : (
-        <span class="text-accent">
-          <Icon name={project.icon} size={26} />
-        </span>
-      )
-    }
-  </div>
-  <div class="min-w-0 flex-1">
-    <div class="flex items-center justify-between gap-3">
-      <h3 class="text-lg font-semibold">{project.title[lang]}</h3>
-      <span
-        aria-hidden="true"
-        class="text-muted transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent print:hidden"
-      >
-        ↗
-      </span>
-    </div>
-    <p class="mt-1 text-sm text-muted">{project.tagline[lang]}</p>
-    {
-      project.tech && (
-        <ul class="mt-2.5 flex flex-wrap gap-1.5">
-          {project.tech.map((item) => (
-            <li class="rounded-full border border-line px-2.5 py-0.5 font-mono text-xs text-muted">
-              {item}
-            </li>
+{
+  variant === 'featured' ? (
+    <article class="resume-card print-avoid-break rounded-xl border border-line bg-card p-5 sm:p-6">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div class="flex items-start gap-3.5">
+          <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-surface">
+            {project.logo ? (
+              project.logoDark ? (
+                <>
+                  <img
+                    src={project.logo}
+                    alt=""
+                    class="h-8 w-8 object-contain dark:hidden"
+                    loading="lazy"
+                  />
+                  <img
+                    src={project.logoDark}
+                    alt=""
+                    class="hidden h-8 w-8 object-contain dark:block"
+                    loading="lazy"
+                  />
+                </>
+              ) : (
+                <img src={project.logo} alt="" class="h-8 w-8 object-contain" loading="lazy" />
+              )
+            ) : (
+              <span class="text-accent">
+                <Icon name={project.icon} size={22} />
+              </span>
+            )}
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-base font-semibold text-fg sm:text-lg">
+                <a href={href} class="transition hover:text-accent">
+                  {project.title[lang]}
+                </a>
+              </h3>
+              {project.status && (
+                <span class="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent">
+                  {project.status[lang]}
+                </span>
+              )}
+            </div>
+            <p class="mt-1 text-sm text-muted">{project.tagline[lang]}</p>
+          </div>
+        </div>
+        {project.period && (
+          <span class="shrink-0 font-mono text-xs text-muted sm:pt-1">{project.period[lang]}</span>
+        )}
+      </div>
+
+      {project.summaryPoints && (
+        <ul class="mt-4 list-disc space-y-1.5 pl-5 text-sm leading-6 text-fg/90 marker:text-accent">
+          {project.summaryPoints[lang].map((point) => (
+            <li>{point}</li>
           ))}
         </ul>
-      )
-    }
-  </div>
-</a>
+      )}
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3.5">
+        {project.tech && (
+          <ul class="flex flex-wrap gap-1.5">
+            {project.tech.slice(0, 7).map((item) => (
+              <li class="rounded-md bg-surface px-2 py-0.5 font-mono text-xs text-muted">
+                {item}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div class="flex flex-wrap items-center gap-3 text-xs font-medium print:hidden">
+          {project.links?.live && (
+            <a
+              href={project.links.live}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-muted transition hover:text-accent"
+            >
+              {t('project.viewOnline')} ↗
+            </a>
+          )}
+          {project.links?.repo && (
+            <a
+              href={project.links.repo}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-muted transition hover:text-accent"
+            >
+              {t('project.sourceCode')} ↗
+            </a>
+          )}
+          <a href={href} class="text-accent transition hover:underline">
+            {t('action.viewDetails')} →
+          </a>
+        </div>
+      </div>
+
+      {(project.links?.live || project.links?.repo) && (
+        <p class="mt-2 hidden font-mono text-[11px] text-muted print:block">
+          {project.links?.live && <span>Live: {project.links.live}</span>}
+          {project.links?.live && project.links?.repo && <span> · </span>}
+          {project.links?.repo && <span>Repo: {project.links.repo}</span>}
+        </p>
+      )}
+    </article>
+  ) : (
+    <a
+      href={href}
+      class="resume-card print-avoid-break group flex items-start gap-3.5 rounded-xl border border-line bg-card p-4"
+    >
+      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-surface">
+        {project.logo ? (
+          project.logoDark ? (
+            <>
+              <img
+                src={project.logo}
+                alt=""
+                class="h-7 w-7 object-contain dark:hidden"
+                loading="lazy"
+              />
+              <img
+                src={project.logoDark}
+                alt=""
+                class="hidden h-7 w-7 object-contain dark:block"
+                loading="lazy"
+              />
+            </>
+          ) : (
+            <img src={project.logo} alt="" class="h-7 w-7 object-contain" loading="lazy" />
+          )
+        ) : (
+          <span class="text-accent">
+            <Icon name={project.icon} size={20} />
+          </span>
+        )}
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-start justify-between gap-2">
+          <h3 class="text-sm font-semibold text-fg transition group-hover:text-accent sm:text-base">
+            {project.title[lang]}
+          </h3>
+          <span
+            aria-hidden="true"
+            class="text-xs text-muted transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent print:hidden"
+          >
+            ↗
+          </span>
+        </div>
+        <p class="mt-1 line-clamp-2 text-xs leading-5 text-muted">{project.tagline[lang]}</p>
+        {project.tech && (
+          <ul class="mt-2.5 flex flex-wrap gap-1.5">
+            {project.tech.slice(0, 4).map((item) => (
+              <li class="rounded-md bg-surface px-2 py-0.5 font-mono text-[11px] text-muted">
+                {item}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </a>
+  )
+}

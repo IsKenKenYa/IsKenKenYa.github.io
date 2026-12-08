@@ -7,7 +7,6 @@ import { resume } from '../data/resume';
 import { useTranslations } from '../i18n/utils';
 import type { Lang } from '../i18n/ui';
 import HudDecorations from '../components/HudDecorations.astro';
-import Icon from '../components/Icon.astro';
 import LangSwitch from '../components/LangSwitch.astro';
 import ThemeToggle from '../components/ThemeToggle';
 
@@ -15,7 +14,7 @@ interface Props {
   lang: Lang;
   title: string;
   description: string;
-  /** 对应语言版本的地址（给右上角语言切换用） */
+  /** 对应语言版本的地址（给右上角语言切换和 hreflang 用） */
   altUrl?: string;
 }
 
@@ -23,11 +22,20 @@ const { lang, title, description, altUrl } = Astro.props;
 const t = useTranslations(lang);
 const homeUrl = lang === 'zh' ? '/' : '/en/';
 const htmlLang = lang === 'zh' ? 'zh-CN' : 'en';
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
+const altCanonicalUrl = altUrl ? new URL(altUrl, Astro.site) : undefined;
 const { profile } = resume;
+
+const themeLabels = {
+  minimal: t('theme.minimal'),
+  slate: t('theme.slate'),
+  paper: t('theme.paper'),
+  terminal: t('theme.terminal'),
+};
 ---
 
 <!doctype html>
-<html lang={htmlLang}>
+<html lang={htmlLang} data-theme="minimal">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -35,62 +43,95 @@ const { profile } = resume;
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    {
+      altCanonicalUrl && (
+        <>
+          <link rel="alternate" hreflang={lang === 'zh' ? 'zh-CN' : 'en'} href={canonicalUrl} />
+          <link rel="alternate" hreflang={lang === 'zh' ? 'en' : 'zh-CN'} href={altCanonicalUrl} />
+        </>
+      )
+    }
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
+    <meta property="og:locale" content={lang === 'zh' ? 'zh_CN' : 'en_US'} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
     <script is:inline>
-      // 首屏渲染前同步主题，避免明暗闪烁；未设置过则跟随系统
-      const stored = localStorage.getItem('theme');
-      const dark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-      document.documentElement.classList.toggle('dark', dark);
+      // 首屏渲染前同步已保存主题，默认使用主流极简亮色（minimal）
+      (() => {
+        const valid = ['minimal', 'slate', 'paper', 'terminal'];
+        let theme = 'minimal';
+        try {
+          const saved = localStorage.getItem('resume-theme');
+          if (saved && valid.includes(saved)) theme = saved;
+        } catch {}
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.classList.toggle('dark', theme === 'slate' || theme === 'terminal');
+      })();
     </script>
   </head>
-  <body class="flex min-h-dvh flex-col text-fg antialiased">
+  <body class="flex min-h-dvh flex-col bg-bg text-fg antialiased">
     <HudDecorations />
 
-    <header
-      class="sticky top-0 z-10 border-b border-line bg-bg/80 backdrop-blur print:hidden"
-    >
-      <div class="mx-auto flex h-14 max-w-4xl items-center justify-between px-4">
-        <a href={homeUrl} class="font-mono text-sm font-semibold tracking-tight">
-          <span class="text-muted">~/</span>{profile.handle.toLowerCase()}<span class="text-accent">$</span>
+    <header class="sticky top-0 z-20 border-b border-line bg-bg/85 backdrop-blur-md print:hidden">
+      <div class="mx-auto flex h-14 max-w-4xl items-center justify-between gap-3 px-4 sm:px-6">
+        <a href={homeUrl} class="flex items-center gap-1.5 text-sm font-semibold tracking-tight text-fg">
+          <span class="terminal-only-inline font-mono text-muted">~/</span>
+          <span>{profile.name[lang]}</span>
+          <span class="terminal-only-inline font-mono text-accent">$</span>
+          <span class="hidden text-xs font-normal text-muted md:inline">· {profile.role[lang]}</span>
         </a>
-        <nav class="flex items-center gap-1 font-mono text-sm" aria-label="Main">
-          <a
-            href={homeUrl}
-            class="rounded-md px-2.5 py-1.5 text-muted transition hover:bg-accent/10 hover:text-accent"
-          >
-            {t('nav.home')}
-          </a>
-          <a
-            href={`${homeUrl}#projects`}
-            class="rounded-md px-2.5 py-1.5 text-muted transition hover:bg-accent/10 hover:text-accent"
-          >
-            {t('nav.projects')}
-          </a>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <nav class="hidden items-center gap-1 text-sm md:flex" aria-label="Main">
+            <a
+              href={`${homeUrl}#experience`}
+              class="rounded-md px-2.5 py-1 text-muted transition hover:bg-surface hover:text-fg"
+            >
+              {t('nav.experience')}
+            </a>
+            <a
+              href={`${homeUrl}#projects`}
+              class="rounded-md px-2.5 py-1 text-muted transition hover:bg-surface hover:text-fg"
+            >
+              {t('nav.projects')}
+            </a>
+            <a
+              href={`${homeUrl}#skills`}
+              class="rounded-md px-2.5 py-1 text-muted transition hover:bg-surface hover:text-fg"
+            >
+              {t('nav.skills')}
+            </a>
+            <a
+              href={`${homeUrl}#education`}
+              class="rounded-md px-2.5 py-1 text-muted transition hover:bg-surface hover:text-fg"
+            >
+              {t('nav.education')}
+            </a>
+          </nav>
+
+          <ThemeToggle client:load labels={themeLabels} ariaLabel={t('theme.label')} />
           <LangSwitch lang={lang} altUrl={altUrl} />
-          <ThemeToggle client:load />
-        </nav>
+        </div>
       </div>
     </header>
 
-    <main class="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:py-14">
+    <main class="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-12 print:py-0">
       <slot />
     </main>
 
     <footer class="border-t border-line py-6 print:hidden">
       <div
-        class="mx-auto flex max-w-4xl flex-col gap-2 px-4 font-mono text-xs text-muted sm:flex-row sm:items-center sm:justify-between"
+        class="mx-auto flex max-w-4xl flex-col gap-2 px-4 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6"
       >
         <p>© {new Date().getFullYear()} {profile.name[lang]} · {t('footer.built')}</p>
         <div class="flex items-center gap-4">
-          <a
-            href={profile.contacts.github}
-            class="transition hover:text-accent"
-            rel="me"
-          >
-            github
+          <a href={profile.contacts.github} target="_blank" rel="me noopener noreferrer" class="transition hover:text-accent">
+            GitHub
           </a>
           <a href={`mailto:${profile.contacts.email}`} class="transition hover:text-accent">
             {profile.contacts.email}

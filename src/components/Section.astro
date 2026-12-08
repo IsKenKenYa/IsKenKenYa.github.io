@@ -7,9 +7,12 @@ interface Props {
 const { title, id } = Astro.props;
 ---
 
-<section id={id} class="break-inside-avoid">
-  <h2 class="mb-5 font-mono text-sm font-medium tracking-widest text-muted uppercase">
-    <span class="text-accent">$</span> {title}
-  </h2>
+<section id={id}>
+  <div class="mb-5 flex items-center gap-2.5 border-b border-line pb-2.5">
+    <span aria-hidden="true" class="h-4 w-1 rounded-full bg-accent"></span>
+    <h2 class="text-lg font-semibold tracking-tight text-fg">
+      <span class="terminal-only-inline font-mono text-accent">$ </span>{title}
+    </h2>
+  </div>
   <slot />
 </section>

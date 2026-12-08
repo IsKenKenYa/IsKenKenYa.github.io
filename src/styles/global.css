@@ -1,45 +1,101 @@
 @import 'tailwindcss';
 
-/* 基于 class 的暗色模式：ThemeToggle 切换 <html class="dark">，优先跟随系统 */
+/* 暗色变体：由 slate / terminal 主题在 <html> 上挂载 .dark 触发 */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* 终端风配色令牌：亮/暗各一套，组件只用语义 token */
-:root {
-  --bg: #f2f2f2;
-  --fg: #171717;
-  --accent: #00aa2c;
-  --muted: #525252;
+/* ============================================================
+ *  多主题语义令牌：
+ *  - minimal（默认）：主流现代极简亮色，面向 HR 直观阅读
+ *  - slate：主流护眼深色
+ *  - paper：暖米白纸质编辑风
+ *  - terminal：小众终端极客风（网格 + 荧光绿 + HUD）
+ * ============================================================ */
+:root,
+[data-theme='minimal'] {
+  --bg: #f8fafc;
+  --fg: #0f172a;
+  --accent: #2563eb;
+  --accent-soft: rgba(37, 99, 235, 0.08);
+  --muted: #475569;
   --card: #ffffff;
-  --line: rgba(23, 23, 23, 0.16);
-  --grid-line: rgba(0, 170, 44, 0.09);
+  --surface: #f1f5f9;
+  --line: rgba(15, 23, 42, 0.1);
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --card-hover-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.12);
+  --font-body:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif;
+  --font-heading: var(--font-body);
 }
 
-.dark {
+[data-theme='slate'] {
+  --bg: #0b0f19;
+  --fg: #f1f5f9;
+  --accent: #60a5fa;
+  --accent-soft: rgba(96, 165, 250, 0.12);
+  --muted: #94a3b8;
+  --card: #111827;
+  --surface: #1e293b;
+  --line: rgba(241, 245, 249, 0.12);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --card-hover-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.55);
+  --font-body:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif;
+  --font-heading: var(--font-body);
+}
+
+[data-theme='paper'] {
+  --bg: #f6f1e7;
+  --fg: #1f1a17;
+  --accent: #9a3412;
+  --accent-soft: rgba(154, 52, 18, 0.09);
+  --muted: #5c534a;
+  --card: #fbf8f1;
+  --surface: #efe8da;
+  --line: rgba(31, 26, 23, 0.14);
+  --card-shadow: 0 1px 2px rgba(31, 26, 23, 0.05);
+  --card-hover-shadow: 0 8px 22px -10px rgba(31, 26, 23, 0.16);
+  --font-body:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif;
+  --font-heading: Georgia, 'Songti SC', 'Noto Serif SC', 'STSong', serif;
+}
+
+[data-theme='terminal'] {
   --bg: #0a0a0a;
   --fg: #e6e6e6;
   --accent: #00ff41;
+  --accent-soft: rgba(0, 255, 65, 0.1);
   --muted: #9ca3af;
   --card: #111311;
+  --surface: #161b16;
   --line: rgba(230, 230, 230, 0.16);
   --grid-line: rgba(0, 255, 65, 0.05);
+  --card-shadow: none;
+  --card-hover-shadow: 0 0 18px color-mix(in srgb, var(--accent) 22%, transparent);
+  --font-body: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-heading: var(--font-body);
 }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-fg: var(--fg);
   --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
   --color-muted: var(--muted);
   --color-card: var(--card);
+  --color-surface: var(--surface);
   --color-line: var(--line);
 }
 
 @theme {
-  --font-mono:
-    'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 4.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -48,89 +104,88 @@ html {
   }
 }
 
-/* 全屏终端网格背景（双层 1px 渐变线） */
 body {
   background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+}
+
+/* 仅终端主题显示全屏网格背景与 HUD 装饰 */
+[data-theme='terminal'] body {
   background-image:
     linear-gradient(var(--grid-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 30px 30px;
 }
 
-::selection {
-  background: color-mix(in srgb, var(--accent) 30%, transparent);
+.terminal-only {
+  display: none;
 }
 
-/* 卡片 hover：霓虹描边 + 泛光 */
-.terminal-card {
+[data-theme='terminal'] .terminal-only {
+  display: block;
+}
+
+[data-theme='terminal'] .terminal-only-inline {
+  display: inline;
+}
+
+.terminal-only-inline {
+  display: none;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+/* 卡片交互：主流主题柔和抬升，终端主题霓虹描边 */
+.resume-card {
+  box-shadow: var(--card-shadow);
   transition:
     border-color 0.2s ease,
-    box-shadow 0.2s ease;
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
 }
 
-.terminal-card:hover {
-  border-color: var(--accent);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 22%, transparent);
+.resume-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  box-shadow: var(--card-hover-shadow);
 }
 
-.glow {
-  text-shadow: 0 0 10px color-mix(in srgb, var(--accent) 65%, transparent);
+[data-theme='minimal'] .resume-card:hover,
+[data-theme='slate'] .resume-card:hover,
+[data-theme='paper'] .resume-card:hover {
+  transform: translateY(-1px);
 }
 
-/* 打字机：完整文本始终在 DOM 里，只用宽度动画逐字揭示（打印/减动效时直接显示全文） */
-.typewriter {
-  display: inline-block;
-  overflow: hidden;
-  white-space: nowrap;
-  vertical-align: bottom;
-  width: 0;
-  animation: typing 1.3s steps(16, end) 0.25s forwards;
-}
-
-.cursor-blink {
-  display: inline-block;
-  animation: blink 1.05s step-end infinite;
-}
-
-@keyframes typing {
-  to {
-    width: 16ch;
-  }
-}
-
-@keyframes blink {
-  50% {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .typewriter {
-    width: auto;
-    animation: none;
-  }
-
-  .cursor-blink {
-    animation: none;
-  }
-}
-
-/* ============ 打印 / 导出 PDF：剥掉装饰，输出黑白简历 ============ */
+/* ============ 打印 / 导出 PDF：干净黑白纸质简历 ============ */
 @media print {
+  @page {
+    margin: 12mm 14mm;
+  }
+
   html,
   body {
     background: #fff !important;
     background-image: none !important;
-    color: #000 !important;
+    color: #111 !important;
+    font-family:
+      -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif !important;
+    font-size: 13px !important;
   }
 
-  /* 无论当前是明是暗，打印一律黑字白底：重置所有变量色/背景/发光 */
   *,
   *::before,
   *::after {
     background: transparent !important;
-    color: #000 !important;
-    border-color: #bbb !important;
+    color: #111 !important;
+    border-color: #d1d5db !important;
     box-shadow: none !important;
     text-shadow: none !important;
   }
@@ -141,49 +196,19 @@ body {
 
   h1,
   h2,
-  h3,
-  section,
-  li {
+  h3 {
+    break-after: avoid;
+  }
+
+  li,
+  article,
+  .print-avoid-break {
     break-inside: avoid;
   }
 
-  .typewriter {
-    width: auto !important;
-    animation: none !important;
-  }
-
-  .cursor-blink,
+  .terminal-only,
+  .terminal-only-inline,
   .no-print {
     display: none !important;
-  }
-
-  /* 首页 DOM 顺序为「项目在前」（网页首屏观感），打印时恢复简历惯例排序 */
-  main > div {
-    display: flex;
-    flex-direction: column;
-  }
-
-  #sec-about {
-    order: 1;
-  }
-
-  #sec-skills {
-    order: 2;
-  }
-
-  #sec-experience {
-    order: 3;
-  }
-
-  #projects {
-    order: 4;
-  }
-
-  #sec-education {
-    order: 5;
-  }
-
-  #sec-honors {
-    order: 6;
   }
 }

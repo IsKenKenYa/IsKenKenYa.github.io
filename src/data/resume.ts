@@ -19,11 +19,20 @@ export type IconName =
   | 'box'
   | 'monitor'
   | 'eye'
-  | 'book';
+  | 'book'
+  | 'mail';
+
+export interface MetricItem {
+  value: Localized<string>;
+  label: Localized<string>;
+  detail: Localized<string>;
+}
 
 export interface Project {
   /** 决定详情页地址：/projects/<slug>/ */
   slug: string;
+  /** 是否在首页以核心精选卡片展示 */
+  featured?: boolean;
   /** 卡片图标（没有 logo 图片时的兜底） */
   icon: IconName;
   /** 图片 logo（优先于 icon 显示，放 public/logos/ 下） */
@@ -35,6 +44,8 @@ export interface Project {
   title: Localized<string>;
   tagline: Localized<string>;
   description: Localized<string>;
+  /** 首页精选卡片与 PDF 导出的精简亮点（2-3 条） */
+  summaryPoints?: Localized<string[]>;
   tech?: string[];
   highlights?: Localized<string[]>;
   links?: {
@@ -44,16 +55,18 @@ export interface Project {
 }
 
 export interface ExperienceItem {
-  company: string;
+  company: Localized<string>;
   role?: Localized<string>;
-  period: string;
+  period: Localized<string>;
+  /** 关联的代表项目详情页 slug */
+  projectSlug?: string;
   points: Localized<string[]>;
 }
 
 export interface EducationItem {
-  school: string;
+  school: Localized<string>;
   degree: Localized<string>;
-  period: string;
+  period: Localized<string>;
   note?: Localized<string>;
 }
 
@@ -71,27 +84,47 @@ export const resume = {
   profile: {
     // ⬅️ 对外展示名（真名不上站）
     name: { zh: '啃啃', en: 'Ken' },
-    /** 终端风 UI 里的英文代号（打字机 hero 用） */
+    /** 终端风 UI 里的英文代号 */
     handle: 'Kenken',
-    role: { zh: '全栈开发者', en: 'Full-stack Developer' },
-    openTo: { zh: '求职意向：全栈工程师', en: 'Open to full-stack roles' },
+    role: { zh: '全栈 / AI 应用工程师', en: 'Full-stack & AI Application Engineer' },
+    openTo: { zh: '求职意向：全栈工程师 · AI 应用开发', en: 'Open to: Full-stack & AI Application Engineer' },
     location: { zh: '福建 · 福州', en: 'Fuzhou, China' },
     intro: {
-      zh: '全栈 / AI 应用方向：Flutter 多端、React / Next.js、Vue3 都有实际项目落地。参与 AI 创作平台从 MVP 到商用上线（Agent 编排、媒体生成与商业化闭环），维护一个跨平台开源客户端。重视工程规范与隐私脱敏，日常用 AI 工具链提效。',
-      en: 'Full-stack / AI application developer with real delivery across Flutter, React / Next.js and Vue3. Took an AI creation platform from MVP to commercial launch (agent orchestration, media generation and monetization), and maintain a cross-platform open-source client. I care about engineering discipline and privacy, and lean on AI tooling to move fast.',
+      zh: '专注全栈与 AI 应用研发，具备从 0 到 1 交付商业级 AIGC 平台（Agent 编排、异步媒体管线、计费与多端客户端）的完整经历；覆盖 React / Next.js、Vue 3、Flutter 多端及 Rust / 原生桌面开发，重视工程规范、测试体系与可维护性。',
+      en: 'Full-stack and AI application engineer with end-to-end delivery of commercial AIGC platforms (agent orchestration, async media pipelines, billing and multi-platform clients). Experienced across React / Next.js, Vue 3, Flutter and Rust / native desktop, with a focus on clean architecture, automated testing and maintainability.',
     },
+    metrics: [
+      {
+        value: { zh: '2 款', en: '2' },
+        label: { zh: '商业 AI 平台上线', en: 'Commercial AI Platforms' },
+        detail: { zh: 'WoowuAgent · VisionFlow', en: 'WoowuAgent · VisionFlow' },
+      },
+      {
+        value: { zh: '1,100+', en: '1,100+' },
+        label: { zh: '自动化测试文件', en: 'Automated Test Files' },
+        detail: { zh: '多应用 Monorepo · CI/CD', en: 'Multi-app Monorepo · CI/CD' },
+      },
+      {
+        value: { zh: '34 模块', en: '34 Modules' },
+        label: { zh: '开源客户端 KenPanel', en: 'Open-source KenPanel' },
+        detail: { zh: '425+ API · 五端适配', en: '425+ APIs · 5 Platforms' },
+      },
+      {
+        value: { zh: '多端', en: 'Cross' },
+        label: { zh: 'Web / 移动 / 原生桌面', en: 'Web · Mobile · Native' },
+        detail: { zh: 'Next.js · Flutter · Rust', en: 'Next.js · Flutter · Rust' },
+      },
+    ] satisfies MetricItem[],
     strengths: {
       zh: [
-        '方向：Flutter 多端与 React / Next.js 全栈，Vue3 企业后台也写过',
-        '主导 AI 创作平台从 MVP 到商用上线（2026.09），在维护开源客户端 1Panel-Client',
-        '习惯单向依赖、模块解耦，交付时补文档、补测试',
-        '熟练把 AI 工具链（Cursor / Claude Code 等）融入日常开发流程',
+        '具备完整产品交付闭环：覆盖需求建模、前后端实现、计费对账、CI/CD 发布与跨团队协同验收',
+        '单向依赖与模块解耦习惯：在大型 Monorepo 与 34 模块开源项目中坚持文档、测试与类型校验同步交付',
+        '熟练整合 AI 开发工作流（Cursor / Claude Code / MCP），同时关注隐私隔离与密钥脱敏等安全边界',
       ],
       en: [
-        'Focus: Flutter multi-platform plus React / Next.js full-stack; Vue3 admin panels too',
-        'Shipped an AI creation platform from MVP to commercial launch (2026.09); maintaining the open-source 1Panel-Client',
-        'Single-direction dependencies, decoupled modules, docs and tests as part of delivery',
-        'Comfortable folding AI tooling (Cursor / Claude Code) into the daily workflow',
+        'End-to-end product delivery: from domain modeling and full-stack implementation to billing reconciliation, CI/CD and cross-team acceptance',
+        'Disciplined architecture: single-direction dependencies, decoupled modules, docs and tests shipped alongside code',
+        'Fluent with AI engineering workflows (Cursor / Claude Code / MCP), while enforcing privacy isolation and secret-masking boundaries',
       ],
     },
     contacts: {
@@ -105,42 +138,72 @@ export const resume = {
     {
       name: { zh: '前端与跨端', en: 'Frontend & Cross-platform' },
       items: {
-        zh: ['React 19 / Next.js', 'Vue3 + Element Plus', 'Flutter 多端（Android / iOS / 鸿蒙）', 'Three.js'],
-        en: ['React 19 / Next.js', 'Vue3 + Element Plus', 'Flutter (Android / iOS / HarmonyOS)', 'Three.js'],
-      },
-    },
-    {
-      name: { zh: '后端', en: 'Backend' },
-      items: {
-        zh: ['Node.js / Fastify', 'LangGraph / DeepAgents', 'Java / Spring Boot / MyBatis-Plus', 'Golang（了解）'],
-        en: ['Node.js / Fastify', 'LangGraph / DeepAgents', 'Java / Spring Boot / MyBatis-Plus', 'Golang (basics)'],
-      },
-    },
-    {
-      name: { zh: '数据库与中间件', en: 'Data & Middleware' },
-      items: {
-        zh: ['MySQL / PostgreSQL / MongoDB', 'Redis 缓存', 'RabbitMQ（了解）'],
-        en: ['MySQL / PostgreSQL / MongoDB', 'Redis caching', 'RabbitMQ (basics)'],
-      },
-    },
-    {
-      name: { zh: '工程化', en: 'Engineering' },
-      items: {
         zh: [
-          'Git 工作流',
-          'Docker 部署',
-          'GitHub Actions / Gitea Actions CI/CD',
-          'Turborepo monorepo',
-          'MCP 接入',
-          'AI 辅助开发（Cursor / Claude Code）',
+          'TypeScript',
+          'React 19 / Next.js',
+          'Vue 3 + Element Plus',
+          'Flutter（Android / iOS / 鸿蒙）',
+          'Electron',
+          'Excalidraw / Three.js',
         ],
         en: [
-          'Git workflow',
-          'Docker deployment',
+          'TypeScript',
+          'React 19 / Next.js',
+          'Vue 3 + Element Plus',
+          'Flutter (Android / iOS / HarmonyOS)',
+          'Electron',
+          'Excalidraw / Three.js',
+        ],
+      },
+    },
+    {
+      name: { zh: '后端与 AI Agent', en: 'Backend & AI Agent' },
+      items: {
+        zh: [
+          'Node.js / Fastify',
+          'LangGraph / DeepAgents / LangChain',
+          'MCP / Streamable HTTP',
+          'BullMQ 异步队列',
+          'Better Auth',
+          'Java / Spring Boot / MyBatis-Plus',
+          'n8n 工作流编排',
+        ],
+        en: [
+          'Node.js / Fastify',
+          'LangGraph / DeepAgents / LangChain',
+          'MCP / Streamable HTTP',
+          'BullMQ Queues',
+          'Better Auth',
+          'Java / Spring Boot / MyBatis-Plus',
+          'n8n Workflow Automation',
+        ],
+      },
+    },
+    {
+      name: { zh: '系统原生与网络', en: 'Systems & Native' },
+      items: {
+        zh: ['Rust（axum / sqlx / quinn）', 'SwiftUI / Metal', 'WinUI 3 / D3D11', 'QUIC / TLS 1.3 / E2EE', 'Golang（了解）'],
+        en: ['Rust (axum / sqlx / quinn)', 'SwiftUI / Metal', 'WinUI 3 / D3D11', 'QUIC / TLS 1.3 / E2EE', 'Golang (basics)'],
+      },
+    },
+    {
+      name: { zh: '数据库与工程化', en: 'Data & Engineering' },
+      items: {
+        zh: [
+          'PostgreSQL / MySQL / MongoDB',
+          'Redis / RabbitMQ（了解）',
+          'Turborepo Monorepo',
+          'Docker 部署',
           'GitHub / Gitea Actions CI/CD',
-          'Turborepo monorepo',
-          'MCP integration',
-          'AI-assisted development (Cursor / Claude Code)',
+          'AI 工具链（Cursor / Claude Code）',
+        ],
+        en: [
+          'PostgreSQL / MySQL / MongoDB',
+          'Redis / RabbitMQ (basics)',
+          'Turborepo Monorepo',
+          'Docker Deployment',
+          'GitHub / Gitea Actions CI/CD',
+          'AI Tooling (Cursor / Claude Code)',
         ],
       },
     },
@@ -148,55 +211,59 @@ export const resume = {
 
   experience: [
     {
-      company: '福建星美夸克数字科技有限公司',
-      role: { zh: '核心开发（Node / Agent 平台方向）', en: 'Core Developer (Node / Agent Platform)' },
-      period: '2026.06 – 至今',
+      company: { zh: '福建星美夸克数字科技有限公司', en: 'Fujian Xingmei Quark Digital Tech Co., Ltd.' },
+      role: { zh: '核心开发（Node / AI Agent 平台方向）', en: 'Core Developer (Node / AI Agent Platform)' },
+      period: { zh: '2026.06 – 至今', en: '2026.06 – Present' },
+      projectSlug: 'woowuagent',
       points: {
         zh: [
-          '负责挖物（Woowu）旗下 WoowuAgent AI 创作平台的研发：约半年完成 7 期公开更新，2026.09 上线，版本从 v0.1.0 迭代到 v0.1.9',
-          '主导对话式创作、生成确认、消息中心、电商技能、文档阅读、MCP / CLI 接入和中英文界面等用户可见能力',
-          '与 Java 后台、产品、AIGC、测试协作，负责接口约定、数据迁移、发布验收和技术文档',
-          '建设多应用 monorepo、自动化测试、数据库迁移校验和 CI / CD 发布体系，支撑高频迭代与双环境发布',
+          '负责挖物（Woowu）旗下 WoowuAgent AI 创作平台核心研发：半年完成 7 期公开更新，2026.09 正式商用上线（v0.1.0 → v0.1.9）',
+          '主导 Agent 对话式创作、可持久化人工确认（LangGraph interrupt/resume）、消息中心、电商创作技能、文档多模态阅读、MCP / CLI 开放接入与中英文界面',
+          '与 Java 后台、产品、AIGC、测试协同推进接口约定、商业计费流水对账、数据迁移、发布验收及技术文档建设',
+          '搭建 Web / API / Worker / Admin / Desktop / CLI 多应用 Monorepo、1,100+ 自动化测试文件、545 个前向迁移校验及 Gitea Actions 双环境发布体系',
         ],
         en: [
-          'Built WoowuAgent, Woowu’s AI creation platform: 7 public update cycles in about half a year, launched 2026.09, versions v0.1.0 → v0.1.9',
-          'Led user-facing capabilities: conversational creation, generation confirmation, message center, e-commerce skills, document reading, MCP/CLI access, and zh/en i18n',
-          'Worked with the Java backend, product, AIGC and QA teams on API contracts, data migrations, release acceptance and docs',
-          'Built a multi-app monorepo, automated tests, migration checks and CI/CD to support frequent iteration and dual-environment releases',
+          'Core developer of WoowuAgent, Woowu’s AI creation platform: delivered 7 public update cycles in 6 months, launched commercially in 2026.09 (v0.1.0 → v0.1.9)',
+          'Led conversational creation, persistent human-in-the-loop confirmation (LangGraph interrupt/resume), message center, e-commerce skills, multimodal document reading, MCP/CLI access and zh/en i18n',
+          'Collaborated with Java backend, product, AIGC and QA teams on API contracts, billing ledger reconciliation, data migrations, release acceptance and documentation',
+          'Built a multi-app monorepo (Web / API / Worker / Admin / Desktop / CLI), 1,100+ automated test files, 545 forward migration checks and Gitea Actions dual-environment CI/CD',
         ],
       },
     },
     {
-      company: '福州倍司网络科技有限公司',
+      company: { zh: '福州倍司网络科技有限公司', en: 'Fuzhou Beisi Network Tech Co., Ltd.' },
       role: { zh: '全栈开发工程师', en: 'Full-stack Developer' },
-      period: '2026.01 – 2026.05',
+      period: { zh: '2026.01 – 2026.05', en: '2026.01 – 2026.05' },
+      projectSlug: 'visionflow',
       points: {
         zh: [
-          '全栈开发 visionflow.im 与 terln.com 跨境电商平台',
-          '基于 n8n 搭建工作流自动化（配合 LangChain）',
+          '全栈参与 visionflow.im 与 terln.com 跨境电商多模态 AIGC 平台从 0 到 1 上线（Next.js + TypeScript + PostgreSQL + Redis）',
+          '基于 n8n 与 LangChain 搭建文生图 / 文生视频工作流编排体系，配合自研画布支持商品主图与详情页批量生成',
+          '实现任务提交与执行的异步解耦调度，及「冻结 – 确认 – 释放」余额预授权计费模型与多供应商熔断降级',
         ],
         en: [
-          'Full-stack development of the visionflow.im and terln.com cross-border e-commerce platforms',
-          'Built workflow automation on n8n (with LangChain)',
+          'Full-stack delivery of visionflow.im and terln.com cross-border e-commerce multimodal AIGC platforms from zero to production (Next.js + TypeScript + PostgreSQL + Redis)',
+          'Built text-to-image / text-to-video workflow orchestration on n8n and LangChain with a custom canvas for batch product-image generation',
+          'Implemented async queue scheduling, freeze-confirm-release balance pre-authorization billing, and multi-provider routing with circuit breakers',
         ],
       },
     },
     {
-      company: '福州市骏拓数智科技有限公司',
+      company: { zh: '福州市骏拓数智科技有限公司', en: 'Fuzhou Juntuo Digital Intelligence Tech Co., Ltd.' },
       role: { zh: '全栈 AI 软件开发工程师（实习）', en: 'Full-stack AI Software Engineer (Intern)' },
-      period: '2025.07 – 2025.12',
+      period: { zh: '2025.07 – 2025.12', en: '2025.07 – 2025.12' },
       points: {
         zh: [
           '参与 AI 标书生成系统前端开发（React 19 + TypeScript + Next.js）：实现 SSE 流式 Markdown 渲染、万级内容虚拟滚动与智能目录生成',
-          '承接某车企的小型外包修复：解决 Flutter 应用鸿蒙适配中摄像头分辨率无法动态调整的问题（将修改后的 Flutter 包以本地仓库形式集成）',
-          '独立重构企业级即时通讯系统前端（React + TypeScript）：引入虚拟滚动与缓存策略，优化大数据量会话场景',
+          '承接车企外包专项修复：解决 Flutter 鸿蒙适配中摄像头分辨率无法动态调整的问题（以本地仓形式集成修改后的 Flutter 插件）',
+          '独立重构企业级即时通讯系统前端（React + TypeScript）：引入虚拟滚动与缓存策略，优化大数据量会话渲染体验',
           '为嵌入式团队提供 RK3588 OpenWrt 定制支持，搭建完整编译链路',
         ],
         en: [
-          'Built parts of an AI bid-document system frontend (React 19 + TypeScript + Next.js): SSE streaming Markdown rendering, virtualized lists for 10k+ items, smart outline generation',
-          'Shipped a small outsourced fix for a car maker: resolved a Flutter HarmonyOS camera issue (resolution not adjustable at runtime) by integrating the patched Flutter package as a local repository',
-          'Rebuilt an enterprise IM web frontend (React + TypeScript) on my own, adding virtual scrolling and caching for large chat histories',
-          'Provided RK3588 OpenWrt customization for an embedded team and set up the full build toolchain',
+          'Developed frontend modules for an AI bid-document system (React 19 + TypeScript + Next.js): SSE streaming Markdown rendering, virtualized lists for 10k+ items, and smart outline generation',
+          'Delivered an outsourced fix for an automaker: resolved runtime camera resolution adjustment on Flutter HarmonyOS via a locally vendored patched package',
+          'Independently rebuilt an enterprise IM web frontend (React + TypeScript) with virtual scrolling and caching for large chat histories',
+          'Provided RK3588 OpenWrt customization for the embedded team and set up the end-to-end build toolchain',
         ],
       },
     },
@@ -204,19 +271,19 @@ export const resume = {
 
   education: [
     {
-      school: '福州软件职业技术学院',
-      degree: { zh: '大专 · 软件技术', en: 'Associate degree · Software Technology' },
-      period: '2023 – 2026',
+      school: { zh: '福州软件职业技术学院', en: 'Fuzhou Software Technology Vocational College' },
+      degree: { zh: '大专 · 软件技术', en: 'Associate Degree · Software Technology' },
+      period: { zh: '2023 – 2026', en: '2023 – 2026' },
       note: {
         zh: '主修：Java / Spring Boot / Vue.js / UML / 软件测试',
-        en: 'Coursework: Java / Spring Boot / Vue.js / UML / software testing',
+        en: 'Coursework: Java / Spring Boot / Vue.js / UML / Software Testing',
       },
     },
   ] satisfies EducationItem[],
 
   honors: [
     {
-      label: { zh: '竞赛获奖', en: 'Competition awards' },
+      label: { zh: '竞赛获奖', en: 'Competition Awards' },
       items: {
         zh: [
           '2025 年福建省职业院校技能大赛「网络系统管理」赛项 · 三等奖',
@@ -224,14 +291,14 @@ export const resume = {
         ],
         en: [
           '2025 Fujian Vocational College Skills Competition, Network System Management — 3rd Prize',
-          '2024 Belt & Road and BRICS Skills Competition — 1st HarmonyOS Cloud-Device Intelligent App Development (East & South China trials)',
+          '2024 Belt & Road and BRICS Skills Competition — 1st HarmonyOS Cloud-Device Intelligent App Development (East & South China Trials)',
         ],
       },
     },
     {
       label: { zh: '证书', en: 'Certificates' },
       items: {
-        zh: ['计算机一级（NCRE）', '计算机二级（NCRE）'],
+        zh: ['全国计算机等级考试一级（NCRE）', '全国计算机等级考试二级（NCRE）'],
         en: ['NCRE Level 1', 'NCRE Level 2'],
       },
     },
@@ -239,58 +306,32 @@ export const resume = {
 
   projects: [
     {
-      slug: 'visionflow',
-      icon: 'sparkles',
-      logo: '/logos/visionflow-light.png',
-      logoDark: '/logos/visionflow-dark.png',
-      period: { zh: '2025.11 – 2026.04', en: '2025.11 – 2026.04' },
-      status: { zh: '已上线 · SaaS 多域名', en: 'Live · SaaS, multiple domains' },
-      title: { zh: 'VisionFlow — AI 生图生视频平台', en: 'VisionFlow — AI Image & Video Platform' },
-      tagline: {
-        zh: '从 0 到 1 的跨境电商 AIGC 平台，已上线运营',
-        en: 'A cross-border e-commerce AIGC platform, from zero to production',
-      },
-      description: {
-        zh: '参与从 0 到 1 构建多模态 AIGC 平台（文生图 / 文生视频 / 工作流编排），面向跨境电商场景：商品主图 / 详情页批量生图。平台已上线，以多域名、多品牌 SaaS 形式运营（另一品牌为图灵 Terln）。',
-        en: 'Took part in building a multimodal AIGC platform (text-to-image / text-to-video / workflow orchestration) from zero to launch, aimed at cross-border e-commerce: batch generation of product main images and detail pages. It now runs as a multi-domain, multi-brand SaaS (another brand: Terln).',
-      },
-      tech: ['Next.js', 'TypeScript', 'PostgreSQL', 'Redis', 'n8n'],
-      highlights: {
-        zh: [
-          '跨境电商场景：商品主图 / 详情页批量生图，官方工作流开箱即用，支持发布社区工作流',
-          '工作流编排：基于 n8n 构建工作流体系，画布为自研实现',
-          '任务调度：将任务提交与执行异步解耦，基于分布式队列实现分级调度与优先级控制',
-          '计费引擎：实现「冻结 – 确认 – 释放」的余额预授权模型，支撑批量任务计费与异常回滚',
-          '模型接入：多供应商智能路由与熔断降级，配合密钥轮询与结果缓存控制调用成本',
-          '工程实践：后台监控面板、接口规范与部署文档，支持灰度发布与快速回滚',
-        ],
-        en: [
-          'E-commerce focus: batch generation of product main images and detail pages; official workflows out of the box, community workflows publishable',
-          'Workflow orchestration: built on n8n, with a self-developed canvas',
-          'Task scheduling: decoupled submission from execution with a distributed queue for tiered, prioritized dispatch',
-          'Billing engine: a freeze-confirm-release balance pre-authorization model supporting batch billing and rollback on failure',
-          'Model integration: multi-provider routing with circuit breakers; key rotation and result caching to keep costs down',
-          'Engineering: admin monitoring dashboard, API specs and deploy docs, canary releases with fast rollback',
-        ],
-      },
-      links: {
-        live: 'https://visionflow.im',
-      },
-    },
-    {
       slug: 'woowuagent',
+      featured: true,
       icon: 'sparkles',
       logo: '/logos/woowuagent.png',
-      period: { zh: '2026.06 – 至今', en: '2026.06 – present' },
-      status: { zh: '2026.09 正式上线 · 持续迭代', en: 'Launched 2026.09 · in active development' },
+      period: { zh: '2026.06 – 至今', en: '2026.06 – Present' },
+      status: { zh: '商业上线 · 持续迭代', en: 'Commercial Live · Active' },
       title: { zh: 'WoowuAgent — AI 创意工作台', en: 'WoowuAgent — AI Creative Workbench' },
       tagline: {
-        zh: '挖物（Woowu）旗下 · 基于 Agent 的 AIGC 创作平台',
-        en: 'Woowu’s agent-based AIGC creation platform',
+        zh: '挖物（Woowu）旗下 · 基于 Agent 与无限画布的商业 AIGC 创作平台',
+        en: 'Woowu’s commercial agent-based AIGC creation platform with infinite canvas',
       },
       description: {
         zh: '挖物（Woowu）旗下对话驱动的 AI 创作平台（内部商业项目，已上线 wa.woowuclub.com）：在无限画布上与 Agent 对话，完成图片 / 视频生成、素材管理、画布排版和导出；同时提供电商创作技能、消息中心、文档阅读、桌面客户端、MCP / CLI 开放接入、海外独立部署与运营后台。',
         en: 'Woowu’s dialogue-driven AI creation platform (internal commercial product, live at wa.woowuclub.com): talk to an agent on an infinite canvas to generate images / videos, manage assets, arrange the canvas and export — plus e-commerce skills, a message center, document reading, a desktop client, MCP / CLI access, an overseas deployment and an admin console.',
+      },
+      summaryPoints: {
+        zh: [
+          'Agent 运行时与画布：LangGraph interrupt/resume 持久化人工确认、上下文压缩与长期记忆；基于 Excalidraw 实现 Asset/Placement/Layer 分离与并发控制',
+          '媒体管线与商业闭环：多供应商异步生图/生视频（任务号持久化、自动重试与退款对账）；会员/积分/订单/佣金同事务提交',
+          '多端与工程规模：Electron 桌面端、Streamable HTTP MCP/CLI、海外独立部署；1,100+ 自动化测试文件与 545 个前向数据库迁移',
+        ],
+        en: [
+          'Agent runtime & canvas: persistent human confirmation via LangGraph interrupt/resume, context compaction and long-term memory; Excalidraw Asset/Placement/Layer separation',
+          'Media pipeline & commerce: multi-provider async image/video generation with persisted task IDs, retries and refund reconciliation; transactional credits/orders/commissions',
+          'Multi-platform & scale: Electron desktop app, Streamable HTTP MCP/CLI, overseas standalone deployment; 1,100+ automated test files and 545 forward migrations',
+        ],
       },
       tech: [
         'TypeScript',
@@ -332,83 +373,84 @@ export const resume = {
       },
     },
     {
-      slug: '3d-storyboard',
-      icon: 'box',
-      period: { zh: '2026.10 – 2026.12', en: '2026.10 – 2026.12' },
-      status: { zh: '进行中', en: 'In progress' },
-      title: { zh: '3D 导演台与分镜预演', en: '3D Director Suite & Storyboard Previz' },
+      slug: 'visionflow',
+      featured: true,
+      icon: 'sparkles',
+      logo: '/logos/visionflow-light.png',
+      logoDark: '/logos/visionflow-dark.png',
+      period: { zh: '2025.11 – 2026.04', en: '2025.11 – 2026.04' },
+      status: { zh: '商业上线 · 多品牌 SaaS', en: 'Commercial Live · Multi-brand SaaS' },
+      title: { zh: 'VisionFlow — AI 生图生视频平台', en: 'VisionFlow — AI Image & Video Platform' },
       tagline: {
-        zh: 'Web 端 Three.js 3D 场景编辑与分镜预演',
-        en: 'Web-based Three.js scene editing and storyboard previz',
+        zh: '从 0 到 1 交付的跨境电商多模态 AIGC SaaS 平台',
+        en: 'Cross-border e-commerce multimodal AIGC SaaS built from zero to production',
       },
       description: {
-        zh: '面向短剧 / 视频创作的 3D 导演台：在 Web 端完成 3D 场景编辑与分镜预演——白模、地形笔刷、素材库、关节人偶、灯光、相机与毫秒级关键帧；支持剧本一键预演、日夜切换、路径动画与遮挡避让，并可导出 PNG / MP4 与 ZIP 交付包（含镜头表与剪辑表）。',
-        en: 'A 3D director suite for short-drama / video creation: edit 3D scenes in the browser (gray-box models, terrain brushes, asset library, jointed mannequins, lights, cameras, millisecond keyframes), preview scripts in one click, and export PNG / MP4 plus a ZIP delivery package with shot and edit lists.',
+        zh: '参与从 0 到 1 构建多模态 AIGC 平台（文生图 / 文生视频 / 工作流编排），面向跨境电商场景：商品主图 / 详情页批量生图。平台已上线，以多域名、多品牌 SaaS 形式运营（另一品牌为图灵 Terln）。',
+        en: 'Took part in building a multimodal AIGC platform (text-to-image / text-to-video / workflow orchestration) from zero to launch, aimed at cross-border e-commerce: batch generation of product main images and detail pages. It now runs as a multi-domain, multi-brand SaaS (another brand: Terln).',
       },
-      tech: ['Three.js', 'TypeScript'],
-      highlights: {
+      summaryPoints: {
         zh: [
-          '3D 场景编辑：白模、地形笔刷、素材库、关节人偶、灯光、相机与毫秒级关键帧',
-          '预演系统：剧本一键预演、场次日夜切换、路径动画与遮挡避让',
-          '文档模型与原子编辑命令：撤销 / 重做、运行时钟与保存隔离；取景窗、时间轴、机位平面图、分镜板与镜头表',
-          '导出：PNG / MP4 本地导出与 ZIP 交付包，含带截图的镜头表与剪辑表',
+          '工作流与画布：基于 n8n 构建工作流编排体系并自研画布，支持官方模板开箱即用与社区工作流发布',
+          '异步调度与计费：分布式队列实现分级优先级调度；设计「冻结 – 确认 – 释放」预授权余额模型，支持批量异常回滚',
+          '多供应商高可用：智能路由、熔断降级、密钥轮询与结果缓存，配合监控面板支撑灰度发布与回滚',
         ],
         en: [
-          '3D scene editing: gray-box models, terrain brushes, asset library, jointed mannequins, lights, cameras and millisecond keyframes',
-          'Previz system: one-click script preview, day/night scene switching, path animation and occlusion avoidance',
-          'Document model with atomic edit commands: undo / redo, runtime clock and save isolation; viewfinder, timeline, camera plan, storyboard board and shot list',
-          'Export: local PNG / MP4 and ZIP delivery packages with screenshot-annotated shot and edit lists',
+          'Workflow & canvas: built on n8n with a custom canvas supporting out-of-the-box official templates and community publishing',
+          'Async scheduling & billing: distributed queue with tiered priorities; freeze-confirm-release pre-authorization billing with rollback on batch failure',
+          'Multi-provider resilience: smart routing, circuit breakers, key rotation, result caching and canary releases',
         ],
       },
-    },
-    {
-      slug: 'kenfutwork',
-      icon: 'terminal',
-      logo: '/logos/kenfutwork.png',
-      period: { zh: '2026 – 至今', en: '2026 – present' },
-      status: { zh: '开发中 · GPL-3.0', en: 'In development · GPL-3.0' },
-      title: { zh: 'KenFutWork — BYOK Agent 工作台', en: 'KenFutWork — BYOK Agent Workbench' },
-      tagline: {
-        zh: '插件化的 Agent 工作台：模型、供应商、技能、插件、MCP 全由自己接',
-        en: 'A pluginized agent workbench: bring your own models, providers, skills, plugins and MCP',
+      tech: ['Next.js', 'TypeScript', 'PostgreSQL', 'Redis', 'n8n'],
+      highlights: {
+        zh: [
+          '跨境电商场景：商品主图 / 详情页批量生图，官方工作流开箱即用，支持发布社区工作流',
+          '工作流编排：基于 n8n 构建工作流体系，画布为自研实现',
+          '任务调度：将任务提交与执行异步解耦，基于分布式队列实现分级调度与优先级控制',
+          '计费引擎：实现「冻结 – 确认 – 释放」的余额预授权模型，支撑批量任务计费与异常回滚',
+          '模型接入：多供应商智能路由与熔断降级，配合密钥轮询与结果缓存控制调用成本',
+          '工程实践：后台监控面板、接口规范与部署文档，支持灰度发布与快速回滚',
+        ],
+        en: [
+          'E-commerce focus: batch generation of product main images and detail pages; official workflows out of the box, community workflows publishable',
+          'Workflow orchestration: built on n8n, with a self-developed canvas',
+          'Task scheduling: decoupled submission from execution with a distributed queue for tiered, prioritized dispatch',
+          'Billing engine: a freeze-confirm-release balance pre-authorization model supporting batch billing and rollback on failure',
+          'Model integration: multi-provider routing with circuit breakers; key rotation and result caching to keep costs down',
+          'Engineering: admin monitoring dashboard, API specs and deploy docs, canary releases with fast rollback',
+        ],
       },
-      description: {
-        zh: '插件化的 BYOK Agent 工作台。Code（编码 Agent，工作目录即项目）与 Design（无限画布）双模式；服务端为插件内核，第三方插件可贡献工具 / 提示段 / HTTP 路由 / UI 面板四类能力。支持本地桌面包（内嵌 Postgres 与运行时，免安装）、Docker 自托管与多租户云端三种部署形态。',
-        en: 'A pluginized BYOK agent workbench. Code (coding agent, working directory as project) and Design (infinite canvas) modes; the server is a plugin kernel where third-party plugins contribute tools / prompt fragments / HTTP routes / UI panels. Ships as a local desktop bundle (embedded Postgres + runtimes, zero install), Docker self-hosting, or a multi-tenant cloud.',
-      },
-      tech: ['Next.js 16', 'React 19', 'Fastify 5', 'LangChain', 'PostgreSQL'],
       links: {
-        repo: 'https://github.com/IsKenKenYa/KenFutWork',
-      },
-      highlights: {
-        zh: [
-          '插件内核：第三方插件以 tools / systemPrompt / routes / ui 四面能力扩展平台，且拿不到内核服务',
-          'BYOK 安全：API Key 只写不读，AES-256-GCM 加密落库、日志脱敏、按工作区隔离',
-          '双模式与六档执行方式：Code（对话 + 工作目录）与 Design（无限画布创作）',
-          '三种部署形态：Windows 桌面包免装 Docker/Node、Docker 自托管、多租户云端（默认禁止第三方插件）',
-        ],
-        en: [
-          'Plugin kernel: third-party plugins extend the platform via tools / systemPrompt / routes / ui, with no access to kernel services',
-          'BYOK safety: API keys are write-only — AES-256-GCM encrypted at rest, masked in logs, isolated per workspace',
-          'Two modes, six execution styles: Code (chat + working directory) and Design (infinite canvas)',
-          'Three deployment forms: zero-install Windows desktop bundle, Docker self-hosting, multi-tenant cloud (third-party plugins off by default)',
-        ],
+        live: 'https://visionflow.im',
       },
     },
     {
       slug: 'kenfutremote',
+      featured: true,
       icon: 'monitor',
       logo: '/logos/kenfutremote.svg',
-      period: { zh: '2026.12 – 至今', en: '2026.12 – present' },
-      status: { zh: '开源 · AGPL-3.0', en: 'Open source · AGPL-3.0' },
+      period: { zh: '2026.12 – 至今', en: '2026.12 – Present' },
+      status: { zh: '开源 · AGPL-3.0', en: 'Open Source · AGPL-3.0' },
       title: { zh: 'KenFutRemote — 跨平台原生远控', en: 'KenFutRemote — Cross-platform Native Remote Control' },
       tagline: {
-        zh: '纯原生、真满帧的双向远控与串流平台（无 WebView / Electron）',
-        en: 'Pure-native, ultra-low-latency remote desktop & game streaming (no WebView/Electron)',
+        zh: '纯原生、零拷贝满帧的双向远控与串流平台（无 WebView / Electron）',
+        en: 'Pure-native, GPU zero-copy remote desktop & streaming platform (no WebView / Electron)',
       },
       description: {
         zh: '纯原生、无 WebView / Electron 的开源全能远控与串流平台（AGPL-3.0），客户端目标覆盖 macOS / Windows / Android / iOS / 鸿蒙：GPU 零拷贝管线做到真 60 / 144FPS+，Rust 共享核心 + 原生 UI 壳，单端口 QUIC 传输与 E2EE 媒体流，自托管多租户服务端。理念上融合 Sunshine / Apollo + EasyTier + RustDesk。',
         en: 'A pure-native open-source remote desktop and game-streaming platform (AGPL-3.0, no WebView / Electron) targeting macOS, Windows, Android, iOS and HarmonyOS clients: a GPU zero-copy pipeline for true 60 / 144FPS+, a shared Rust core with authentic native UI shells, single-port QUIC transport with E2EE media, and a self-hostable multi-tenant server. Ideas merged from Sunshine / Apollo + EasyTier + RustDesk.',
+      },
+      summaryPoints: {
+        zh: [
+          'GPU 零拷贝管线：Windows（D3D11 + NVENC/AMF/QSV）与 macOS（ScreenCaptureKit + VideoToolbox + 10-bit Metal）硬编 H.264/HEVC/AV1',
+          '传输与多租户服务端：单端口 QUIC + TLS 1.3 + E2EE 媒体流；Rust（axum + sqlx + quinn BBR）自托管中继、ACL、TOTP 2FA 与内嵌管理台',
+          '纯原生多端壳：macOS SwiftUI + AppKit + CAMetalLayer，Windows WinUI 3 + D3D11 DirectFlip，移动与鸿蒙端同步推进',
+        ],
+        en: [
+          'GPU zero-copy pipeline: hardware H.264/HEVC/AV1 on Windows (D3D11 + NVENC/AMF/QSV) and macOS (ScreenCaptureKit + VideoToolbox + 10-bit Metal)',
+          'Transport & server: single-port QUIC + TLS 1.3 + E2EE media; Rust (axum + sqlx + quinn BBR) multi-tenant server with ACL, TOTP 2FA and embedded /admin',
+          'Pure native shells: macOS SwiftUI + CAMetalLayer, Windows WinUI 3 + D3D11 DirectFlip, plus mobile & HarmonyOS clients in progress',
+        ],
       },
       tech: ['Rust', 'SwiftUI', 'WinUI 3', 'QUIC', 'D3D11 / Metal'],
       highlights: {
@@ -432,60 +474,39 @@ export const resume = {
       },
     },
     {
-      slug: 'agentwatch',
-      icon: 'eye',
-      logo: '/logos/agentwatch.png',
-      period: { zh: '2026.11 – 至今', en: '2026.11 – present' },
-      status: { zh: '开发中 · GPL-3.0', en: 'In development · GPL-3.0' },
-      title: {
-        zh: 'AgentWatch — Coding Agent 观察与调度台',
-        en: 'AgentWatch — Coding-Agent Watchtower & Scheduler',
-      },
-      tagline: {
-        zh: '手机提醒 + 多 Agent 团队 + 三层隐私，一个控制面',
-        en: 'Phone alerts, multi-agent teamwork and tiered privacy in one control plane',
-      },
-      description: {
-        zh: 'Agent 在电脑上干活，AgentWatch 把提醒送到手机：把同一台电脑上的多个 coding Agent 连成一个可调度团队。支持 Claude Code、Codex、ZCode、Grok Build、OpenCode 等 14 款 harness；它本身不是 harness——只做观察、消息中转、任务调度与共享记忆，不发模型请求、不碰 API Key。',
-        en: 'Agents work on your computer; AgentWatch pushes the alerts to your phone and wires multiple coding agents on one machine into a schedulable team. Supports 14 harnesses (Claude Code, Codex, ZCode, Grok Build, OpenCode and more) — it is not a harness itself: observation, message relay, task scheduling and shared memory only, with no model requests and no API-key handling.',
-      },
-      tech: ['Agent 编排', 'MCP', 'PTY / ConPTY', 'E2EE'],
-      highlights: {
-        zh: [
-          '14 款 harness 接入：Claude Code、Codex、ZCode、Grok Build、OpenCode 等保留各自 Agent 循环与登录态；观察模式读 hooks / 插件 / 本地会话日志，受管模式以 PTY / ConPTY / stream-json 持有会话',
-          '三层隐私模型：L0 平台只见固定标题 + 不透明 ID + 脱敏计数；L1 完整数据留本机 SQLite 与 127.0.0.1 控制台；L2 手机端仅收 E2EE 密文——平台永远拿不到密钥；local_only 模式禁用一切外联',
-          '多 Agent 团队：共享记忆、任务调度与消息中转；Agent 经 MCP 加入（消息 / 任务 / 共享记忆），手机系统推送 + PWA 收件箱与控制台',
-        ],
-        en: [
-          '14-harness support: Claude Code, Codex, ZCode, Grok Build, OpenCode and more keep their own agent loops and logins; observe mode reads hooks / plugins / local session logs, managed mode owns sessions via PTY / ConPTY / stream-json',
-          'Three-tier privacy: L0 shows the platform only fixed titles, opaque IDs and masked counts; L1 keeps full data in local SQLite and a 127.0.0.1 console; L2 delivers E2EE ciphertext to the paired phone — the platform never sees keys; local_only mode disables every outbound channel',
-          'Multi-agent team: shared memory, task scheduling and message relay; agents join via MCP (messages / tasks / shared memory), with phone push notifications plus a PWA inbox and console',
-        ],
-      },
-    },
-    {
       slug: '1panel-client',
+      featured: true,
       icon: 'server',
       logo: '/logos/kenpanel.png',
-      period: { zh: '2025.12 – 至今', en: '2025.12 – present' },
-      status: { zh: '开源 · 持续维护', en: 'Open source · in active development' },
+      period: { zh: '2025.12 – 至今', en: '2025.12 – Present' },
+      status: { zh: '开源 · 持续维护', en: 'Open Source · Active' },
       title: {
-        zh: 'KenPanel — 1Panel 第三方跨平台客户端',
-        en: 'KenPanel — Unofficial 1Panel Multi-platform Client',
+        zh: 'KenPanel — 1Panel 跨平台客户端',
+        en: 'KenPanel — Unofficial 1Panel Client',
       },
       tagline: {
-        zh: '开源 · 34 个运维模块 · 425+ API 端点（原名 1Panel-Client）',
-        en: 'Open source · 34 modules · 425+ API endpoints (formerly 1Panel-Client)',
+        zh: '覆盖 34 个运维模块、425+ API 端点的五端开源运维客户端',
+        en: 'Open-source 5-platform ops client covering 34 modules and 425+ API endpoints',
       },
       description: {
-        zh: '面向 1Panel 服务器运维面板的第三方跨平台客户端（开源），支持 Android / iOS / 鸿蒙 / Windows / macOS，覆盖 34 个运维模块、425+ API 端点。',
-        en: 'An unofficial cross-platform open-source client for the 1Panel server management panel, covering Android / iOS / HarmonyOS / Windows / macOS with 34 modules and 425+ API endpoints.',
+        zh: '面向 1Panel 服务器运维面板的第三方跨平台客户端（开源，原名 1Panel-Client），支持 Android / iOS / 鸿蒙 / Windows / macOS，覆盖 34 个运维模块、425+ API 端点。',
+        en: 'An unofficial cross-platform open-source client for the 1Panel server management panel (formerly 1Panel-Client), covering Android / iOS / HarmonyOS / Windows / macOS with 34 modules and 425+ API endpoints.',
+      },
+      summaryPoints: {
+        zh: [
+          '统一网络层与架构：Dio 多层拦截器实现动态签名、重试与认证；按单向依赖划分 34 个 API 模块并配合自动代码生成',
+          '安全与多端兼容：内置公网 IP 自动脱敏的分级日志导出，完成桌面系统托盘、原生桥接与鸿蒙等多端适配',
+        ],
+        en: [
+          'Unified networking & architecture: Dio interceptor chain for dynamic signing, retries and auth; 34 API modules organized by single-direction dependencies with codegen',
+          'Privacy & cross-platform: public-IP masking in exportable logs, desktop system tray, native bridging and HarmonyOS support',
+        ],
       },
       tech: ['Flutter', 'Dio', 'Provider', 'Retrofit'],
       highlights: {
         zh: [
           '统一网络层：Dio + 认证 / 日志 / 重试 / 业务多层拦截器，实现面板 API 动态签名',
-          '按单向依赖拆分 34 个 API 模块，支持自动代码生成与类型安全校验',
+          '按单向依赖划分 34 个 API 模块，支持自动代码生成与类型安全校验',
           '隐私保护日志：自动脱敏公网 IP、按环境分级输出、支持导出',
           '多端适配：原生桥接、桌面系统托盘、Web CORS 等兼容性处理',
         ],
@@ -501,18 +522,114 @@ export const resume = {
       },
     },
     {
+      slug: 'kenfutwork',
+      icon: 'terminal',
+      logo: '/logos/kenfutwork.png',
+      period: { zh: '2026 – 至今', en: '2026 – Present' },
+      status: { zh: '开源 · GPL-3.0', en: 'Open Source · GPL-3.0' },
+      title: { zh: 'KenFutWork — BYOK Agent 工作台', en: 'KenFutWork — BYOK Agent Workbench' },
+      tagline: {
+        zh: '插件化 BYOK Agent 工作台：Code / Design 双模式与三种部署形态',
+        en: 'Pluginized BYOK agent workbench with Code / Design modes and 3 deployment targets',
+      },
+      description: {
+        zh: '插件化的 BYOK Agent 工作台。Code（编码 Agent，工作目录即项目）与 Design（无限画布）双模式；服务端为插件内核，第三方插件可贡献工具 / 提示段 / HTTP 路由 / UI 面板四类能力。支持本地桌面包（内嵌 Postgres 与运行时，免安装）、Docker 自托管与多租户云端三种部署形态。',
+        en: 'A pluginized BYOK agent workbench. Code (coding agent, working directory as project) and Design (infinite canvas) modes; the server is a plugin kernel where third-party plugins contribute tools / prompt fragments / HTTP routes / UI panels. Ships as a local desktop bundle (embedded Postgres + runtimes, zero install), Docker self-hosting, or a multi-tenant cloud.',
+      },
+      tech: ['Next.js 16', 'React 19', 'Fastify 5', 'LangChain', 'PostgreSQL'],
+      links: {
+        repo: 'https://github.com/IsKenKenYa/KenFutWork',
+      },
+      highlights: {
+        zh: [
+          '插件内核：第三方插件以 tools / systemPrompt / routes / ui 四面能力扩展平台，且隔离内核服务',
+          'BYOK 安全：API Key 只写不读，AES-256-GCM 加密存储、日志脱敏、按工作区隔离',
+          '双模式与六档执行方式：Code（对话 + 工作目录）与 Design（无限画布创作）',
+          '三种部署形态：Windows 桌面包免装 Docker/Node、Docker 自托管、多租户云端（默认禁止第三方插件）',
+        ],
+        en: [
+          'Plugin kernel: third-party plugins extend the platform via tools / systemPrompt / routes / ui, with no access to kernel services',
+          'BYOK safety: API keys are write-only — AES-256-GCM encrypted at rest, masked in logs, isolated per workspace',
+          'Two modes, six execution styles: Code (chat + working directory) and Design (infinite canvas)',
+          'Three deployment forms: zero-install Windows desktop bundle, Docker self-hosting, multi-tenant cloud (third-party plugins off by default)',
+        ],
+      },
+    },
+    {
+      slug: 'agentwatch',
+      icon: 'eye',
+      logo: '/logos/agentwatch.png',
+      period: { zh: '2026.11 – 至今', en: '2026.11 – Present' },
+      status: { zh: '开发中 · GPL-3.0', en: 'In Development · GPL-3.0' },
+      title: {
+        zh: 'AgentWatch — Coding Agent 观察与调度台',
+        en: 'AgentWatch — Coding-Agent Watchtower & Scheduler',
+      },
+      tagline: {
+        zh: '14 款 Coding Agent 统一观察、多 Agent 调度与三层 E2EE 隐私控制面',
+        en: 'Unified watchtower, multi-agent scheduling & 3-tier E2EE privacy for 14 coding harnesses',
+      },
+      description: {
+        zh: 'Agent 在电脑上干活，AgentWatch 把提醒送到手机：把同一台电脑上的多个 coding Agent 连成一个可调度团队。支持 Claude Code、Codex、ZCode、Grok Build、OpenCode 等 14 款 harness；只做观察、消息中转、任务调度与共享记忆，不发模型请求、不接触 API Key。',
+        en: 'Agents work on your computer; AgentWatch pushes alerts to your phone and wires multiple coding agents on one machine into a schedulable team. Supports 14 harnesses (Claude Code, Codex, ZCode, Grok Build, OpenCode and more) — observation, message relay, task scheduling and shared memory only, with no model requests and no API-key handling.',
+      },
+      tech: ['Agent Orchestration', 'MCP', 'PTY / ConPTY', 'E2EE'],
+      highlights: {
+        zh: [
+          '14 款 harness 接入：Claude Code、Codex、ZCode、Grok Build、OpenCode 等保留各自 Agent 循环与登录态；观察模式读 hooks / 插件 / 本地会话日志，受管模式以 PTY / ConPTY / stream-json 持有会话',
+          '三层隐私模型：L0 平台只见固定标题 + 不透明 ID + 脱敏计数；L1 完整数据留本机 SQLite 与 127.0.0.1 控制台；L2 手机端仅收 E2EE 密文——平台永远拿不到密钥；local_only 模式禁用一切外联',
+          '多 Agent 团队：共享记忆、任务调度与消息中转；Agent 经 MCP 加入（消息 / 任务 / 共享记忆），手机系统推送 + PWA 收件箱与控制台',
+        ],
+        en: [
+          '14-harness support: Claude Code, Codex, ZCode, Grok Build, OpenCode and more keep their own agent loops and logins; observe mode reads hooks / plugins / local session logs, managed mode owns sessions via PTY / ConPTY / stream-json',
+          'Three-tier privacy: L0 shows the platform only fixed titles, opaque IDs and masked counts; L1 keeps full data in local SQLite and a 127.0.0.1 console; L2 delivers E2EE ciphertext to the paired phone — the platform never sees keys; local_only mode disables every outbound channel',
+          'Multi-agent team: shared memory, task scheduling and message relay; agents join via MCP (messages / tasks / shared memory), with phone push notifications plus a PWA inbox and console',
+        ],
+      },
+    },
+    {
+      slug: '3d-storyboard',
+      icon: 'box',
+      period: { zh: '2026.10 – 2026.12', en: '2026.10 – 2026.12' },
+      status: { zh: '进行中', en: 'In Progress' },
+      title: { zh: '3D 导演台与分镜预演', en: '3D Director Suite & Storyboard Previz' },
+      tagline: {
+        zh: 'Web 端 Three.js 3D 场景编辑、关键帧预演与分镜交付包导出',
+        en: 'Browser-based Three.js 3D scene editor, keyframe previz and shot-list export',
+      },
+      description: {
+        zh: '面向短剧 / 视频创作的 3D 导演台：在 Web 端完成 3D 场景编辑与分镜预演——白模、地形笔刷、素材库、关节人偶、灯光、相机与毫秒级关键帧；支持剧本一键预演、日夜切换、路径动画与遮挡避让，并可导出 PNG / MP4 与 ZIP 交付包（含镜头表与剪辑表）。',
+        en: 'A 3D director suite for short-drama / video creation: edit 3D scenes in the browser (gray-box models, terrain brushes, asset library, jointed mannequins, lights, cameras, millisecond keyframes), preview scripts in one click, and export PNG / MP4 plus a ZIP delivery package with shot and edit lists.',
+      },
+      tech: ['Three.js', 'TypeScript'],
+      highlights: {
+        zh: [
+          '3D 场景编辑：白模、地形笔刷、素材库、关节人偶、灯光、相机与毫秒级关键帧',
+          '预演系统：剧本一键预演、场次日夜切换、路径动画与遮挡避让',
+          '文档模型与原子编辑命令：撤销 / 重做、运行时钟与保存隔离；取景窗、时间轴、机位平面图、分镜板与镜头表',
+          '导出：PNG / MP4 本地导出与 ZIP 交付包，含带截图的镜头表与剪辑表',
+        ],
+        en: [
+          '3D scene editing: gray-box models, terrain brushes, asset library, jointed mannequins, lights, cameras and millisecond keyframes',
+          'Previz system: one-click script preview, day/night scene switching, path animation and occlusion avoidance',
+          'Document model with atomic edit commands: undo / redo, runtime clock and save isolation; viewfinder, timeline, camera plan, storyboard board and shot list',
+          'Export: local PNG / MP4 and ZIP delivery packages with screenshot-annotated shot and edit lists',
+        ],
+      },
+    },
+    {
       slug: 'kenfutwiki',
       icon: 'book',
       logo: '/logos/kenfutwiki.png',
-      period: { zh: '2026.11 – 至今', en: '2026.11 – present' },
-      status: { zh: '开源 · PandaWiki 发行版', en: 'Open source · PandaWiki distro' },
+      period: { zh: '2026.11 – 至今', en: '2026.11 – Present' },
+      status: { zh: '开源 · PandaWiki 发行版', en: 'Open Source · PandaWiki Distro' },
       title: {
-        zh: 'KenFutWiki — AI 知识库（PandaWiki 发行版）',
-        en: 'KenFutWiki — AI Knowledge Base (PandaWiki distro)',
+        zh: 'KenFutWiki — AI 知识库',
+        en: 'KenFutWiki — AI Knowledge Base',
       },
       tagline: {
-        zh: '基于 PandaWiki 持续维护与加固的开源知识库',
-        en: 'An open-source knowledge base — a maintained, hardened PandaWiki fork',
+        zh: '基于 PandaWiki 持续跟进安全修复与管理端加固的开源知识库发行版',
+        en: 'Maintained & hardened open-source PandaWiki distribution for docs and FAQs',
       },
       description: {
         zh: '基于开源项目 PandaWiki 维护的发行版：AI 大模型驱动的知识库 / 产品文档 / FAQ 系统。持续合入上游安全修复，并叠加自有加固与管理端优化。',
@@ -539,27 +656,27 @@ export const resume = {
       slug: 'meiiwo',
       icon: 'mail',
       period: { zh: '2025.07 – 2025.11', en: '2025.07 – 2025.11' },
-      status: { zh: '已上线 · 已移交', en: 'Live · handed over' },
-      title: { zh: 'Meiiwo 觅我 — 匿名社交 App', en: 'Meiiwo — Anonymous Social App' },
+      status: { zh: '已上线 · 已移交', en: 'Live · Handed Over' },
+      title: { zh: 'Meiiwo 觅我 — 轻社交 App', en: 'Meiiwo — Anonymous Social App' },
       tagline: {
-        zh: '纸条匹配 + 限时问答的轻社交',
-        en: 'Note-matching & timed Q&A social app',
+        zh: '基于 OpenIM 的双端轻社交 App（完成 uniapp → Flutter 迁移交付）',
+        en: 'OpenIM-based Android/iOS social app migrated from uniapp to Flutter',
       },
       description: {
-        zh: '基于 OpenIM 的聊天交友 App（Android / iOS）：以「纸条消息」和「限时问答」做无压力社交（匿名 / 半匿名）。我负责 Flutter 客户端与前端项目管理：基于 OpenIM demo 按客户设计稿深度修改（含 uniapp → Flutter 全栈迁移），对接客户提供的接口——适配过程相当曲折。这是我第一个用 vibe coding 完整交付的产品，项目已移交。',
-        en: 'An OpenIM-based chat & friendship app for Android and iOS, built around "note messages" and timed Q&A for low-pressure, semi-anonymous socializing. I owned the Flutter client and frontend PM: the OpenIM demo deeply reworked to the client’s design drafts (including the uniapp → Flutter migration), integrating APIs provided by the client — a bumpy road. My first product shipped end-to-end in a vibe-coding style, since handed over.',
+        zh: '基于 OpenIM 的聊天交友 App（Android / iOS）：围绕「纸条消息」和「限时问答」构建无压力轻社交体验。独立负责 Flutter 双端开发与前端交付管理，完成从 uniapp 到 Flutter 的架构迁移、OpenIM 深度定制及第三方业务接口联调，最终稳定上线并完成项目移交。',
+        en: 'An OpenIM-based chat & friendship app for Android and iOS centered on "note messages" and timed Q&A for low-pressure socializing. Owned the Flutter client and frontend delivery: migrated the codebase from uniapp to Flutter, customized OpenIM to match client designs, integrated third-party backend APIs, and completed production handover.',
       },
       tech: ['Flutter', 'OpenIM'],
       highlights: {
         zh: [
-          '产品形态：纸条匹配（遇见未知的缘分）+ 限时问答社区，匿名 / 半匿名无压力社交',
-          'Flutter 客户端（Android / iOS）：基于 OpenIM demo 按客户设计稿深度修改，完成 uniapp → Flutter 全栈迁移；后端接口由客户提供，前端适配过程相当曲折',
-          '我的第一个 vibe coding 产物，也是项目管理与 Flutter 工程管理的一次完整练手；项目现已移交',
+          '产品形态：纸条匹配 + 限时问答社区，面向匿名 / 半匿名无压力轻社交场景',
+          '客户端重构与迁移：独立负责 Android / iOS 双端，完成 uniapp → Flutter 全量迁移及 OpenIM SDK 深度定制',
+          '异构接口联调与交付：梳理并封装客户既有后端接口的兼容层，按期完成多轮验收与完整工程移交',
         ],
         en: [
-          'Product: note-matching + timed Q&A community for low-pressure, semi-anonymous socializing',
-          'Flutter client (Android / iOS): OpenIM demo deeply reworked to the client’s design drafts, completing the uniapp → Flutter migration; backend APIs were provided by the client and the frontend adaptation was a bumpy road',
-          'My first vibe-coding product and a complete exercise in PM & Flutter engineering management; since handed over',
+          'Product: note-matching and timed Q&A community for low-pressure, semi-anonymous socializing',
+          'Migration & customization: owned Android/iOS delivery, migrated uniapp → Flutter, and deeply customized the OpenIM SDK',
+          'Integration & handover: built compatibility adapters for client-provided backend APIs and completed acceptance and handover on schedule',
         ],
       },
       links: {
@@ -569,24 +686,25 @@ export const resume = {
     {
       slug: 'personal-website',
       icon: 'terminal',
-      period: { zh: '2026.09', en: '2026.09' },
-      title: { zh: '个人简历网站（本站）', en: 'Personal Website (this site)' },
-      tagline: { zh: '你正在看的这个网站', en: 'The site you are looking at' },
+      period: { zh: '2026.09 – 至今', en: '2026.09 – Present' },
+      status: { zh: '开源 · 本站', en: 'Open Source · This Site' },
+      title: { zh: '个人简历网站（本站）', en: 'Personal Resume Site (This Site)' },
+      tagline: { zh: 'Astro 静态双语简历：多主题切换与一键打印 PDF', en: 'Bilingual Astro static resume with multi-theme switcher & print-to-PDF' },
       description: {
-        zh: '本站：Astro + React + Tailwind CSS 构建的静态简历站，中英双语、终端风界面、支持打印导出 PDF，部署在 GitHub Pages。',
-        en: 'This very site: a bilingual static resume built with Astro + React + Tailwind CSS, terminal-style UI, print-to-PDF support, deployed on GitHub Pages.',
+        zh: '本站：基于 Astro + React + Tailwind CSS 构建的纯静态双语简历站，提供主流极简、深色、纸质编辑与终端极客四套主题切换，支持浏览器直接打印导出清晰排版 PDF，部署在 GitHub Pages。',
+        en: 'This site: a static bilingual resume built with Astro + React + Tailwind CSS, featuring four switchable themes (Minimal, Slate, Paper, Terminal) and clean print-to-PDF layout, deployed on GitHub Pages.',
       },
       tech: ['Astro', 'React', 'Tailwind CSS', 'TypeScript'],
       highlights: {
         zh: [
-          '中英双语路由（Astro 内建 i18n，默认中文、英文挂 /en/）',
-          '打印样式表：浏览器「打印 → 存为 PDF」直接导出简历',
-          'GitHub Actions 推送即自动构建发布',
+          '多主题体系：默认现代极简风适配 HR 阅读，支持一键切换暗色、纸质编辑风与终端极客风',
+          '中英双语与打印排版：共享页面组件消除双语模板重复，打印态保留核心经历与项目要点',
+          '自动化发布：GitHub Actions 推送主分支即自动构建并部署至 GitHub Pages',
         ],
         en: [
-          'Bilingual routing via Astro built-in i18n (Chinese default, English under /en/)',
-          'Print stylesheet: export to PDF straight from the browser print dialog',
-          'Automatic build & deploy on every push via GitHub Actions',
+          'Multi-theme system: clean editorial default for recruiters, with one-click switching to Slate, Paper and Terminal themes',
+          'Bilingual & print layout: shared page components without duplication; print stylesheet preserves core experience and project highlights',
+          'Automated deploy: builds and deploys to GitHub Pages automatically on push via GitHub Actions',
         ],
       },
       links: {

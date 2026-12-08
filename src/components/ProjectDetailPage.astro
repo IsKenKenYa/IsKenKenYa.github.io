@@ -1,0 +1,148 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from './Icon.astro';
+import type { Project } from '../data/resume';
+import { useTranslations } from '../i18n/utils';
+import type { Lang } from '../i18n/ui';
+
+interface Props {
+  project: Project;
+  lang: Lang;
+}
+
+const { project, lang } = Astro.props;
+const t = useTranslations(lang);
+const homeUrl = lang === 'zh' ? '/' : '/en/';
+const altUrl = lang === 'zh' ? `/en/projects/${project.slug}/` : `/projects/${project.slug}/`;
+---
+
+<BaseLayout
+  lang={lang}
+  altUrl={altUrl}
+  title={`${project.title[lang]} · ${t('site.title')}`}
+  description={project.description[lang]}
+>
+  <a
+    href={homeUrl}
+    class="inline-flex items-center gap-1 text-sm text-muted transition hover:text-accent print:hidden"
+  >
+    ← {t('project.backHome')}
+  </a>
+
+  <header class="mt-6 rounded-2xl border border-line bg-card p-6 sm:p-8 print:border-0 print:p-0">
+    <div class="flex items-start gap-4">
+      <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-surface">
+        {
+          project.logo ? (
+            project.logoDark ? (
+              <>
+                <img
+                  src={project.logo}
+                  alt=""
+                  class="h-8 w-8 object-contain dark:hidden"
+                  loading="lazy"
+                />
+                <img
+                  src={project.logoDark}
+                  alt=""
+                  class="hidden h-8 w-8 object-contain dark:block"
+                  loading="lazy"
+                />
+              </>
+            ) : (
+              <img src={project.logo} alt="" class="h-8 w-8 object-contain" loading="lazy" />
+            )
+          ) : (
+            <span class="text-accent">
+              <Icon name={project.icon} size={24} />
+            </span>
+          )
+        }
+      </div>
+      <div class="min-w-0 flex-1">
+        <h1 class="text-2xl font-bold tracking-tight text-fg sm:text-3xl">{project.title[lang]}</h1>
+        <p class="mt-2 text-sm text-muted sm:text-base">{project.tagline[lang]}</p>
+      </div>
+    </div>
+
+    <div class="mt-5 flex flex-wrap items-center gap-2 text-xs">
+      {
+        project.period && (
+          <span class="rounded-md bg-surface px-2.5 py-1 font-mono text-muted">
+            {project.period[lang]}
+          </span>
+        )
+      }
+      {
+        project.status && (
+          <span class="rounded-full bg-accent-soft px-2.5 py-1 font-medium text-accent">
+            {project.status[lang]}
+          </span>
+        )
+      }
+    </div>
+
+    {
+      (project.links?.live || project.links?.repo) && (
+        <div class="mt-5 flex flex-wrap gap-2.5 print:hidden">
+          {project.links?.live && (
+            <a
+              href={project.links.live}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 dark:text-bg"
+            >
+              {t('project.viewOnline')} ↗
+            </a>
+          )}
+          {project.links?.repo && (
+            <a
+              href={project.links.repo}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-fg transition hover:border-accent hover:text-accent"
+            >
+              <Icon name="github" size={15} />
+              {t('project.sourceCode')} ↗
+            </a>
+          )}
+        </div>
+      )
+    }
+  </header>
+
+  <div class="mt-8 space-y-8">
+    <section class="print-avoid-break rounded-xl border border-line bg-card p-6 print:border-0 print:p-0">
+      <h2 class="mb-3 text-sm font-semibold text-accent">{t('project.overview')}</h2>
+      <p class="text-sm leading-7 text-fg/90 sm:text-base">{project.description[lang]}</p>
+    </section>
+
+    {
+      project.highlights && (
+        <section class="rounded-xl border border-line bg-card p-6 print:border-0 print:p-0">
+          <h2 class="mb-3.5 text-sm font-semibold text-accent">{t('project.highlights')}</h2>
+          <ul class="list-disc space-y-2.5 pl-5 text-sm leading-7 text-fg/90 marker:text-accent sm:text-base">
+            {project.highlights[lang].map((point) => (
+              <li class="print-avoid-break">{point}</li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      project.tech && (
+        <section class="print-avoid-break rounded-xl border border-line bg-card p-6 print:border-0 print:p-0">
+          <h2 class="mb-3 text-sm font-semibold text-accent">{t('project.techStack')}</h2>
+          <ul class="flex flex-wrap gap-2">
+            {project.tech.map((item) => (
+              <li class="rounded-md bg-surface px-3 py-1 font-mono text-xs text-fg/90">
+                {item}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </div>
+</BaseLayout>

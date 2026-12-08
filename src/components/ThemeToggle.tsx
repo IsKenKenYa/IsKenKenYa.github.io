@@ -1,67 +1,77 @@
 import { useEffect, useState } from 'react';
 
-type Theme = 'light' | 'dark';
+export type ThemeId = 'minimal' | 'slate' | 'paper' | 'terminal';
 
-function SunIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="15"
-      height="15"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-    </svg>
-  );
+const DARK_THEMES = new Set<ThemeId>(['slate', 'terminal']);
+
+interface Props {
+  labels: Record<ThemeId, string>;
+  ariaLabel: string;
 }
 
-function MoonIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="15"
-      height="15"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-    </svg>
-  );
+const THEMES: { id: ThemeId; dot: string }[] = [
+  { id: 'minimal', dot: '#2563eb' },
+  { id: 'slate', dot: '#60a5fa' },
+  { id: 'paper', dot: '#9a3412' },
+  { id: 'terminal', dot: '#00ff41' },
+];
+
+function applyTheme(next: ThemeId) {
+  const root = document.documentElement;
+  root.dataset.theme = next;
+  root.classList.toggle('dark', DARK_THEMES.has(next));
+  try {
+    localStorage.setItem('resume-theme', next);
+  } catch {
+    // 隐私模式禁用 storage 时忽略
+  }
 }
 
-export default function ThemeToggle() {
-  // 首帧与 <head> 里内联脚本设置的真实主题对齐，避免图标闪错
-  const [theme, setTheme] = useState<Theme>('light');
+export default function ThemeToggle({ labels, ariaLabel }: Props) {
+  const [theme, setTheme] = useState<ThemeId>('minimal');
 
   useEffect(() => {
-    setTheme(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+    const current = document.documentElement.dataset.theme as ThemeId | undefined;
+    if (current && THEMES.some((item) => item.id === current)) {
+      setTheme(current);
+    }
   }, []);
 
-  const toggle = () => {
-    const next: Theme = theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.classList.toggle('dark', next === 'dark');
-    localStorage.setItem('theme', next);
+  const select = (next: ThemeId) => {
+    applyTheme(next);
     setTheme(next);
   };
 
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-      className="rounded-md p-2 text-muted transition hover:bg-accent/10 hover:text-accent print:hidden"
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      className="flex items-center rounded-lg border border-line bg-surface p-0.5 text-xs print:hidden"
     >
-      {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-    </button>
+      {THEMES.map((item) => {
+        const active = theme === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => select(item.id)}
+            aria-pressed={active}
+            title={labels[item.id]}
+            className={`flex items-center gap-1.5 rounded-md px-2 py-1 transition ${
+              active
+                ? 'bg-card font-medium text-fg shadow-xs'
+                : 'text-muted hover:text-fg'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: item.dot }}
+            />
+            <span className="hidden sm:inline">{labels[item.id]}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
