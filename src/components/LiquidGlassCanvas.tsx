@@ -31,19 +31,19 @@ float sdRoundBox(vec2 p, vec2 b, float r) {
 
 vec3 sampleBackdrop(vec2 uv, float t, float isDark) {
   vec2 p = uv - 0.5;
-  float w1 = sin(p.x * 3.2 + t * 0.35) * cos(p.y * 2.8 - t * 0.25);
-  float w2 = sin((p.x + p.y) * 4.0 - t * 0.3);
-  float blend = clamp(0.5 + 0.28 * w1 + 0.18 * w2, 0.0, 1.0);
+  float w1 = sin(p.x * 2.4 + t * 0.25) * cos(p.y * 2.2 - t * 0.2);
+  float blend = clamp(0.5 + 0.24 * w1, 0.0, 1.0);
 
-  vec3 lightA = vec3(0.89, 0.94, 0.99);
-  vec3 lightB = vec3(0.78, 0.93, 0.97);
-  vec3 lightC = vec3(0.85, 0.96, 0.92);
-  vec3 colLight = mix(mix(lightA, lightB, blend), lightC, smoothstep(0.1, 0.9, uv.x));
+  // 高明度纯净冰白画布（亮色）与深邃午夜画布（暗色），杜绝灰暗浑浊
+  vec3 lightA = vec3(0.965, 0.978, 0.996);
+  vec3 lightB = vec3(0.915, 0.955, 0.995);
+  vec3 lightC = vec3(0.945, 0.985, 0.975);
+  vec3 colLight = mix(mix(lightA, lightB, blend), lightC, smoothstep(0.15, 0.85, uv.x));
 
-  vec3 darkA = vec3(0.05, 0.07, 0.11);
-  vec3 darkB = vec3(0.06, 0.14, 0.20);
-  vec3 darkC = vec3(0.05, 0.15, 0.15);
-  vec3 colDark = mix(mix(darkA, darkB, blend), darkC, smoothstep(0.1, 0.9, uv.x));
+  vec3 darkA = vec3(0.043, 0.055, 0.078);
+  vec3 darkB = vec3(0.055, 0.095, 0.145);
+  vec3 darkC = vec3(0.048, 0.088, 0.105);
+  vec3 colDark = mix(mix(darkA, darkB, blend), darkC, smoothstep(0.15, 0.85, uv.x));
 
   return mix(colLight, colDark, isDark);
 }

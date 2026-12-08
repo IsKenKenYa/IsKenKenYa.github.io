@@ -212,10 +212,10 @@ const milestones =
     </div>
   </section>
 
-  <!-- 第 3 屏：我的作品（全宽交替底色 + 3 列封面卡片） -->
+  <!-- 第 3 屏：我的作品（纯净不透明交替底色，避免深色壁纸透出导致发灰） -->
   <section
     id="works"
-    class="relative z-10 flex min-h-[calc(100dvh-3.5rem)] w-full items-center border-t border-line bg-surface px-4 py-16 backdrop-blur-2xl sm:px-6"
+    class="relative z-10 flex min-h-[calc(100dvh-3.5rem)] w-full items-center border-t border-line bg-surface px-4 py-16 sm:px-6"
   >
     <div class="mx-auto w-full max-w-5xl">
       <div class="text-center">
@@ -249,45 +249,25 @@ const milestones =
                       loading="lazy"
                     />
                   ) : (
-                    <>
-                      {/* 细腻点阵纹理，让品牌封面饱满有层次 */}
-                      <div
-                        aria-hidden="true"
-                        class="pointer-events-none absolute inset-0 opacity-35"
-                        style="background-image: radial-gradient(rgba(15,23,42,0.16) 1px, transparent 1px); background-size: 16px 16px;"
-                      />
-                      <div
-                        class:list={[
-                          'relative z-10 flex h-20 w-20 items-center justify-center rounded-2xl p-3.5 transition duration-300 group-hover:scale-105',
-                          cover?.iconBg ?? 'bg-white shadow-md',
-                        ]}
-                      >
-                        {project.logo ? (
-                          <img
-                            src={cover?.useDarkLogo && project.logoDark ? project.logoDark : project.logo}
-                            alt=""
-                            class="h-full w-full object-contain"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <span class="text-accent">
-                            <Icon name={project.icon} size={36} />
-                          </span>
-                        )}
-                      </div>
-                      {cover?.tag && (
-                        <span
-                          class:list={[
-                            'absolute right-3 bottom-3 z-10 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium backdrop-blur-xs',
-                            cover.useDarkLogo
-                              ? 'bg-white/15 text-white/90'
-                              : 'bg-white/75 text-slate-700 dark:bg-black/40 dark:text-white/85',
-                          ]}
-                        >
-                          {cover.tag}
+                    <div
+                      class:list={[
+                        'relative z-10 flex h-20 w-20 items-center justify-center rounded-2xl p-3.5 transition duration-300 group-hover:scale-105',
+                        cover?.iconBg ?? 'bg-white shadow-md',
+                      ]}
+                    >
+                      {project.logo ? (
+                        <img
+                          src={cover?.useDarkLogo && project.logoDark ? project.logoDark : project.logo}
+                          alt=""
+                          class="h-full w-full object-contain"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <span class="text-accent">
+                          <Icon name={project.icon} size={36} />
                         </span>
                       )}
-                    </>
+                    </div>
                   )}
                 </div>
 
