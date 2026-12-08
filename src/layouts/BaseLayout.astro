@@ -17,11 +17,13 @@ interface Props {
   description: string;
   /** 当前所在顶层视图，用于高亮顶栏导航胶囊 */
   activePage?: 'overview' | 'resume' | 'project';
+  /** 介绍页等需要全宽分屏时开启，移除 main 的最大宽度限制 */
+  fullBleed?: boolean;
   /** 对应语言版本的地址（给右上角语言切换和 hreflang 用） */
   altUrl?: string;
 }
 
-const { lang, title, description, activePage, altUrl } = Astro.props;
+const { lang, title, description, activePage, fullBleed = false, altUrl } = Astro.props;
 const t = useTranslations(lang);
 const homeUrl = lang === 'zh' ? '/' : '/en/';
 const resumeUrl = lang === 'zh' ? '/resume/' : '/en/resume/';
@@ -303,7 +305,10 @@ const commandItems: CommandItem[] = [
 
     <main
       id="main-content"
-      class="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-10 print:max-w-none print:py-0"
+      class:list={[
+        'w-full flex-1 print:max-w-none print:py-0',
+        fullBleed ? '' : 'mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10',
+      ]}
     >
       <slot />
     </main>
