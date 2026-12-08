@@ -253,6 +253,12 @@ const commandItems: CommandItem[] = [
             activePage === 'resume' && (
               <nav class="hidden items-center gap-0.5 text-xs lg:flex" aria-label="Sections">
                 <a
+                  href="#skills"
+                  class="rounded-md px-2 py-1 text-muted transition hover:bg-surface hover:text-fg"
+                >
+                  {t('nav.skills')}
+                </a>
+                <a
                   href="#experience"
                   class="rounded-md px-2 py-1 text-muted transition hover:bg-surface hover:text-fg"
                 >
@@ -263,12 +269,6 @@ const commandItems: CommandItem[] = [
                   class="rounded-md px-2 py-1 text-muted transition hover:bg-surface hover:text-fg"
                 >
                   {t('nav.projects')}
-                </a>
-                <a
-                  href="#skills"
-                  class="rounded-md px-2 py-1 text-muted transition hover:bg-surface hover:text-fg"
-                >
-                  {t('nav.skills')}
                 </a>
                 <a
                   href="#education"

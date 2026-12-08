@@ -117,6 +117,9 @@ export const resume = {
     role: { zh: '全栈 / AI 应用工程师', en: 'Full-stack & AI Application Engineer' },
     openTo: { zh: '求职意向：全栈工程师 · AI 应用开发', en: 'Open to: Full-stack & AI Application Engineer' },
     location: { zh: '福建 · 福州', en: 'Fuzhou, China' },
+    graduation: { zh: '2026 届 · 大专（软件技术）', en: 'Class of 2026 · Software Technology' },
+    // ⬅️ 如需公开年龄，取消下方注释即可自动显示在简历顶部信息栏
+    age: undefined as Localized<string> | undefined,
     intro: {
       zh: '专注全栈与 AI 应用研发，具备从 0 到 1 交付商业级 AIGC 平台（Agent 编排、异步媒体管线、计费与多端客户端）的完整经历；覆盖 React / Next.js、Vue 3、Flutter 多端及 Rust / 原生桌面开发，重视工程规范、测试体系与可维护性。',
       en: 'Full-stack and AI application engineer with end-to-end delivery of commercial AIGC platforms (agent orchestration, async media pipelines, billing and multi-platform clients). Experienced across React / Next.js, Vue 3, Flutter and Rust / native desktop, with a focus on clean architecture, automated testing and maintainability.',
