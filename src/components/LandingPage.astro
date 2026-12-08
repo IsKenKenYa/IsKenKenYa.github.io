@@ -31,6 +31,36 @@ const mainWorks = mainSlugs
   .map((slug) => projects.find((p) => p.slug === slug))
   .filter((p): p is NonNullable<typeof p> => Boolean(p));
 
+/** 各核心作品的品牌满铺封面配色，让 16:9 封面区饱满且与真实 Logo 呼应 */
+const coverStyles: Record<string, { bg: string; iconBg: string; useDarkLogo?: boolean; tag: string }> = {
+  woowuagent: {
+    bg: 'bg-[radial-gradient(circle_at_30%_20%,#fef3c7_0%,#fde68a_42%,#f8fafc_100%)] dark:bg-[radial-gradient(circle_at_30%_20%,#451a03_0%,#1c1917_65%,#0c0a09_100%)]',
+    iconBg: 'bg-white shadow-md ring-1 ring-black/5',
+    tag: 'AI Canvas · Agent',
+  },
+  visionflow: {
+    bg: 'bg-[radial-gradient(circle_at_70%_25%,#1e293b_0%,#0f172a_58%,#020617_100%)]',
+    iconBg: 'bg-white/10 shadow-md ring-1 ring-white/15 backdrop-blur-xs',
+    useDarkLogo: true,
+    tag: 'Multimodal SaaS',
+  },
+  kenfutremote: {
+    bg: 'bg-[radial-gradient(circle_at_25%_25%,#dbeafe_0%,#fef3c7_55%,#f1f5f9_100%)] dark:bg-[radial-gradient(circle_at_25%_25%,#172554_0%,#1e1b18_60%,#0b0f19_100%)]',
+    iconBg: 'bg-white shadow-md ring-1 ring-black/5',
+    tag: '144FPS · QUIC',
+  },
+  '1panel-client': {
+    bg: 'bg-[radial-gradient(circle_at_30%_20%,#bae6fd_0%,#e0f2fe_50%,#f0f9ff_100%)] dark:bg-[radial-gradient(circle_at_30%_20%,#0c4a6e_0%,#082f49_60%,#0b1120_100%)]',
+    iconBg: 'bg-white shadow-md ring-1 ring-black/5',
+    tag: '5 Platforms · 34 Modules',
+  },
+  kenfutwork: {
+    bg: 'bg-[radial-gradient(circle_at_75%_25%,#bfdbfe_0%,#dbeafe_50%,#eff6ff_100%)] dark:bg-[radial-gradient(circle_at_75%_25%,#1e3a8a_0%,#172554_60%,#0b1120_100%)]',
+    iconBg: 'bg-white shadow-md ring-1 ring-black/5',
+    tag: 'BYOK · Plugin Kernel',
+  },
+};
+
 const archiveWorks: ArchiveWork[] = projects
   .filter((p) => !mainSlugs.includes(p.slug))
   .map((p) => ({
@@ -192,58 +222,86 @@ const milestones =
 
       <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {
-          mainWorks.map((project) => (
-            <a
-              href={`${projectPrefix}${project.slug}/`}
-              class="resume-card group flex flex-col overflow-hidden rounded-2xl border border-line"
-            >
-              <div class="flex aspect-video items-center justify-center border-b border-line bg-surface/80 p-6">
-                {project.logo ? (
-                  project.logoDark ? (
-                    <>
-                      <img
-                        src={project.logo}
-                        alt=""
-                        class="h-14 w-14 object-contain transition duration-300 group-hover:scale-105 dark:hidden"
-                        loading="lazy"
-                      />
-                      <img
-                        src={project.logoDark}
-                        alt=""
-                        class="hidden h-14 w-14 object-contain transition duration-300 group-hover:scale-105 dark:block"
-                        loading="lazy"
-                      />
-                    </>
-                  ) : (
+          mainWorks.map((project) => {
+            const cover = coverStyles[project.slug];
+            const previewImg = project.media?.poster ?? project.media?.screenshots?.[0]?.src;
+            return (
+              <a
+                href={`${projectPrefix}${project.slug}/`}
+                class="resume-card group flex flex-col overflow-hidden rounded-2xl border border-line"
+              >
+                <div
+                  class:list={[
+                    'relative flex aspect-video items-center justify-center overflow-hidden border-b border-line',
+                    !previewImg && (cover?.bg ?? 'bg-surface'),
+                  ]}
+                >
+                  {previewImg ? (
                     <img
-                      src={project.logo}
+                      src={previewImg}
                       alt=""
-                      class="h-14 w-14 object-contain transition duration-300 group-hover:scale-105"
+                      class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                       loading="lazy"
                     />
-                  )
-                ) : (
-                  <span class="text-accent">
-                    <Icon name={project.icon} size={36} />
-                  </span>
-                )}
-              </div>
-
-              <div class="flex flex-1 flex-col justify-between p-5">
-                <div>
-                  <h3 class="text-base font-semibold text-fg transition group-hover:text-accent">
-                    {project.title[lang].split(' — ')[0]}
-                  </h3>
-                  <p class="mt-1.5 line-clamp-2 text-xs leading-5 text-muted">
-                    {project.tagline[lang]}
-                  </p>
+                  ) : (
+                    <>
+                      {/* 细腻点阵纹理，让品牌封面饱满有层次 */}
+                      <div
+                        aria-hidden="true"
+                        class="pointer-events-none absolute inset-0 opacity-35"
+                        style="background-image: radial-gradient(rgba(15,23,42,0.16) 1px, transparent 1px); background-size: 16px 16px;"
+                      />
+                      <div
+                        class:list={[
+                          'relative z-10 flex h-20 w-20 items-center justify-center rounded-2xl p-3.5 transition duration-300 group-hover:scale-105',
+                          cover?.iconBg ?? 'bg-white shadow-md',
+                        ]}
+                      >
+                        {project.logo ? (
+                          <img
+                            src={cover?.useDarkLogo && project.logoDark ? project.logoDark : project.logo}
+                            alt=""
+                            class="h-full w-full object-contain"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span class="text-accent">
+                            <Icon name={project.icon} size={36} />
+                          </span>
+                        )}
+                      </div>
+                      {cover?.tag && (
+                        <span
+                          class:list={[
+                            'absolute right-3 bottom-3 z-10 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-medium backdrop-blur-xs',
+                            cover.useDarkLogo
+                              ? 'bg-white/15 text-white/90'
+                              : 'bg-white/75 text-slate-700 dark:bg-black/40 dark:text-white/85',
+                          ]}
+                        >
+                          {cover.tag}
+                        </span>
+                      )}
+                    </>
+                  )}
                 </div>
-                {project.status && (
-                  <p class="mt-4 font-mono text-[11px] text-muted">{project.status[lang]}</p>
-                )}
-              </div>
-            </a>
-          ))
+
+                <div class="flex flex-1 flex-col justify-between p-5">
+                  <div>
+                    <h3 class="text-base font-semibold text-fg transition group-hover:text-accent">
+                      {project.title[lang].split(' — ')[0]}
+                    </h3>
+                    <p class="mt-1.5 line-clamp-2 text-xs leading-5 text-muted">
+                      {project.tagline[lang]}
+                    </p>
+                  </div>
+                  {project.status && (
+                    <p class="mt-4 font-mono text-[11px] text-muted">{project.status[lang]}</p>
+                  )}
+                </div>
+              </a>
+            );
+          })
         }
 
         <OtherWorksModal client:load lang={lang} works={archiveWorks} />
