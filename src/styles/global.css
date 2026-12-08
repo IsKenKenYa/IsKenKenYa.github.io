@@ -1,99 +1,90 @@
 @import 'tailwindcss';
 
-/* 暗色变体：由 slate / terminal 主题在 <html> 上挂载 .dark 触发 */
+/* 暗色变体：由 dark / code-dark 主题在 <html> 上挂载 .dark 触发 */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================
- *  多主题语义令牌与层次光影：
- *  - minimal（默认）：主流现代极简亮色（通透留白 + 柔和环境光）
- *  - slate：主流深邃玻璃暗色（Linear / Vercel 风格）
- *  - paper：暖米白纸质编辑风（温润衬线排版）
- *  - terminal：小众终端极客风（网格 + 荧光绿 + HUD）
+ *  四套纯粹无渐变风格主题（拒绝花哨光晕与视觉疲劳）：
+ *  - clean（默认）：纯净暖白平面风（单一纯底色 + 细分割线 + 左侧细边条）
+ *  - dark：纯净深炭暗色平面风
+ *  - code-light：浅色终端代码风（原版亮色 Fira Code + 浅绿网格）
+ *  - code-dark：暗色终端代码风（原版暗色 Fira Code + 荧光绿网格 + HUD）
  * ============================================================ */
 :root,
-[data-theme='minimal'] {
-  --bg: #f8fafc;
-  --fg: #090d16;
-  --accent: #1d4ed8;
-  --accent-2: #0284c7;
-  --accent-soft: rgba(29, 78, 216, 0.08);
-  --muted: #4b5563;
-  --card: rgba(255, 255, 255, 0.9);
-  --card-solid: #ffffff;
-  --surface: #f1f5f9;
-  --line: rgba(15, 23, 42, 0.09);
-  --line-strong: rgba(15, 23, 42, 0.16);
-  --hero-glow: radial-gradient(60% 50% at 50% 0%, rgba(29, 78, 216, 0.09) 0%, rgba(2, 132, 199, 0.04) 45%, transparent 100%);
-  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
-  --card-hover-shadow: 0 14px 34px -14px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(29, 78, 216, 0.14);
+[data-theme='clean'] {
+  --bg: #f6f5f0;
+  --fg: #18181b;
+  --accent: #3b6ec6;
+  --accent-soft: rgba(59, 110, 198, 0.08);
+  --muted: #6b6b68;
+  --card: #f6f5f0;
+  --surface: #eeede7;
+  --line: rgba(24, 24, 27, 0.11);
+  --code-bg: #efeee8;
+  --code-fg: #1f2328;
+  --code-muted: #656d76;
+  --code-hl: rgba(59, 110, 198, 0.11);
+  --edge-bar: #3b6ec6;
   --font-body:
-    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', sans-serif;
-  --font-heading:
-    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
-    'Microsoft YaHei', sans-serif;
+  --font-heading: var(--font-body);
 }
 
-[data-theme='slate'] {
-  --bg: #070a12;
-  --fg: #f8fafc;
-  --accent: #38bdf8;
-  --accent-2: #34d399;
-  --accent-soft: rgba(56, 189, 248, 0.12);
-  --muted: #94a3b8;
-  --card: rgba(17, 24, 39, 0.76);
-  --card-solid: #111827;
-  --surface: rgba(30, 41, 59, 0.65);
-  --line: rgba(248, 250, 252, 0.09);
-  --line-strong: rgba(248, 250, 252, 0.18);
-  --hero-glow: radial-gradient(65% 55% at 50% 0%, rgba(56, 189, 248, 0.14) 0%, rgba(52, 211, 153, 0.06) 45%, transparent 100%);
-  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
-  --card-hover-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(56, 189, 248, 0.24);
+[data-theme='dark'] {
+  --bg: #111214;
+  --fg: #ececef;
+  --accent: #6b9eff;
+  --accent-soft: rgba(107, 158, 255, 0.12);
+  --muted: #8e8e93;
+  --card: #16171a;
+  --surface: #1c1d21;
+  --line: rgba(255, 255, 255, 0.1);
+  --code-bg: #16181d;
+  --code-fg: #e6edf3;
+  --code-muted: #8b949e;
+  --code-hl: rgba(107, 158, 255, 0.14);
+  --edge-bar: #6b9eff;
   --font-body:
-    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', sans-serif;
-  --font-heading:
-    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
-    'Microsoft YaHei', sans-serif;
+  --font-heading: var(--font-body);
 }
 
-[data-theme='paper'] {
-  --bg: #f5efe4;
-  --fg: #1c1714;
-  --accent: #9a3412;
-  --accent-2: #b45309;
-  --accent-soft: rgba(154, 52, 18, 0.09);
-  --muted: #5c5249;
-  --card: rgba(252, 249, 242, 0.9);
-  --card-solid: #fcf9f2;
-  --surface: #ece4d5;
-  --line: rgba(28, 23, 20, 0.12);
-  --line-strong: rgba(28, 23, 20, 0.22);
-  --hero-glow: radial-gradient(65% 50% at 50% 0%, rgba(180, 83, 9, 0.09) 0%, transparent 100%);
-  --card-shadow: 0 1px 2px rgba(28, 23, 20, 0.05);
-  --card-hover-shadow: 0 12px 28px -12px rgba(28, 23, 20, 0.18);
-  --font-body:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
-    'Microsoft YaHei', sans-serif;
-  --font-heading: Georgia, 'Songti SC', 'Noto Serif SC', 'STSong', serif;
+[data-theme='code-light'] {
+  --bg: #f2f2f2;
+  --fg: #171717;
+  --accent: #00aa2c;
+  --accent-soft: rgba(0, 170, 44, 0.09);
+  --muted: #525252;
+  --card: #ffffff;
+  --surface: #eaeaea;
+  --line: rgba(23, 23, 23, 0.16);
+  --grid-line: rgba(0, 170, 44, 0.09);
+  --code-bg: #ffffff;
+  --code-fg: #171717;
+  --code-muted: #666666;
+  --code-hl: rgba(0, 170, 44, 0.11);
+  --edge-bar: transparent;
+  --font-body: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-heading: var(--font-body);
 }
 
-[data-theme='terminal'] {
-  --bg: #080a08;
-  --fg: #e6f2e6;
+[data-theme='code-dark'] {
+  --bg: #0a0a0a;
+  --fg: #e6e6e6;
   --accent: #00ff41;
-  --accent-2: #22c55e;
-  --accent-soft: rgba(0, 255, 65, 0.11);
+  --accent-soft: rgba(0, 255, 65, 0.1);
   --muted: #9ca3af;
-  --card: rgba(14, 18, 14, 0.88);
-  --card-solid: #0e120e;
-  --surface: #141a14;
-  --line: rgba(0, 255, 65, 0.18);
-  --line-strong: rgba(0, 255, 65, 0.34);
+  --card: #111311;
+  --surface: #161b16;
+  --line: rgba(230, 230, 230, 0.16);
   --grid-line: rgba(0, 255, 65, 0.05);
-  --hero-glow: radial-gradient(60% 50% at 50% 0%, rgba(0, 255, 65, 0.1) 0%, transparent 100%);
-  --card-shadow: none;
-  --card-hover-shadow: 0 0 22px color-mix(in srgb, var(--accent) 24%, transparent);
+  --code-bg: #0e110e;
+  --code-fg: #e6e6e6;
+  --code-muted: #8b949e;
+  --code-hl: rgba(0, 255, 65, 0.12);
+  --edge-bar: transparent;
   --font-body: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-heading: var(--font-body);
 }
@@ -102,7 +93,6 @@
   --color-bg: var(--bg);
   --color-fg: var(--fg);
   --color-accent: var(--accent);
-  --color-accent-2: var(--accent-2);
   --color-accent-soft: var(--accent-soft);
   --color-muted: var(--muted);
   --color-card: var(--card);
@@ -116,54 +106,42 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 5rem;
+  scroll-padding-top: 4.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-
-  .fade-up {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
 }
 
 body {
   background-color: var(--bg);
-  background-image: var(--hero-glow);
-  background-repeat: no-repeat;
-  background-size: 100% 620px;
   color: var(--fg);
   font-family: var(--font-body);
 }
 
-h1,
-h2,
-h3 {
-  font-family: var(--font-heading);
+/* 纯净平面主题左侧 5px 沉稳边条 */
+[data-theme='clean'] body,
+[data-theme='dark'] body {
+  border-left: 5px solid var(--edge-bar);
 }
 
-/* 仅终端主题显示全屏网格背景与 HUD 装饰 */
-[data-theme='terminal'] body {
+/* 仅 Code 浅色 / 暗色主题显示 30px 终端网格背景 */
+[data-theme='code-light'] body,
+[data-theme='code-dark'] body {
   background-image:
-    var(--hero-glow),
     linear-gradient(var(--grid-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size:
-    100% 560px,
-    30px 30px,
-    30px 30px;
-  background-repeat: no-repeat, repeat, repeat;
+  background-size: 30px 30px;
 }
 
 .terminal-only {
   display: none;
 }
 
-[data-theme='terminal'] .terminal-only {
+[data-theme='code-light'] .terminal-only,
+[data-theme='code-dark'] .terminal-only {
   display: block;
 }
 
@@ -171,61 +149,27 @@ h3 {
   display: none;
 }
 
-[data-theme='terminal'] .terminal-only-inline {
+[data-theme='code-light'] .terminal-only-inline,
+[data-theme='code-dark'] .terminal-only-inline {
   display: inline;
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
-/* 细腻玻璃卡片与悬停抬升 */
+/* 克制交互：零阴影堆叠，仅柔和边框或浅底色响应 */
 .resume-card {
   background-color: var(--card);
-  backdrop-filter: blur(8px);
-  box-shadow: var(--card-shadow);
-  transition:
-    border-color 0.22s ease,
-    box-shadow 0.22s ease,
-    transform 0.22s ease;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
 .resume-card:hover {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-  box-shadow: var(--card-hover-shadow);
 }
 
-[data-theme='minimal'] .resume-card:hover,
-[data-theme='slate'] .resume-card:hover,
-[data-theme='paper'] .resume-card:hover {
-  transform: translateY(-2px);
-}
-
-.gradient-text {
-  background: linear-gradient(120deg, var(--accent), var(--accent-2));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-[data-theme='terminal'] .gradient-text {
-  background: none;
-  color: var(--accent);
-}
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.fade-up {
-  animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+[data-theme='code-dark'] .resume-card:hover {
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 /* ============ HR 多视角过滤与 30 秒速览模式（单帧 CSS 切换） ============ */
@@ -238,25 +182,26 @@ h3 {
 [data-lens='ai'] [data-filter-dim]:not([data-tracks~='ai']),
 [data-lens='fullstack'] [data-filter-dim]:not([data-tracks~='fullstack']),
 [data-lens='native'] [data-filter-dim]:not([data-tracks~='native']) {
-  opacity: 0.42;
+  opacity: 0.4;
 }
 
 [data-lens='ai'] [data-filter-dim][data-tracks~='ai'],
 [data-lens='fullstack'] [data-filter-dim][data-tracks~='fullstack'],
 [data-lens='native'] [data-filter-dim][data-tracks~='native'] {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
 }
 
 [data-density='brief'] [data-brief-hide] {
   display: none;
 }
 
-/* 技术品牌图标在暗色 / 终端主题下的对比度适配 */
+/* 技术品牌图标在暗色 / Code 主题下的对比度适配 */
 .dark .tech-badge-invert {
   color: #e2e8f0 !important;
 }
 
-[data-theme='terminal'] .tech-badge-icon {
+[data-theme='code-light'] .tech-badge-icon,
+[data-theme='code-dark'] .tech-badge-icon {
   color: var(--accent) !important;
 }
 
@@ -270,6 +215,7 @@ h3 {
   body {
     background: #fff !important;
     background-image: none !important;
+    border-left: none !important;
     color: #111 !important;
     font-family:
       -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif !important;
@@ -284,7 +230,6 @@ h3 {
     border-color: #d1d5db !important;
     box-shadow: none !important;
     text-shadow: none !important;
-    backdrop-filter: none !important;
   }
 
   a {

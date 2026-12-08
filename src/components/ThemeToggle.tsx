@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 
-export type ThemeId = 'minimal' | 'slate' | 'paper' | 'terminal';
+export type ThemeId = 'clean' | 'dark' | 'code-light' | 'code-dark';
 
-const DARK_THEMES = new Set<ThemeId>(['slate', 'terminal']);
+const DARK_THEMES = new Set<ThemeId>(['dark', 'code-dark']);
 
 interface Props {
   labels: Record<ThemeId, string>;
@@ -10,10 +10,10 @@ interface Props {
 }
 
 const THEMES: { id: ThemeId; dot: string }[] = [
-  { id: 'minimal', dot: '#2563eb' },
-  { id: 'slate', dot: '#60a5fa' },
-  { id: 'paper', dot: '#9a3412' },
-  { id: 'terminal', dot: '#00ff41' },
+  { id: 'clean', dot: '#3b6ec6' },
+  { id: 'dark', dot: '#1f2937' },
+  { id: 'code-light', dot: '#00aa2c' },
+  { id: 'code-dark', dot: '#00ff41' },
 ];
 
 function applyTheme(next: ThemeId) {
@@ -22,13 +22,11 @@ function applyTheme(next: ThemeId) {
   root.classList.toggle('dark', DARK_THEMES.has(next));
   try {
     localStorage.setItem('resume-theme', next);
-  } catch {
-    // 隐私模式禁用 storage 时忽略
-  }
+  } catch {}
 }
 
 export default function ThemeToggle({ labels, ariaLabel }: Props) {
-  const [theme, setTheme] = useState<ThemeId>('minimal');
+  const [theme, setTheme] = useState<ThemeId>('clean');
 
   useEffect(() => {
     const sync = () => {
@@ -64,13 +62,13 @@ export default function ThemeToggle({ labels, ariaLabel }: Props) {
             title={labels[item.id]}
             className={`flex items-center gap-1.5 rounded-md px-2 py-1 transition ${
               active
-                ? 'bg-card font-medium text-fg shadow-xs'
+                ? 'bg-bg font-medium text-fg'
                 : 'text-muted hover:text-fg'
             }`}
           >
             <span
               aria-hidden="true"
-              className="h-2 w-2 rounded-full"
+              className="h-2 w-2 rounded-full border border-black/15"
               style={{ backgroundColor: item.dot }}
             />
             <span className="hidden sm:inline">{labels[item.id]}</span>

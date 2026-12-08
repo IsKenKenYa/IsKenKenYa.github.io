@@ -23,7 +23,9 @@ const hex = [...'Kenken']
     const clock = document.getElementById('hud-clock');
     const xy = document.getElementById('hud-xy');
     const pad = (n) => String(n).padStart(2, '0');
-    const isTerminal = () => document.documentElement.dataset.theme === 'terminal';
+    const isTerminal = () =>
+      document.documentElement.dataset.theme === 'code-light' ||
+      document.documentElement.dataset.theme === 'code-dark';
 
     if (clock) {
       const start = Date.now();

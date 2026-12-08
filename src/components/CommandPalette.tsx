@@ -24,7 +24,7 @@ interface Props {
   triggerLabel: string;
 }
 
-const DARK_THEMES = new Set<ThemeId>(['slate', 'terminal']);
+const DARK_THEMES = new Set<ThemeId>(['dark', 'code-dark']);
 
 export default function CommandPalette({ items, placeholder, emptyText, triggerLabel }: Props) {
   const [open, setOpen] = useState(false);

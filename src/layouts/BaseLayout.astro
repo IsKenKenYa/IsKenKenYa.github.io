@@ -31,10 +31,10 @@ const altCanonicalUrl = altUrl ? new URL(altUrl, Astro.site) : undefined;
 const { profile } = resume;
 
 const themeLabels = {
-  minimal: t('theme.minimal'),
-  slate: t('theme.slate'),
-  paper: t('theme.paper'),
-  terminal: t('theme.terminal'),
+  clean: t('theme.clean'),
+  dark: t('theme.dark'),
+  'code-light': t('theme.codeLight'),
+  'code-dark': t('theme.codeDark'),
 };
 
 const projectPrefix = lang === 'zh' ? '/projects/' : '/en/projects/';
@@ -108,28 +108,28 @@ const commandItems: CommandItem[] = [
     action: { type: 'density', value: 'full' },
   },
   {
-    id: 'theme-minimal',
+    id: 'theme-clean',
     group: t('theme.label'),
-    title: `${t('theme.label')}：${t('theme.minimal')}`,
-    action: { type: 'theme', value: 'minimal' },
+    title: `${t('theme.label')}：${t('theme.clean')}`,
+    action: { type: 'theme', value: 'clean' },
   },
   {
-    id: 'theme-slate',
+    id: 'theme-dark',
     group: t('theme.label'),
-    title: `${t('theme.label')}：${t('theme.slate')}`,
-    action: { type: 'theme', value: 'slate' },
+    title: `${t('theme.label')}：${t('theme.dark')}`,
+    action: { type: 'theme', value: 'dark' },
   },
   {
-    id: 'theme-paper',
+    id: 'theme-code-light',
     group: t('theme.label'),
-    title: `${t('theme.label')}：${t('theme.paper')}`,
-    action: { type: 'theme', value: 'paper' },
+    title: `${t('theme.label')}：${t('theme.codeLight')}`,
+    action: { type: 'theme', value: 'code-light' },
   },
   {
-    id: 'theme-terminal',
+    id: 'theme-code-dark',
     group: t('theme.label'),
-    title: `${t('theme.label')}：${t('theme.terminal')}`,
-    action: { type: 'theme', value: 'terminal' },
+    title: `${t('theme.label')}：${t('theme.codeDark')}`,
+    action: { type: 'theme', value: 'code-dark' },
   },
   {
     id: 'action-print',
@@ -165,7 +165,7 @@ const commandItems: CommandItem[] = [
 ---
 
 <!doctype html>
-<html lang={htmlLang} data-theme="minimal">
+<html lang={htmlLang} data-theme="clean">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -191,16 +191,16 @@ const commandItems: CommandItem[] = [
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <script is:inline>
-      // 首屏渲染前同步已保存主题，默认使用主流极简亮色（minimal）
+      // 首屏渲染前同步已保存主题，默认使用纯净暖白平面风（clean）
       (() => {
-        const valid = ['minimal', 'slate', 'paper', 'terminal'];
-        let theme = 'minimal';
+        const valid = ['clean', 'dark', 'code-light', 'code-dark'];
+        let theme = 'clean';
         try {
           const saved = localStorage.getItem('resume-theme');
           if (saved && valid.includes(saved)) theme = saved;
         } catch {}
         document.documentElement.dataset.theme = theme;
-        document.documentElement.classList.toggle('dark', theme === 'slate' || theme === 'terminal');
+        document.documentElement.classList.toggle('dark', theme === 'dark' || theme === 'code-dark');
       })();
     </script>
   </head>

@@ -189,9 +189,9 @@ export default function CodeShowreel({ lang }: Props) {
   const fmt = (s: number) => `00:${String(s).padStart(2, '0')}`;
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-line bg-card shadow-lg print:hidden">
+    <div className="overflow-hidden rounded-xl border border-line bg-bg print:hidden">
       {/* 播放器顶栏 */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface/75 px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface/60 px-4 py-2.5">
         <div className="flex items-center gap-2.5">
           <span className="flex items-center gap-1.5" aria-hidden="true">
             <span className="h-2.5 w-2.5 rounded-full bg-fg/20" />
@@ -239,24 +239,34 @@ export default function CodeShowreel({ lang }: Props) {
         </div>
       </div>
 
-      {/* 主舞台：左侧实时代码 + 右侧运行链路 */}
+      {/* 主舞台：左侧实时代码（自动跟随当前明暗主题） + 右侧运行链路 */}
       <div className="grid gap-0 lg:grid-cols-12">
         {/* 代码画布 */}
-        <div className="border-b border-line bg-[#0d1117] p-4 text-[#e6edf3] sm:p-5 lg:col-span-7 lg:border-r lg:border-b-0">
-          <div className="mb-3 flex items-center justify-between font-mono text-[11px] text-[#8b949e]">
+        <div
+          className="border-b border-line p-4 sm:p-5 lg:col-span-7 lg:border-r lg:border-b-0"
+          style={{ backgroundColor: 'var(--code-bg)', color: 'var(--code-fg)' }}
+        >
+          <div
+            className="mb-3 flex items-center justify-between font-mono text-[11px]"
+            style={{ color: 'var(--code-muted)' }}
+          >
             <span>{scene.file}</span>
-            <span className="text-[#58a6ff]">{playing ? '● LIVE' : '❚❚ PAUSED'}</span>
+            <span className="text-accent">{playing ? '● LIVE' : '❚❚ PAUSED'}</span>
           </div>
           <pre className="overflow-x-auto font-mono text-xs leading-6 sm:text-[13px]">
             <code>
               {scene.code.map((line, i) => (
                 <div
                   key={`${scene.id}-${i}`}
-                  className={`flex gap-3 rounded px-2 py-0.5 transition-colors ${
-                    line.highlight ? 'bg-[#38bdf8]/15 text-[#f0f6fc]' : 'text-[#c9d1d9]'
-                  }`}
+                  className="flex gap-3 rounded px-2 py-0.5 transition-colors"
+                  style={line.highlight ? { backgroundColor: 'var(--code-hl)' } : undefined}
                 >
-                  <span className="w-4 shrink-0 select-none text-right text-[#6e7681]">{i + 1}</span>
+                  <span
+                    className="w-4 shrink-0 select-none text-right"
+                    style={{ color: 'var(--code-muted)' }}
+                  >
+                    {i + 1}
+                  </span>
                   <span className="whitespace-pre">{line.text}</span>
                 </div>
               ))}
