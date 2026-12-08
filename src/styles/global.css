@@ -22,6 +22,13 @@
   --card: #ffffff;
   --surface: #f2f2ee;
   --line: rgba(24, 24, 27, 0.1);
+  --glass-bg: rgba(250, 250, 248, 0.68);
+  --glass-border: rgba(255, 255, 255, 0.65);
+  --glass-outer-border: rgba(24, 24, 27, 0.08);
+  --glass-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.78),
+    inset 0 0 12px 0 rgba(255, 255, 255, 0.25),
+    0 8px 28px -8px rgba(15, 23, 42, 0.12);
   --code-bg: #f2f2ee;
   --code-fg: #1f2328;
   --code-muted: #656d76;
@@ -43,6 +50,13 @@
   --card: #15181b;
   --surface: #1b1f23;
   --line: rgba(255, 255, 255, 0.1);
+  --glass-bg: rgba(20, 23, 27, 0.68);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-outer-border: rgba(255, 255, 255, 0.1);
+  --glass-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 12px 0 rgba(255, 255, 255, 0.04),
+    0 10px 30px -10px rgba(0, 0, 0, 0.55);
   --code-bg: #15181b;
   --code-fg: #e6edf3;
   --code-muted: #8b949e;
@@ -65,6 +79,12 @@
   --surface: #eaeaea;
   --line: rgba(23, 23, 23, 0.16);
   --grid-line: rgba(0, 170, 44, 0.09);
+  --glass-bg: rgba(242, 242, 242, 0.76);
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --glass-outer-border: rgba(23, 23, 23, 0.14);
+  --glass-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.75),
+    0 6px 20px -8px rgba(0, 0, 0, 0.12);
   --code-bg: #ffffff;
   --code-fg: #171717;
   --code-muted: #666666;
@@ -86,6 +106,12 @@
   --surface: #161b16;
   --line: rgba(230, 230, 230, 0.16);
   --grid-line: rgba(0, 255, 65, 0.05);
+  --glass-bg: rgba(10, 14, 10, 0.72);
+  --glass-border: rgba(0, 255, 65, 0.24);
+  --glass-outer-border: rgba(0, 255, 65, 0.2);
+  --glass-shadow:
+    inset 0 1px 0 0 rgba(0, 255, 65, 0.22),
+    0 10px 28px -10px rgba(0, 0, 0, 0.65);
   --code-bg: #0e110e;
   --code-fg: #e6e6e6;
   --code-muted: #8b949e;
@@ -198,6 +224,64 @@ dialog::backdrop {
 .resume-card {
   background-color: var(--card);
   transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+/* 2026 轻量化液态毛玻璃表面（纯 GPU 合成 blur + saturate + 镜面内高光，办公本零卡顿） */
+.glass-bar {
+  background-color: var(--glass-bg);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid var(--glass-outer-border);
+  box-shadow: var(--glass-shadow);
+  transition:
+    background-color 0.26s ease,
+    border-color 0.26s ease,
+    box-shadow 0.26s ease,
+    border-radius 0.26s ease,
+    margin 0.26s ease;
+}
+
+.glass-bar-hero {
+  background-color: rgba(12, 16, 22, 0.24);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+.glass-bar-hero .nav-muted {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.glass-bar-hero .nav-pill-group {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.glass-bar-hero .nav-pill-active {
+  background-color: rgba(255, 255, 255, 0.92);
+  color: #111827;
+}
+
+.glass-btn {
+  background-color: rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.45),
+    0 8px 24px -8px rgba(0, 0, 0, 0.28);
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.glass-btn:hover {
+  background-color: rgba(255, 255, 255, 0.26);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.glass-btn:active {
+  transform: scale(0.98);
 }
 
 .resume-card:hover {
