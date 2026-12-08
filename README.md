@@ -39,7 +39,21 @@ pnpm preview    # 本地预览构建产物
 | `/resume.json` | 构建期生成的 JSON Resume 兼容接口 |
 | `/404.html` | 未找到页面 |
 
-导出 PDF：打开首页，点「打印 / 导出 PDF」按钮（或 `Cmd/Ctrl + P`），打印样式已做好排版。
+导出 PDF：打开标准简历页（`/resume/`），点「导出 / 打印 PDF」按钮（或 `Cmd/Ctrl + P`），打印样式已做好排版并自动在页眉附带在线作品集二维码。
+
+## 为项目添加演示视频与截图
+
+把录屏（`.mp4` / `.webm`）或截图放进 `public/media/<slug>/`，然后在 [src/data/resume.ts](src/data/resume.ts) 对应项目中补充 `media` 字段即可自动渲染播放器与点击放大灯箱：
+
+```ts
+media: {
+  video: '/media/woowuagent/demo.mp4',
+  poster: '/media/woowuagent/poster.png',
+  screenshots: [
+    { src: '/media/woowuagent/screen-1.png', alt: { zh: '主画布界面', en: 'Canvas UI' } },
+  ],
+}
+```
 
 ## 站点规划
 

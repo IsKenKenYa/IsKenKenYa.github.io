@@ -4,6 +4,7 @@ import CodeShowreel from './CodeShowreel';
 import CopyEmailButton from './CopyEmailButton';
 import Icon from './Icon.astro';
 import ProjectVisual from './ProjectVisual.astro';
+import QrShareModal from './QrShareModal';
 import TechBadge from './TechBadge.astro';
 import { resume } from '../data/resume';
 import { useTranslations } from '../i18n/utils';
@@ -355,6 +356,7 @@ const pillars = [
             label={t('action.copyEmail')}
             copiedLabel={t('action.copied')}
           />
+          <QrShareModal client:load lang={lang} />
         </div>
       </div>
     </div>

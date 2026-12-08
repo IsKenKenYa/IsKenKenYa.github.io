@@ -2,6 +2,8 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ArchitectureDiagram from './ArchitectureDiagram.astro';
 import Icon from './Icon.astro';
+import MediaGallery from './MediaGallery';
+import ProjectVisual from './ProjectVisual.astro';
 import TechBadge from './TechBadge.astro';
 import type { Project } from '../data/resume';
 import { useTranslations } from '../i18n/utils';
@@ -16,6 +18,9 @@ const { project, lang } = Astro.props;
 const t = useTranslations(lang);
 const resumeUrl = lang === 'zh' ? '/resume/' : '/en/resume/';
 const altUrl = lang === 'zh' ? `/en/projects/${project.slug}/` : `/projects/${project.slug}/`;
+const hasRealMedia = Boolean(project.media?.video || project.media?.screenshots?.length);
+const hasVectorVisual = ['woowuagent', 'visionflow', 'kenfutremote', '1panel-client'].includes(project.slug);
+const screenshots = project.media?.screenshots?.map((s) => ({ src: s.src, alt: s.alt[lang] }));
 ---
 
 <BaseLayout
@@ -115,6 +120,21 @@ const altUrl = lang === 'zh' ? `/en/projects/${project.slug}/` : `/projects/${pr
   </header>
 
   <div class="mt-8 space-y-8">
+    {
+      hasRealMedia ? (
+        <MediaGallery
+          client:load
+          video={project.media?.video}
+          poster={project.media?.poster}
+          screenshots={screenshots}
+          videoLabel={t('project.video')}
+          galleryLabel={t('project.screenshots')}
+        />
+      ) : (
+        hasVectorVisual && <ProjectVisual slug={project.slug} />
+      )
+    }
+
     <section class="print-avoid-break rounded-xl border border-line bg-card p-6 print:border-0 print:p-0">
       <h2 class="mb-3 text-sm font-semibold text-accent">{t('project.overview')}</h2>
       <p class="text-sm leading-7 text-fg/90 sm:text-base">{project.description[lang]}</p>

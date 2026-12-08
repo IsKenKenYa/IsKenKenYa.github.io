@@ -4,6 +4,7 @@ import CopyEmailButton from './CopyEmailButton';
 import Icon from './Icon.astro';
 import PrintButton from './PrintButton';
 import ProjectCard from './ProjectCard.astro';
+import QrShareModal from './QrShareModal';
 import Section from './Section.astro';
 import TechBadge from './TechBadge.astro';
 import ViewControls from './ViewControls';
@@ -94,7 +95,25 @@ const factLabels =
             label={t('action.copyEmail')}
             copiedLabel={t('action.copied')}
           />
+          <QrShareModal client:load lang={lang} />
         </div>
+      </div>
+
+      <!-- 打印 PDF 时自动在页眉展示主页二维码（扫码直达在线作品与演示） -->
+      <div class="hidden items-center justify-end gap-3 print:flex">
+        <div class="text-right text-[10px] leading-4 text-muted">
+          <p class="font-semibold text-fg">
+            {lang === 'zh' ? '扫码查看在线作品集' : 'Scan for Online Portfolio'}
+          </p>
+          <p class="font-mono">iskenkenya.github.io</p>
+        </div>
+        <img
+          src="/qr/site.svg"
+          alt="Portfolio QR"
+          width={64}
+          height={64}
+          class="h-16 w-16 rounded border border-line bg-white p-1"
+        />
       </div>
 
       <!-- 结构化基本信息与联系方式清单（HR 首屏必看） -->

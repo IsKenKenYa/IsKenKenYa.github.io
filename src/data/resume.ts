@@ -24,6 +24,15 @@ export interface TradeoffItem {
   decision: Localized<string>;
 }
 
+export interface ProjectMedia {
+  /** 演示视频（推荐放 public/media/<slug>/demo.mp4） */
+  video?: string;
+  /** 视频封面图（可选） */
+  poster?: string;
+  /** 界面截图（支持点击放大灯箱预览） */
+  screenshots?: { src: string; alt: Localized<string> }[];
+}
+
 export type IconName =
   | 'sparkles'
   | 'message'
@@ -67,6 +76,8 @@ export interface Project {
   architecture?: ArchitectureLayer[];
   /** 面向技术面试官的关键设计权衡 */
   tradeoffs?: TradeoffItem[];
+  /** 演示视频与界面截图（无在线部署时也可直观展示产品） */
+  media?: ProjectMedia;
   links?: {
     live?: string;
     repo?: string;
