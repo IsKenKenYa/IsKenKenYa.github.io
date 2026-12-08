@@ -204,10 +204,52 @@ body {
   font-family: var(--font-body);
 }
 
-/* 液态玻璃主题：高透清澈毛玻璃卡片 + 锐利 1px 镜面边 + 克制边缘折射 */
+/* 液态玻璃主题：45° 对角双向镜面边缘高光（::before 遮罩环）+ 2D SDF 球面折射 */
 [data-theme='glass'] body {
   background-color: transparent;
   background-image: none;
+}
+
+[data-theme='glass'] .glass-bar,
+[data-theme='glass'] .resume-card {
+  position: relative;
+}
+
+/* 45° 对角双向镜面边缘高光：左上与右下倒角承接锐利高光，其余边缘柔和过渡 */
+[data-theme='glass'] .glass-bar::before,
+[data-theme='glass'] .resume-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(255, 255, 255, 0.24) 26%,
+    rgba(255, 255, 255, 0.04) 50%,
+    rgba(255, 255, 255, 0.22) 74%,
+    rgba(255, 255, 255, 0.88) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+[data-theme='glass'].dark .glass-bar::before,
+[data-theme='glass'].dark .resume-card::before {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.52) 0%,
+    rgba(255, 255, 255, 0.14) 26%,
+    rgba(255, 255, 255, 0.03) 50%,
+    rgba(255, 255, 255, 0.12) 74%,
+    rgba(255, 255, 255, 0.44) 100%
+  );
 }
 
 [data-theme='glass'] .resume-card {
@@ -222,11 +264,11 @@ body {
   border-color: color-mix(in srgb, var(--accent) 40%, var(--glass-outer-border));
 }
 
-/* 仅在液态玻璃主题下为 Chromium 顶栏叠加轻微边缘折射，保持中心文字绝对锐利 */
-[data-theme='glass'] .glass-bar:not(.glass-bar-hero) {
-  -webkit-backdrop-filter: blur(20px) saturate(180%) brightness(1.03);
-  backdrop-filter: blur(20px) saturate(180%) brightness(1.03);
-  backdrop-filter: url(#liquid-glass-refract) blur(14px) saturate(180%) brightness(1.03);
+/* 液态玻璃主题顶栏：2D 圆角矩形球面折射 + R/G/B 色散 + 饱和毛玻璃（Safari/Firefox 自动降级纯 CSS） */
+[data-theme='glass'] .glass-bar {
+  -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(1.04);
+  backdrop-filter: blur(18px) saturate(190%) brightness(1.04);
+  backdrop-filter: url(#liquid-glass-refract) blur(10px) saturate(190%) brightness(1.04);
 }
 
 /* 仅 Code 浅色 / 暗色主题显示 30px 终端网格背景 */
