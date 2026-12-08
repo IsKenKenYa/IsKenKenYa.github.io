@@ -6,6 +6,7 @@ import '../styles/global.css';
 import { resume } from '../data/resume';
 import { useTranslations } from '../i18n/utils';
 import type { Lang } from '../i18n/ui';
+import CommandPalette, { type CommandItem } from '../components/CommandPalette';
 import HudDecorations from '../components/HudDecorations.astro';
 import LangSwitch from '../components/LangSwitch.astro';
 import ThemeToggle from '../components/ThemeToggle';
@@ -32,6 +33,116 @@ const themeLabels = {
   paper: t('theme.paper'),
   terminal: t('theme.terminal'),
 };
+
+const projectPrefix = lang === 'zh' ? '/projects/' : '/en/projects/';
+const commandItems: CommandItem[] = [
+  ...resume.projects.map((p) => ({
+    id: `proj-${p.slug}`,
+    group: t('nav.projects'),
+    title: p.title[lang],
+    subtitle: p.tagline[lang],
+    keywords: `${p.tech?.join(' ') ?? ''} ${p.tracks.join(' ')}`,
+    href: `${projectPrefix}${p.slug}/`,
+  })),
+  ...resume.experience.map((job, idx) => ({
+    id: `exp-${idx}`,
+    group: t('nav.experience'),
+    title: job.company[lang],
+    subtitle: `${job.role?.[lang] ?? ''} · ${job.period[lang]}`,
+    keywords: job.points[lang].join(' '),
+    href: `${homeUrl}#experience`,
+  })),
+  {
+    id: 'lens-ai',
+    group: t('lens.label'),
+    title: `${t('lens.label')}：${t('lens.ai')}`,
+    action: { type: 'lens', value: 'ai' },
+  },
+  {
+    id: 'lens-fullstack',
+    group: t('lens.label'),
+    title: `${t('lens.label')}：${t('lens.fullstack')}`,
+    action: { type: 'lens', value: 'fullstack' },
+  },
+  {
+    id: 'lens-native',
+    group: t('lens.label'),
+    title: `${t('lens.label')}：${t('lens.native')}`,
+    action: { type: 'lens', value: 'native' },
+  },
+  {
+    id: 'lens-all',
+    group: t('lens.label'),
+    title: `${t('lens.label')}：${t('lens.all')}`,
+    action: { type: 'lens', value: 'all' },
+  },
+  {
+    id: 'density-brief',
+    group: t('density.label'),
+    title: t('density.brief'),
+    action: { type: 'density', value: 'brief' },
+  },
+  {
+    id: 'density-full',
+    group: t('density.label'),
+    title: t('density.full'),
+    action: { type: 'density', value: 'full' },
+  },
+  {
+    id: 'theme-minimal',
+    group: t('theme.label'),
+    title: `${t('theme.label')}：${t('theme.minimal')}`,
+    action: { type: 'theme', value: 'minimal' },
+  },
+  {
+    id: 'theme-slate',
+    group: t('theme.label'),
+    title: `${t('theme.label')}：${t('theme.slate')}`,
+    action: { type: 'theme', value: 'slate' },
+  },
+  {
+    id: 'theme-paper',
+    group: t('theme.label'),
+    title: `${t('theme.label')}：${t('theme.paper')}`,
+    action: { type: 'theme', value: 'paper' },
+  },
+  {
+    id: 'theme-terminal',
+    group: t('theme.label'),
+    title: `${t('theme.label')}：${t('theme.terminal')}`,
+    action: { type: 'theme', value: 'terminal' },
+  },
+  {
+    id: 'action-print',
+    group: 'PDF',
+    title: t('action.print'),
+    keywords: 'pdf print export',
+    action: { type: 'print' },
+  },
+  {
+    id: 'action-copy-email',
+    group: 'Contact',
+    title: `${t('action.copyEmail')} (${profile.contacts.email})`,
+    keywords: 'email contact mail',
+    action: { type: 'copy', value: profile.contacts.email },
+  },
+  {
+    id: 'action-llms',
+    group: 'AI / API',
+    title: 'llms.txt (AI Agent Markdown Resume)',
+    keywords: 'llms.txt ai markdown',
+    href: '/llms.txt',
+    external: true,
+  },
+  {
+    id: 'action-json',
+    group: 'AI / API',
+    title: 'resume.json (JSON Resume Schema)',
+    keywords: 'json api ats',
+    href: '/resume.json',
+    external: true,
+  },
+];
 ---
 
 <!doctype html>
@@ -114,6 +225,17 @@ const themeLabels = {
             </a>
           </nav>
 
+          <CommandPalette
+            client:load
+            items={commandItems}
+            placeholder={
+              lang === 'zh'
+                ? '搜索项目、技能（如 Rust / Flutter / MCP）、视角或主题…'
+                : 'Search projects, skills (Rust / Flutter / MCP), lens or theme…'
+            }
+            emptyText={lang === 'zh' ? '未找到匹配项' : 'No matching results'}
+            triggerLabel={t('action.search')}
+          />
           <ThemeToggle client:load labels={themeLabels} ariaLabel={t('theme.label')} />
           <LangSwitch lang={lang} altUrl={altUrl} />
         </div>
@@ -129,7 +251,13 @@ const themeLabels = {
         class="mx-auto flex max-w-4xl flex-col gap-2 px-4 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6"
       >
         <p>© {new Date().getFullYear()} {profile.name[lang]} · {t('footer.built')}</p>
-        <div class="flex items-center gap-4">
+        <div class="flex flex-wrap items-center gap-4">
+          <a href="/llms.txt" class="font-mono transition hover:text-accent">
+            llms.txt
+          </a>
+          <a href="/resume.json" class="font-mono transition hover:text-accent">
+            resume.json
+          </a>
           <a href={profile.contacts.github} target="_blank" rel="me noopener noreferrer" class="transition hover:text-accent">
             GitHub
           </a>

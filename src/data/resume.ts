@@ -11,6 +11,19 @@
 
 export type Localized<T> = { zh: T; en: T };
 
+/** HR 岗位视角标签：AI Agent / 全栈 Web / 跨端与系统原生 */
+export type TrackId = 'ai' | 'fullstack' | 'native';
+
+export interface ArchitectureLayer {
+  label: Localized<string>;
+  nodes: string[];
+}
+
+export interface TradeoffItem {
+  topic: Localized<string>;
+  decision: Localized<string>;
+}
+
 export type IconName =
   | 'sparkles'
   | 'message'
@@ -33,6 +46,8 @@ export interface Project {
   slug: string;
   /** 是否在首页以核心精选卡片展示 */
   featured?: boolean;
+  /** 所属岗位视角，供 HR 按方向筛选 */
+  tracks: TrackId[];
   /** 卡片图标（没有 logo 图片时的兜底） */
   icon: IconName;
   /** 图片 logo（优先于 icon 显示，放 public/logos/ 下） */
@@ -48,6 +63,10 @@ export interface Project {
   summaryPoints?: Localized<string[]>;
   tech?: string[];
   highlights?: Localized<string[]>;
+  /** 系统分层架构图数据（详情页自动渲染矢量图） */
+  architecture?: ArchitectureLayer[];
+  /** 面向技术面试官的关键设计权衡 */
+  tradeoffs?: TradeoffItem[];
   links?: {
     live?: string;
     repo?: string;
@@ -58,6 +77,7 @@ export interface ExperienceItem {
   company: Localized<string>;
   role?: Localized<string>;
   period: Localized<string>;
+  tracks: TrackId[];
   /** 关联的代表项目详情页 slug */
   projectSlug?: string;
   points: Localized<string[]>;
@@ -72,6 +92,7 @@ export interface EducationItem {
 
 export interface SkillGroup {
   name: Localized<string>;
+  tracks: TrackId[];
   items: Localized<string[]>;
 }
 
@@ -137,6 +158,7 @@ export const resume = {
   skillGroups: [
     {
       name: { zh: '前端与跨端', en: 'Frontend & Cross-platform' },
+      tracks: ['fullstack', 'native'],
       items: {
         zh: [
           'TypeScript',
@@ -158,6 +180,7 @@ export const resume = {
     },
     {
       name: { zh: '后端与 AI Agent', en: 'Backend & AI Agent' },
+      tracks: ['ai', 'fullstack'],
       items: {
         zh: [
           'Node.js / Fastify',
@@ -181,6 +204,7 @@ export const resume = {
     },
     {
       name: { zh: '系统原生与网络', en: 'Systems & Native' },
+      tracks: ['native'],
       items: {
         zh: ['Rust（axum / sqlx / quinn）', 'SwiftUI / Metal', 'WinUI 3 / D3D11', 'QUIC / TLS 1.3 / E2EE', 'Golang（了解）'],
         en: ['Rust (axum / sqlx / quinn)', 'SwiftUI / Metal', 'WinUI 3 / D3D11', 'QUIC / TLS 1.3 / E2EE', 'Golang (basics)'],
@@ -188,6 +212,7 @@ export const resume = {
     },
     {
       name: { zh: '数据库与工程化', en: 'Data & Engineering' },
+      tracks: ['ai', 'fullstack'],
       items: {
         zh: [
           'PostgreSQL / MySQL / MongoDB',
@@ -214,6 +239,7 @@ export const resume = {
       company: { zh: '福建星美夸克数字科技有限公司', en: 'Fujian Xingmei Quark Digital Tech Co., Ltd.' },
       role: { zh: '核心开发（Node / AI Agent 平台方向）', en: 'Core Developer (Node / AI Agent Platform)' },
       period: { zh: '2026.06 – 至今', en: '2026.06 – Present' },
+      tracks: ['ai', 'fullstack'],
       projectSlug: 'woowuagent',
       points: {
         zh: [
@@ -234,6 +260,7 @@ export const resume = {
       company: { zh: '福州倍司网络科技有限公司', en: 'Fuzhou Beisi Network Tech Co., Ltd.' },
       role: { zh: '全栈开发工程师', en: 'Full-stack Developer' },
       period: { zh: '2026.01 – 2026.05', en: '2026.01 – 2026.05' },
+      tracks: ['ai', 'fullstack'],
       projectSlug: 'visionflow',
       points: {
         zh: [
@@ -252,6 +279,7 @@ export const resume = {
       company: { zh: '福州市骏拓数智科技有限公司', en: 'Fuzhou Juntuo Digital Intelligence Tech Co., Ltd.' },
       role: { zh: '全栈 AI 软件开发工程师（实习）', en: 'Full-stack AI Software Engineer (Intern)' },
       period: { zh: '2025.07 – 2025.12', en: '2025.07 – 2025.12' },
+      tracks: ['fullstack', 'native', 'ai'],
       points: {
         zh: [
           '参与 AI 标书生成系统前端开发（React 19 + TypeScript + Next.js）：实现 SSE 流式 Markdown 渲染、万级内容虚拟滚动与智能目录生成',
@@ -308,6 +336,7 @@ export const resume = {
     {
       slug: 'woowuagent',
       featured: true,
+      tracks: ['ai', 'fullstack'],
       icon: 'sparkles',
       logo: '/logos/woowuagent.png',
       period: { zh: '2026.06 – 至今', en: '2026.06 – Present' },
@@ -371,10 +400,45 @@ export const resume = {
       links: {
         live: 'https://wa.woowuclub.com',
       },
+      architecture: [
+        {
+          label: { zh: '接入与客户端层', en: 'Client & Access Layer' },
+          nodes: ['Next.js 15 + Excalidraw Canvas', 'Electron Desktop', 'Streamable HTTP MCP / CLI', 'Vue 3 Admin'],
+        },
+        {
+          label: { zh: '编排与服务层', en: 'Orchestration & API Layer' },
+          nodes: ['Fastify 5 API', 'LangGraph / DeepAgents ReAct', 'Interrupt / Resume State', 'Better Auth / OAuth'],
+        },
+        {
+          label: { zh: '异步与商业域', en: 'Async & Commerce Layer' },
+          nodes: ['BullMQ Media Workers', 'Upstream Task ID Persistence', 'Immutable Credit Ledger', 'Multi-provider Routing'],
+        },
+        {
+          label: { zh: '存储与基础设施', en: 'Storage & Infrastructure' },
+          nodes: ['PostgreSQL (545 Migrations)', 'OSS / MinIO', 'SearXNG', 'Gitea Actions CI/CD'],
+        },
+      ],
+      tradeoffs: [
+        {
+          topic: { zh: '长周期生成与人工确认恢复', en: 'Long-running Generation & Human Confirmation' },
+          decision: {
+            zh: '通过 LangGraph interrupt / resume 持久化会话中断点，并在外部媒体接口调用时持久化上游任务号，确保页面刷新或 Worker 重启后可续接而不重复扣费。',
+            en: 'Persisted LangGraph interrupt/resume checkpoints alongside upstream media task IDs, allowing turns to recover after refresh or worker restart without double-charging.',
+          },
+        },
+        {
+          topic: { zh: '画布并发编辑与商业账务一致性', en: 'Canvas Concurrency & Billing Consistency' },
+          decision: {
+            zh: '将 Excalidraw 画布按 Asset / Placement / Layer 分离并引入 revision 版本控制；积分余额变更与不可变流水在同一数据库事务中提交，避免并发竞态导致账实不符。',
+            en: 'Separated Excalidraw data into Asset / Placement / Layer with revision control; committed credit balance updates and immutable ledger rows in a single DB transaction.',
+          },
+        },
+      ],
     },
     {
       slug: 'visionflow',
       featured: true,
+      tracks: ['ai', 'fullstack'],
       icon: 'sparkles',
       logo: '/logos/visionflow-light.png',
       logoDark: '/logos/visionflow-dark.png',
@@ -423,10 +487,45 @@ export const resume = {
       links: {
         live: 'https://visionflow.im',
       },
+      architecture: [
+        {
+          label: { zh: '多品牌 SaaS 入口', en: 'Multi-brand SaaS Frontends' },
+          nodes: ['visionflow.im', 'terln.com', 'Custom Workflow Canvas', 'Admin Monitor'],
+        },
+        {
+          label: { zh: '工作流与调度层', en: 'Workflow & Dispatch Layer' },
+          nodes: ['Next.js API', 'n8n + LangChain Engine', 'Priority Distributed Queue'],
+        },
+        {
+          label: { zh: '计费与模型路由层', en: 'Billing & Provider Routing' },
+          nodes: ['Pre-auth Freeze / Confirm / Release', 'Multi-provider Circuit Breaker', 'Key Rotation & Result Cache'],
+        },
+        {
+          label: { zh: '数据层', en: 'Data Layer' },
+          nodes: ['PostgreSQL', 'Redis Cache & Queue'],
+        },
+      ],
+      tradeoffs: [
+        {
+          topic: { zh: '批量 AIGC 生图的扣费安全', en: 'Safe Billing for Batch AIGC Jobs' },
+          decision: {
+            zh: '采用「冻结 – 确认 – 释放」预授权余额模型，提交批量任务时先冻结额度，按单张最终状态结算并在上游失败时自动释放，兼顾并发吞吐与资金准确。',
+            en: 'Adopted a freeze-confirm-release pre-authorization model: reserve credits on submission, settle per finished item, and automatically release on upstream failure.',
+          },
+        },
+        {
+          topic: { zh: '多模型供应商稳定性与成本控制', en: 'Provider Stability & Cost Control' },
+          decision: {
+            zh: '在统一路由层接入多供应商熔断降级、密钥轮询与结果缓存，避免单一供应商限流或故障导致跨境电商批量任务中断。',
+            en: 'Combined circuit breakers, key rotation and result caching in the routing layer so single-provider rate limits or outages never stall batch pipelines.',
+          },
+        },
+      ],
     },
     {
       slug: 'kenfutremote',
       featured: true,
+      tracks: ['native'],
       icon: 'monitor',
       logo: '/logos/kenfutremote.svg',
       period: { zh: '2026.12 – 至今', en: '2026.12 – Present' },
@@ -472,10 +571,45 @@ export const resume = {
       links: {
         repo: 'https://github.com/IsKenKenYa/KenFutRemote',
       },
+      architecture: [
+        {
+          label: { zh: '纯原生客户端壳', en: 'Pure Native UI Shells' },
+          nodes: ['macOS SwiftUI + CAMetalLayer', 'Windows WinUI 3 + DirectFlip', 'Android / iOS / HarmonyOS'],
+        },
+        {
+          label: { zh: 'GPU 零拷贝媒体管线', en: 'GPU Zero-copy Media Pipeline' },
+          nodes: ['ScreenCaptureKit / D3D11', 'VideoToolbox / NVENC / AMF / QSV', 'H.264 / HEVC / AV1 (10-bit P010)'],
+        },
+        {
+          label: { zh: 'Rust 共享传输核心', en: 'Shared Rust Transport Core' },
+          nodes: ['Single-port QUIC + TLS 1.3', 'ALPN Multiplexing', 'E2EE Media & PTY / Port Forward'],
+        },
+        {
+          label: { zh: '自托管多租户服务端', en: 'Self-hosted Multi-tenant Server' },
+          nodes: ['axum + sqlx', 'quinn BBR Relay', 'ACL / TOTP 2FA / Embedded /admin'],
+        },
+      ],
+      tradeoffs: [
+        {
+          topic: { zh: '坚持纯原生方案而非 Electron / WebView', en: 'Pure Native Over Electron / WebView' },
+          decision: {
+            zh: '远程串流对帧率与端到端延迟极度敏感，采用 Rust 共享核心配合 macOS Metal / Windows D3D11 FLIP_DISCARD 零拷贝路径，规避浏览器合成层的额外拷贝与抖动。',
+            en: 'Remote streaming is latency-bound; pairing a shared Rust core with Metal and D3D11 FLIP_DISCARD zero-copy paths avoids browser compositor copies and jitter.',
+          },
+        },
+        {
+          topic: { zh: '单端口 QUIC 复用与弱网穿透', en: 'Single-port QUIC Multiplexing' },
+          decision: {
+            zh: '通过 ALPN 在单一端口复用认证、媒体流、文件与端口转发通道，配合 quinn BBR 中继简化企业防火墙部署与自托管运维。',
+            en: 'Multiplexed auth, media, file transfer and port forwarding over one QUIC port via ALPN with a quinn BBR relay, simplifying firewall traversal and self-hosting.',
+          },
+        },
+      ],
     },
     {
       slug: '1panel-client',
       featured: true,
+      tracks: ['native', 'fullstack'],
       icon: 'server',
       logo: '/logos/kenpanel.png',
       period: { zh: '2025.12 – 至今', en: '2025.12 – Present' },
@@ -520,9 +654,33 @@ export const resume = {
       links: {
         repo: 'https://github.com/IsKenKenYa/1Panel-Client',
       },
+      architecture: [
+        {
+          label: { zh: '五端统一表现层', en: '5-Platform Presentation' },
+          nodes: ['Android / iOS', 'HarmonyOS', 'Windows / macOS System Tray'],
+        },
+        {
+          label: { zh: '34 个单向依赖业务模块', en: '34 Single-direction Feature Modules' },
+          nodes: ['Provider State', 'Codegen Models', '425+ Typed Endpoints'],
+        },
+        {
+          label: { zh: '统一网络与安全层', en: 'Unified Networking & Privacy' },
+          nodes: ['Dio Interceptors', 'Dynamic API Signing', 'IP-masked Exportable Logs'],
+        },
+      ],
+      tradeoffs: [
+        {
+          topic: { zh: '34 模块与 425+ 端点的长期可维护性', en: 'Long-term Maintainability Across 34 Modules' },
+          decision: {
+            zh: '强制按单向依赖划分模块并采用 Retrofit 自动代码生成，避免跨模块循环引用与手写序列化漂移；同时在日志层统一脱敏公网 IP，防止运维排障导出泄露服务器信息。',
+            en: 'Enforced single-direction module boundaries with Retrofit codegen to eliminate cyclic dependencies, and masked public IPs centrally in exportable logs.',
+          },
+        },
+      ],
     },
     {
       slug: 'kenfutwork',
+      tracks: ['ai', 'fullstack'],
       icon: 'terminal',
       logo: '/logos/kenfutwork.png',
       period: { zh: '2026 – 至今', en: '2026 – Present' },
@@ -557,6 +715,7 @@ export const resume = {
     },
     {
       slug: 'agentwatch',
+      tracks: ['ai', 'native'],
       icon: 'eye',
       logo: '/logos/agentwatch.png',
       period: { zh: '2026.11 – 至今', en: '2026.11 – Present' },
@@ -589,6 +748,7 @@ export const resume = {
     },
     {
       slug: '3d-storyboard',
+      tracks: ['fullstack'],
       icon: 'box',
       period: { zh: '2026.10 – 2026.12', en: '2026.10 – 2026.12' },
       status: { zh: '进行中', en: 'In Progress' },
@@ -619,6 +779,7 @@ export const resume = {
     },
     {
       slug: 'kenfutwiki',
+      tracks: ['ai', 'fullstack'],
       icon: 'book',
       logo: '/logos/kenfutwiki.png',
       period: { zh: '2026.11 – 至今', en: '2026.11 – Present' },
@@ -654,6 +815,7 @@ export const resume = {
     },
     {
       slug: 'meiiwo',
+      tracks: ['native'],
       icon: 'mail',
       period: { zh: '2025.07 – 2025.11', en: '2025.07 – 2025.11' },
       status: { zh: '已上线 · 已移交', en: 'Live · Handed Over' },
@@ -685,6 +847,7 @@ export const resume = {
     },
     {
       slug: 'personal-website',
+      tracks: ['fullstack'],
       icon: 'terminal',
       period: { zh: '2026.09 – 至今', en: '2026.09 – Present' },
       status: { zh: '开源 · 本站', en: 'Open Source · This Site' },

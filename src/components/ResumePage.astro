@@ -5,6 +5,7 @@ import Icon from './Icon.astro';
 import PrintButton from './PrintButton';
 import ProjectCard from './ProjectCard.astro';
 import Section from './Section.astro';
+import ViewControls from './ViewControls';
 import { resume } from '../data/resume';
 import { useTranslations } from '../i18n/utils';
 import type { Lang } from '../i18n/ui';
@@ -21,6 +22,17 @@ const { profile, skillGroups, experience, education, honors, projects } = resume
 
 const featuredProjects = projects.filter((project) => project.featured);
 const moreProjects = projects.filter((project) => !project.featured);
+
+const viewLabels = {
+  lensLabel: t('lens.label'),
+  all: t('lens.all'),
+  ai: t('lens.ai'),
+  fullstack: t('lens.fullstack'),
+  native: t('lens.native'),
+  densityLabel: t('density.label'),
+  full: t('density.full'),
+  brief: t('density.brief'),
+};
 ---
 
 <BaseLayout
@@ -98,13 +110,20 @@ const moreProjects = projects.filter((project) => !project.featured);
     </dl>
   </header>
 
+  <!-- HR 多角度视图条：支持按岗位方向聚焦与 30 秒速览模式 -->
+  <ViewControls client:load labels={viewLabels} />
+
   <div class="space-y-12 print:space-y-7">
     <!-- 1. 工作经历（HR 最优先浏览） -->
     <Section id="experience" title={t('section.experience')}>
       <ol class="space-y-5 print:space-y-4">
         {
           experience.map((job) => (
-            <li class="print-avoid-break rounded-xl border border-line bg-card p-5 sm:p-6 print:border-0 print:p-0">
+            <li
+              data-tracks={job.tracks.join(' ')}
+              data-filter-dim=""
+              class="print-avoid-break rounded-xl border border-line bg-card p-5 transition sm:p-6 print:border-0 print:p-0"
+            >
               <div class="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
                   <h3 class="text-base font-semibold text-fg sm:text-lg">{job.company[lang]}</h3>
@@ -113,8 +132,8 @@ const moreProjects = projects.filter((project) => !project.featured);
                 <span class="font-mono text-xs text-muted sm:text-sm">{job.period[lang]}</span>
               </div>
               <ul class="mt-3.5 list-disc space-y-1.5 pl-5 text-sm leading-6 text-fg/90 marker:text-accent">
-                {job.points[lang].map((point) => (
-                  <li>{point}</li>
+                {job.points[lang].map((point, idx) => (
+                  <li data-brief-hide={idx >= 2 ? '' : undefined}>{point}</li>
                 ))}
               </ul>
               {job.projectSlug && (
@@ -150,7 +169,7 @@ const moreProjects = projects.filter((project) => !project.featured);
 
       {
         moreProjects.length > 0 && (
-          <div class="mt-8 print:mt-5">
+          <div data-brief-hide="" class="mt-8 print:mt-5">
             <h3 class="mb-3.5 text-sm font-semibold text-muted">{t('section.moreProjects')}</h3>
             <div class="grid gap-3.5 sm:grid-cols-2">
               {moreProjects.map((project) => (
@@ -172,7 +191,11 @@ const moreProjects = projects.filter((project) => !project.featured);
       <div class="grid gap-4 sm:grid-cols-2">
         {
           skillGroups.map((group) => (
-            <div class="print-avoid-break rounded-xl border border-line bg-card p-4 sm:p-5 print:p-3">
+            <div
+              data-tracks={group.tracks.join(' ')}
+              data-filter-dim=""
+              class="print-avoid-break rounded-xl border border-line bg-card p-4 transition sm:p-5 print:p-3"
+            >
               <h3 class="text-sm font-semibold text-accent">{group.name[lang]}</h3>
               <ul class="mt-3 flex flex-wrap gap-1.5">
                 {group.items[lang].map((item) => (
@@ -188,13 +211,15 @@ const moreProjects = projects.filter((project) => !project.featured);
     </Section>
 
     <!-- 4. 工程习惯与个人优势 -->
-    <Section id="about" title={t('section.about')}>
-      <div class="print-avoid-break rounded-xl border border-line bg-card p-5 sm:p-6 print:border-0 print:p-0">
-        <ul class="list-disc space-y-2 pl-5 text-sm leading-7 text-fg/90 marker:text-accent">
-          {profile.strengths[lang].map((point) => <li>{point}</li>)}
-        </ul>
-      </div>
-    </Section>
+    <div data-brief-hide="">
+      <Section id="about" title={t('section.about')}>
+        <div class="print-avoid-break rounded-xl border border-line bg-card p-5 sm:p-6 print:border-0 print:p-0">
+          <ul class="list-disc space-y-2 pl-5 text-sm leading-7 text-fg/90 marker:text-accent">
+            {profile.strengths[lang].map((point) => <li>{point}</li>)}
+          </ul>
+        </div>
+      </Section>
+    </div>
 
     <!-- 5. 教育背景与荣誉证书 -->
     <Section id="education" title={`${t('section.education')} · ${t('section.honors')}`}>

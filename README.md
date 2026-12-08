@@ -6,7 +6,7 @@
 
 ## 技术栈
 
-- [Astro](https://astro.build) 静态输出 + React islands（主题切换、复制邮箱、打印按钮）
+- [Astro](https://astro.build) 静态输出 + React islands（主题切换、HR 视角与阅读模式、命令面板 `⌘K`、复制邮箱、打印按钮）
 - [Tailwind CSS](https://tailwindcss.com) v4，默认现代极简风，支持一键切换极简 / 深色 / 纸质 / 终端四套风格主题（Fira Code 自托管）
 - TypeScript · pnpm
 - 部署：GitHub Actions → GitHub Pages（推送 `main` 即自动发布）
@@ -34,6 +34,8 @@ pnpm preview    # 本地预览构建产物
 | `/` | 简历首页（中文，默认语言） |
 | `/projects/[slug]/` | 项目详情页（中文） |
 | `/en/`、`/en/projects/[slug]/` | 对应英文版 |
+| `/llms.txt` | 构建期生成的 AI Agent 友好 Markdown 简历 |
+| `/resume.json` | 构建期生成的 JSON Resume 兼容接口 |
 | `/404.html` | 未找到页面 |
 
 导出 PDF：打开首页，点「打印 / 导出 PDF」按钮（或 `Cmd/Ctrl + P`），打印样式已做好排版。

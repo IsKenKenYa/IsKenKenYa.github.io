@@ -31,10 +31,15 @@ export default function ThemeToggle({ labels, ariaLabel }: Props) {
   const [theme, setTheme] = useState<ThemeId>('minimal');
 
   useEffect(() => {
-    const current = document.documentElement.dataset.theme as ThemeId | undefined;
-    if (current && THEMES.some((item) => item.id === current)) {
-      setTheme(current);
-    }
+    const sync = () => {
+      const current = document.documentElement.dataset.theme as ThemeId | undefined;
+      if (current && THEMES.some((item) => item.id === current)) {
+        setTheme(current);
+      }
+    };
+    sync();
+    window.addEventListener('resume-theme-change', sync);
+    return () => window.removeEventListener('resume-theme-change', sync);
   }, []);
 
   const select = (next: ThemeId) => {

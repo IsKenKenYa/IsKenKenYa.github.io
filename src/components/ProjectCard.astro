@@ -17,7 +17,11 @@ const t = useTranslations(lang);
 
 {
   variant === 'featured' ? (
-    <article class="resume-card print-avoid-break rounded-xl border border-line bg-card p-5 sm:p-6">
+    <article
+      data-tracks={project.tracks.join(' ')}
+      data-filter-hide=""
+      class="resume-card print-avoid-break rounded-xl border border-line bg-card p-5 sm:p-6"
+    >
       <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div class="flex items-start gap-3.5">
           <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-surface">
@@ -123,6 +127,8 @@ const t = useTranslations(lang);
   ) : (
     <a
       href={href}
+      data-tracks={project.tracks.join(' ')}
+      data-filter-hide=""
       class="resume-card print-avoid-break group flex items-start gap-3.5 rounded-xl border border-line bg-card p-4"
     >
       <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-surface">

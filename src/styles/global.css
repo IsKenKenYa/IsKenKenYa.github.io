@@ -164,6 +164,29 @@ h3 {
   transform: translateY(-1px);
 }
 
+/* ============ HR 多视角过滤与 30 秒速览模式（单帧 CSS 切换） ============ */
+[data-lens='ai'] [data-filter-hide]:not([data-tracks~='ai']),
+[data-lens='fullstack'] [data-filter-hide]:not([data-tracks~='fullstack']),
+[data-lens='native'] [data-filter-hide]:not([data-tracks~='native']) {
+  display: none;
+}
+
+[data-lens='ai'] [data-filter-dim]:not([data-tracks~='ai']),
+[data-lens='fullstack'] [data-filter-dim]:not([data-tracks~='fullstack']),
+[data-lens='native'] [data-filter-dim]:not([data-tracks~='native']) {
+  opacity: 0.42;
+}
+
+[data-lens='ai'] [data-filter-dim][data-tracks~='ai'],
+[data-lens='fullstack'] [data-filter-dim][data-tracks~='fullstack'],
+[data-lens='native'] [data-filter-dim][data-tracks~='native'] {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+[data-density='brief'] [data-brief-hide] {
+  display: none;
+}
+
 /* ============ 打印 / 导出 PDF：干净黑白纸质简历 ============ */
 @media print {
   @page {

@@ -1,0 +1,43 @@
+---
+import type { ArchitectureLayer } from '../data/resume';
+import type { Lang } from '../i18n/ui';
+
+interface Props {
+  layers: ArchitectureLayer[];
+  lang: Lang;
+}
+
+const { layers, lang } = Astro.props;
+---
+
+<div class="space-y-2.5">
+  {
+    layers.map((layer, index) => (
+      <div>
+        <div class="print-avoid-break rounded-xl border border-line bg-surface/65 p-3.5 sm:p-4">
+          <div class="mb-2.5 flex items-center gap-2">
+            <span class="inline-flex h-5 w-5 items-center justify-center rounded-md bg-accent-soft font-mono text-[11px] font-semibold text-accent">
+              L{index + 1}
+            </span>
+            <p class="text-xs font-semibold text-fg">{layer.label[lang]}</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            {layer.nodes.map((node) => (
+              <span class="rounded-lg border border-line bg-card px-2.5 py-1.5 font-mono text-xs text-fg/90">
+                {node}
+              </span>
+            ))}
+          </div>
+        </div>
+        {index < layers.length - 1 && (
+          <div aria-hidden="true" class="flex justify-center py-0.5 text-muted">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 5v14" />
+              <path d="m19 12-7 7-7-7" />
+            </svg>
+          </div>
+        )}
+      </div>
+    ))
+  }
+</div>
