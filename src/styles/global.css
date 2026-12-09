@@ -275,12 +275,12 @@ body {
   border-color: color-mix(in srgb, var(--accent) 40%, var(--glass-outer-border));
 }
 
-/* 液态玻璃主题顶栏：轻柔模糊 + 清晰 2D 球面边缘折射与色散（不再被重模糊抹平） */
+/* 液态玻璃主题顶栏：轻柔磨砂 + 克制 2D 球面边缘折射与微弱棱镜色散 */
 [data-theme='glass'] .glass-bar {
   border-color: transparent;
   -webkit-backdrop-filter: blur(16px) saturate(180%);
   backdrop-filter: blur(16px) saturate(180%);
-  backdrop-filter: url(#liquid-glass-refract) saturate(175%) brightness(1.04);
+  backdrop-filter: url(#liquid-glass-refract) blur(2px) saturate(170%) brightness(1.03);
 }
 
 /* 仅 Code 浅色 / 暗色主题显示 30px 终端网格背景 */
