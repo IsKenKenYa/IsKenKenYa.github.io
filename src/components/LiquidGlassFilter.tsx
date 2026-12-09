@@ -79,8 +79,8 @@ export default function LiquidGlassFilter() {
   useEffect(() => {
     const sync = () => {
       if (document.documentElement.dataset.theme === 'glass' && !mapUrl) {
-        // 顶栏胶囊比例 320×48，圆角 16px，折射倒角厚度 14px
-        setMapUrl(buildBevelDisplacementMap(320, 48, 16, 14));
+        // 贴合宽顶栏真实长宽比（512×52，圆角 24px，光滑球面倒角 18px），避免左右圆角被拉伸变形
+        setMapUrl(buildBevelDisplacementMap(512, 52, 24, 18));
       }
     };
     sync();
@@ -118,11 +118,12 @@ export default function LiquidGlassFilter() {
             preserveAspectRatio="none"
             result="bezelMap"
           />
-          {/* R / G / B 三通道轻微色散折射：仅在四边与四角倒角产生真实光学弯折 */}
+          {/* R / G / B 三通道真实光学色散：先轻模糊再按球面曲率弯折，让边缘折射清晰可见不糊成一团 */}
+          <feGaussianBlur in="SourceGraphic" stdDeviation="1.6" result="softBg" />
           <feDisplacementMap
-            in="SourceGraphic"
+            in="softBg"
             in2="bezelMap"
-            scale="13"
+            scale="24"
             xChannelSelector="R"
             yChannelSelector="G"
             result="dispR"
@@ -134,9 +135,9 @@ export default function LiquidGlassFilter() {
             result="redOnly"
           />
           <feDisplacementMap
-            in="SourceGraphic"
+            in="softBg"
             in2="bezelMap"
-            scale="11"
+            scale="21"
             xChannelSelector="R"
             yChannelSelector="G"
             result="dispG"
@@ -148,9 +149,9 @@ export default function LiquidGlassFilter() {
             result="greenOnly"
           />
           <feDisplacementMap
-            in="SourceGraphic"
+            in="softBg"
             in2="bezelMap"
-            scale="9"
+            scale="18"
             xChannelSelector="R"
             yChannelSelector="G"
             result="dispB"

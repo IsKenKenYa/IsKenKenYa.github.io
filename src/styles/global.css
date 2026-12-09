@@ -215,21 +215,21 @@ body {
   position: relative;
 }
 
-/* 45° 对角双向镜面边缘高光：左上与右下倒角承接锐利高光，其余边缘柔和过渡 */
+/* 45° 对角双向镜面边缘高光：极细 1px 柔和折光，不出现生硬粗白描边 */
 [data-theme='glass'] .glass-bar::before,
 [data-theme='glass'] .resume-card::before {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 1.5px;
+  padding: 1px;
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.96) 0%,
-    rgba(255, 255, 255, 0.24) 26%,
-    rgba(255, 255, 255, 0.04) 50%,
-    rgba(255, 255, 255, 0.22) 74%,
-    rgba(255, 255, 255, 0.88) 100%
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(255, 255, 255, 0.14) 24%,
+    rgba(255, 255, 255, 0.02) 50%,
+    rgba(255, 255, 255, 0.12) 76%,
+    rgba(255, 255, 255, 0.42) 100%
   );
   -webkit-mask:
     linear-gradient(#fff 0 0) content-box,
@@ -240,15 +240,26 @@ body {
   z-index: 2;
 }
 
+[data-theme='glass'] .glass-bar-hero::before {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.1) 25%,
+    rgba(255, 255, 255, 0.02) 50%,
+    rgba(255, 255, 255, 0.1) 75%,
+    rgba(255, 255, 255, 0.3) 100%
+  );
+}
+
 [data-theme='glass'].dark .glass-bar::before,
 [data-theme='glass'].dark .resume-card::before {
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.52) 0%,
-    rgba(255, 255, 255, 0.14) 26%,
-    rgba(255, 255, 255, 0.03) 50%,
-    rgba(255, 255, 255, 0.12) 74%,
-    rgba(255, 255, 255, 0.44) 100%
+    rgba(255, 255, 255, 0.36) 0%,
+    rgba(255, 255, 255, 0.08) 26%,
+    rgba(255, 255, 255, 0.02) 50%,
+    rgba(255, 255, 255, 0.08) 74%,
+    rgba(255, 255, 255, 0.28) 100%
   );
 }
 
@@ -264,11 +275,12 @@ body {
   border-color: color-mix(in srgb, var(--accent) 40%, var(--glass-outer-border));
 }
 
-/* 液态玻璃主题顶栏：2D 圆角矩形球面折射 + R/G/B 色散 + 饱和毛玻璃（Safari/Firefox 自动降级纯 CSS） */
+/* 液态玻璃主题顶栏：轻柔模糊 + 清晰 2D 球面边缘折射与色散（不再被重模糊抹平） */
 [data-theme='glass'] .glass-bar {
-  -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(1.04);
-  backdrop-filter: blur(18px) saturate(190%) brightness(1.04);
-  backdrop-filter: url(#liquid-glass-refract) blur(10px) saturate(190%) brightness(1.04);
+  border-color: transparent;
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: url(#liquid-glass-refract) saturate(175%) brightness(1.04);
 }
 
 /* 仅 Code 浅色 / 暗色主题显示 30px 终端网格背景 */
@@ -376,9 +388,11 @@ dialog::backdrop {
 
 .glass-bar-hero .nav-pill-group,
 .glass-bar-hero [role='group'],
+.glass-bar-hero a[hreflang],
 .glass-bar-hero button:not([aria-pressed='true']) {
-  background-color: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.2);
+  background-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .glass-bar-hero .nav-pill-active,
