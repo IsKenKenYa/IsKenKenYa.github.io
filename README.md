@@ -7,7 +7,8 @@
 ## 技术栈
 
 - [Astro](https://astro.build) 静态输出 + React islands（主题切换、HR 视角与阅读模式、命令面板 `⌘K`、复制邮箱、打印按钮）
-- [Tailwind CSS](https://tailwindcss.com) v4，默认纯净平面风，支持一键切换纯净 / 液态玻璃 / 暗色 / Code 浅 / Code 暗五套风格审美（Fira Code 自托管）
+- [Tailwind CSS](https://tailwindcss.com) v4，默认纯净平面风，顶栏调色盘可切换纯净 / 暗色 / 液态玻璃 / 纸墨 / 新野兽派 / Code 浅 / Code 暗七套主题（Fira Code 自托管）
+- 图标：[Iconify](https://iconify.design) 的 lucide（界面）与 simple-icons（技术品牌），经 `@iconify/tailwind4` 构建期生成 CSS，类名集中在 [src/data/icons.ts](src/data/icons.ts) 与 [src/data/techIcons.ts](src/data/techIcons.ts)
 - TypeScript · pnpm
 - 部署：GitHub Actions → GitHub Pages（推送 `main` 即自动发布）
 

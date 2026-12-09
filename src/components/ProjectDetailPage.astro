@@ -32,9 +32,10 @@ const screenshots = project.media?.screenshots?.map((s) => ({ src: s.src, alt: s
 >
   <a
     href={resumeUrl}
-    class="inline-flex items-center gap-1 text-sm text-muted transition hover:text-accent print:hidden"
+    class="inline-flex items-center gap-1.5 text-sm text-muted transition hover:text-accent print:hidden"
   >
-    ← {t('project.backHome')}
+    <Icon name="arrowLeft" size={15} />
+    {t('project.backHome')}
   </a>
 
   <header class="mt-6 rounded-2xl border border-line bg-card p-6 sm:p-8 print:border-0 print:p-0">
@@ -76,7 +77,8 @@ const screenshots = project.media?.screenshots?.map((s) => ({ src: s.src, alt: s
     <div class="mt-5 flex flex-wrap items-center gap-2 text-xs">
       {
         project.period && (
-          <span class="rounded-md bg-surface px-2.5 py-1 font-mono text-muted">
+          <span class="inline-flex items-center gap-1.5 rounded-md bg-surface px-2.5 py-1 text-muted">
+            <Icon name="calendar" size={13} />
             {project.period[lang]}
           </span>
         )
@@ -98,9 +100,10 @@ const screenshots = project.media?.screenshots?.map((s) => ({ src: s.src, alt: s
               href={project.links.live}
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 dark:text-bg"
+              class="btn-primary inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 dark:text-bg"
             >
-              {t('project.viewOnline')} ↗
+              <Icon name="arrowUpRight" size={15} />
+              {t('project.viewOnline')}
             </a>
           )}
           {project.links?.repo && (
@@ -111,7 +114,7 @@ const screenshots = project.media?.screenshots?.map((s) => ({ src: s.src, alt: s
               class="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-fg transition hover:border-accent hover:text-accent"
             >
               <Icon name="github" size={15} />
-              {t('project.sourceCode')} ↗
+              {t('project.sourceCode')}
             </a>
           )}
         </div>
@@ -136,14 +139,14 @@ const screenshots = project.media?.screenshots?.map((s) => ({ src: s.src, alt: s
     }
 
     <section class="print-avoid-break rounded-xl border border-line bg-card p-6 print:border-0 print:p-0">
-      <h2 class="mb-3 text-sm font-semibold text-accent">{t('project.overview')}</h2>
+      <h2 class="mb-3 flex items-center gap-2 text-sm font-semibold text-accent"><Icon name="fileText" size={16} />{t('project.overview')}</h2>
       <p class="text-sm leading-7 text-fg/90 sm:text-base">{project.description[lang]}</p>
     </section>
 
     {
       project.architecture && (
         <section class="rounded-xl border border-line bg-card p-6 print:border-0 print:p-0">
-          <h2 class="mb-4 text-sm font-semibold text-accent">{t('project.architecture')}</h2>
+          <h2 class="mb-4 flex items-center gap-2 text-sm font-semibold text-accent"><Icon name="network" size={16} />{t('project.architecture')}</h2>
           <ArchitectureDiagram layers={project.architecture} lang={lang} />
         </section>
       )
@@ -152,7 +155,7 @@ const screenshots = project.media?.screenshots?.map((s) => ({ src: s.src, alt: s
     {
       project.tradeoffs && (
         <section class="rounded-xl border border-line bg-card p-6 print:border-0 print:p-0">
-          <h2 class="mb-4 text-sm font-semibold text-accent">{t('project.tradeoffs')}</h2>
+          <h2 class="mb-4 flex items-center gap-2 text-sm font-semibold text-accent"><Icon name="scale" size={16} />{t('project.tradeoffs')}</h2>
           <div class="grid gap-3.5 sm:grid-cols-2">
             {project.tradeoffs.map((item) => (
               <div class="print-avoid-break rounded-xl border border-line bg-surface/55 p-4">
@@ -168,7 +171,7 @@ const screenshots = project.media?.screenshots?.map((s) => ({ src: s.src, alt: s
     {
       project.highlights && (
         <section class="rounded-xl border border-line bg-card p-6 print:border-0 print:p-0">
-          <h2 class="mb-3.5 text-sm font-semibold text-accent">{t('project.highlights')}</h2>
+          <h2 class="mb-3.5 flex items-center gap-2 text-sm font-semibold text-accent"><Icon name="list" size={16} />{t('project.highlights')}</h2>
           <ul class="list-disc space-y-2.5 pl-5 text-sm leading-7 text-fg/90 marker:text-accent sm:text-base">
             {project.highlights[lang].map((point) => (
               <li class="print-avoid-break">{point}</li>
@@ -181,7 +184,7 @@ const screenshots = project.media?.screenshots?.map((s) => ({ src: s.src, alt: s
     {
       project.tech && (
         <section class="print-avoid-break rounded-xl border border-line bg-card p-6 print:border-0 print:p-0">
-          <h2 class="mb-3 text-sm font-semibold text-accent">{t('project.techStack')}</h2>
+          <h2 class="mb-3 flex items-center gap-2 text-sm font-semibold text-accent"><Icon name="code" size={16} />{t('project.techStack')}</h2>
           <ul class="flex flex-wrap gap-2">
             {project.tech.map((item) => (
               <li>

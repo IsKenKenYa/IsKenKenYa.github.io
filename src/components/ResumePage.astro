@@ -66,7 +66,7 @@ const factLabels =
   description={profile.intro[lang]}
 >
   <!-- 第一屏高密度简历抬头：姓名、求职意向、毕业年份、所在地与联系方式一目了然 -->
-  <header class="mb-6 rounded-2xl border border-line bg-card p-5 shadow-xs sm:p-6 print:mb-5 print:border-0 print:p-0">
+  <header class="resume-card mb-6 rounded-2xl border border-line bg-card p-5 shadow-xs sm:p-6 print:mb-5 print:border-0 print:p-0">
     <div class="grid gap-5 lg:grid-cols-12 lg:items-start">
       <div class="lg:col-span-7">
         <p class="terminal-only mb-1 font-mono text-xs text-accent">
@@ -140,7 +140,7 @@ const factLabels =
           profile.age && (
             <div class="flex items-center justify-between gap-3 border-b border-line/70 pb-1.5">
               <dt class="flex items-center gap-1.5 text-muted">
-                <Icon name="briefcase" size={13} class="text-accent" />
+                <Icon name="user" size={13} class="text-accent" />
                 <span>{factLabels.age}</span>
               </dt>
               <dd class="font-medium text-fg">{profile.age[lang]}</dd>
@@ -185,19 +185,32 @@ const factLabels =
     </div>
   </header>
 
+  <!-- 关键数据条：可验证的量化成果，HR 第一屏即可看到 -->
+  <section aria-label={t('section.metrics')} class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4 print:mb-5 print:gap-2">
+    {
+      profile.metrics.map((metric) => (
+        <div class="resume-card print-avoid-break rounded-xl border border-line p-4 print:p-2">
+          <p class="text-2xl font-bold tracking-tight text-accent print:text-lg">{metric.value[lang]}</p>
+          <p class="mt-1 text-xs font-medium text-fg">{metric.label[lang]}</p>
+          <p class="mt-0.5 text-[11px] leading-4 text-muted">{metric.detail[lang]}</p>
+        </div>
+      ))
+    }
+  </section>
+
   <!-- HR 多角度视图条：支持按岗位方向聚焦与 30 秒速览模式 -->
   <ViewControls client:load labels={viewLabels} />
 
   <div class="space-y-10 print:space-y-6">
     <!-- 1. 核心技能矩阵（紧贴首屏，HR 第一眼核对技术匹配度） -->
-    <Section id="skills" title={t('section.skills')}>
+    <Section id="skills" title={t('section.skills')} icon="code">
       <div class="grid gap-3.5 sm:grid-cols-2">
         {
           skillGroups.map((group) => (
             <div
               data-tracks={group.tracks.join(' ')}
               data-filter-dim=""
-              class="print-avoid-break rounded-xl border border-line bg-card p-4 transition print:p-3"
+              class="resume-card print-avoid-break rounded-xl border border-line bg-card p-4 transition print:p-3"
             >
               <div class="flex items-center gap-2">
                 <span class="flex h-6 w-6 items-center justify-center rounded-md bg-accent-soft text-accent">
@@ -219,14 +232,14 @@ const factLabels =
     </Section>
 
     <!-- 2. 工作经历（时间轴 + 时长徽章 + 技术图标） -->
-    <Section id="experience" title={t('section.experience')}>
+    <Section id="experience" title={t('section.experience')} icon="briefcase">
       <ol class="relative space-y-5 border-l-2 border-line pl-5 sm:pl-6 print:space-y-4 print:border-0 print:pl-0">
         {
           experience.map((job) => (
             <li
               data-tracks={job.tracks.join(' ')}
               data-filter-dim=""
-              class="print-avoid-break relative rounded-xl border border-line bg-card p-5 transition sm:p-6 print:border-0 print:p-0"
+              class="resume-card print-avoid-break relative rounded-xl border border-line bg-card p-5 transition sm:p-6 print:border-0 print:p-0"
             >
               <span
                 aria-hidden="true"
@@ -251,7 +264,10 @@ const factLabels =
                       {job.duration[lang]}
                     </span>
                   )}
-                  <span class="font-mono text-xs text-muted sm:text-sm">{job.period[lang]}</span>
+                  <span class="inline-flex items-center gap-1.5 text-xs text-muted sm:text-sm">
+                    <Icon name="calendar" size={13} class="print:hidden" />
+                    {job.period[lang]}
+                  </span>
                 </div>
               </div>
               {job.tech && job.tech.length > 0 && (
@@ -274,7 +290,8 @@ const factLabels =
                     href={`${projectPrefix}${job.projectSlug}/`}
                     class="inline-flex items-center gap-1 rounded-md bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent transition hover:underline"
                   >
-                    {t('action.relatedProject')} →
+                    {t('action.relatedProject')}
+                    <Icon name="arrowRight" size={13} />
                   </a>
                 </div>
               )}
@@ -285,7 +302,7 @@ const factLabels =
     </Section>
 
     <!-- 3. 核心项目精选 + 更多开源与探索项目 -->
-    <Section id="projects" title={t('section.featuredProjects')}>
+    <Section id="projects" title={t('section.featuredProjects')} icon="folder">
       <div class="space-y-4">
         {
           featuredProjects.map((project) => (
@@ -320,8 +337,8 @@ const factLabels =
 
     <!-- 4. 工程习惯与个人优势 -->
     <div data-brief-hide="">
-      <Section id="about" title={t('section.about')}>
-        <div class="print-avoid-break rounded-xl border border-line bg-card p-5 sm:p-6 print:border-0 print:p-0">
+      <Section id="about" title={t('section.about')} icon="target">
+        <div class="resume-card print-avoid-break rounded-xl border border-line bg-card p-5 sm:p-6 print:border-0 print:p-0">
           <ul class="list-disc space-y-2 pl-5 text-sm leading-7 text-fg/90 marker:text-accent">
             {profile.strengths[lang].map((point) => <li>{point}</li>)}
           </ul>
@@ -330,9 +347,9 @@ const factLabels =
     </div>
 
     <!-- 5. 教育背景与荣誉证书 -->
-    <Section id="education" title={`${t('section.education')} · ${t('section.honors')}`}>
+    <Section id="education" title={`${t('section.education')} · ${t('section.honors')}`} icon="graduation">
       <div class="grid gap-4 sm:grid-cols-2">
-        <div class="print-avoid-break rounded-xl border border-line bg-card p-5">
+        <div class="resume-card print-avoid-break rounded-xl border border-line bg-card p-5">
           <div class="flex items-center gap-2">
             <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-soft text-accent">
               <Icon name="graduation" size={15} />
@@ -347,7 +364,7 @@ const factLabels =
                 <div>
                   <div class="flex flex-wrap items-baseline justify-between gap-2">
                     <p class="text-base font-semibold text-fg">{school.school[lang]}</p>
-                    <span class="rounded-md bg-surface px-2 py-0.5 font-mono text-xs text-muted">
+                    <span class="rounded-md bg-surface px-2 py-0.5 text-xs text-muted">
                       {school.period[lang]}
                     </span>
                   </div>
@@ -359,7 +376,7 @@ const factLabels =
           </div>
         </div>
 
-        <div class="print-avoid-break rounded-xl border border-line bg-card p-5">
+        <div class="resume-card print-avoid-break rounded-xl border border-line bg-card p-5">
           <div class="flex items-center gap-2">
             <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-soft text-accent">
               <Icon name="award" size={15} />

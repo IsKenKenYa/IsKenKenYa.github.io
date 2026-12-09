@@ -9,6 +9,8 @@
  * 端点数），不写无法核实的百分比与业务指标。
  */
 
+import type { IconName } from './icons';
+
 export type Localized<T> = { zh: T; en: T };
 
 /** HR 岗位视角标签：AI Agent / 全栈 Web / 跨端与系统原生 */
@@ -33,16 +35,6 @@ export interface ProjectMedia {
   screenshots?: { src: string; alt: Localized<string> }[];
 }
 
-export type IconName =
-  | 'sparkles'
-  | 'message'
-  | 'server'
-  | 'terminal'
-  | 'box'
-  | 'monitor'
-  | 'eye'
-  | 'book'
-  | 'mail';
 
 export interface MetricItem {
   value: Localized<string>;
@@ -109,7 +101,7 @@ export interface EducationItem {
 
 export interface SkillGroup {
   name: Localized<string>;
-  icon: 'layers' | 'sparkles' | 'cpu' | 'database';
+  icon: IconName;
   tracks: TrackId[];
   items: Localized<string[]>;
 }

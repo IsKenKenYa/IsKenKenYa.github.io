@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ICON } from '../data/icons';
 
 export type LensId = 'all' | 'ai' | 'fullstack' | 'native';
 export type DensityId = 'full' | 'brief';
@@ -48,9 +49,12 @@ export default function ViewControls({ labels }: Props) {
   };
 
   return (
-    <div className="mb-8 flex flex-col gap-3 rounded-xl border border-line bg-card p-3.5 sm:flex-row sm:items-center sm:justify-between print:hidden">
+    <div className="z-10 mb-8 sm:sticky sm:top-[4.5rem] flex flex-col gap-3 rounded-xl border border-line bg-card/90 p-3 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between print:hidden">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-muted">{labels.lensLabel}</span>
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+          <span aria-hidden="true" className={`${ICON.filter} size-3.5`} />
+          {labels.lensLabel}
+        </span>
         <div role="group" aria-label={labels.lensLabel} className="flex flex-wrap gap-1">
           {LENS_OPTIONS.map((id) => {
             const active = lens === id;
@@ -74,7 +78,10 @@ export default function ViewControls({ labels }: Props) {
       </div>
 
       <div className="flex items-center gap-2">
-        <span className="text-xs font-medium text-muted">{labels.densityLabel}</span>
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+          <span aria-hidden="true" className={`${ICON.zap} size-3.5`} />
+          {labels.densityLabel}
+        </span>
         <div
           role="group"
           aria-label={labels.densityLabel}

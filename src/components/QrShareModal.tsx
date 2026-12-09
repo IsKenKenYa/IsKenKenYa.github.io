@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { ICON } from '../data/icons';
 import type { Lang } from '../i18n/ui';
 
 interface Props {
@@ -52,32 +53,9 @@ export default function QrShareModal({ lang }: Props) {
       <button
         type="button"
         onClick={() => dialogRef.current?.showModal()}
-        className="inline-flex items-center gap-2 rounded-lg border border-line bg-bg px-3.5 py-2 text-sm text-fg transition hover:border-accent hover:text-accent print:hidden"
+        className="inline-flex items-center gap-2 rounded-lg border border-line bg-card px-3.5 py-2 text-sm text-fg transition hover:border-accent hover:text-accent print:hidden"
       >
-        <svg
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <rect width="5" height="5" x="3" y="3" rx="1" />
-          <rect width="5" height="5" x="16" y="3" rx="1" />
-          <rect width="5" height="5" x="3" y="16" rx="1" />
-          <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
-          <path d="M21 21v.01" />
-          <path d="M12 7v3a2 2 0 0 1-2 2H7" />
-          <path d="M3 12h.01" />
-          <path d="M12 3h.01" />
-          <path d="M12 16v.01" />
-          <path d="M16 12h1" />
-          <path d="M21 12v.01" />
-          <path d="M12 21v-1" />
-        </svg>
+        <span aria-hidden="true" className={`${ICON.qr} size-4`} />
         <span>{lang === 'zh' ? '扫码分享' : 'QR Codes'}</span>
       </button>
 
@@ -102,9 +80,9 @@ export default function QrShareModal({ lang }: Props) {
             type="button"
             onClick={() => dialogRef.current?.close()}
             aria-label="Close"
-            className="rounded-lg border border-line bg-surface px-2.5 py-1 font-mono text-xs text-muted transition hover:text-fg"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-muted transition hover:text-fg"
           >
-            ESC
+            <span aria-hidden="true" className={`${ICON.x} size-4`} />
           </button>
         </div>
 

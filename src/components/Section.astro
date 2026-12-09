@@ -1,15 +1,27 @@
 ---
+import type { IconName } from '../data/icons';
+import Icon from './Icon.astro';
+
 interface Props {
   title: string;
   id?: string;
+  icon?: IconName;
 }
 
-const { title, id } = Astro.props;
+const { title, id, icon } = Astro.props;
 ---
 
 <section id={id}>
-  <div class="mb-5 flex items-center gap-2.5 border-b border-line pb-2.5">
-    <span aria-hidden="true" class="h-4 w-1 rounded-full bg-accent"></span>
+  <div class="section-head mb-5 flex items-center gap-2.5 border-b border-line pb-2.5">
+    {
+      icon ? (
+        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-accent-soft text-accent print:hidden">
+          <Icon name={icon} size={16} />
+        </span>
+      ) : (
+        <span aria-hidden="true" class="h-4 w-1 rounded-full bg-accent" />
+      )
+    }
     <h2 class="text-lg font-semibold tracking-tight text-fg">
       <span class="terminal-only-inline font-mono text-accent">$ </span>{title}
     </h2>

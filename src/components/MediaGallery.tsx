@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ICON } from '../data/icons';
 
 export interface ScreenshotItem {
   src: string;
@@ -119,9 +120,9 @@ export default function MediaGallery({
                 type="button"
                 onClick={() => dialogRef.current?.close()}
                 aria-label="Close"
-                className="absolute right-3 top-3 rounded-lg bg-black/75 px-2.5 py-1 font-mono text-xs text-white transition hover:bg-black"
+                className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-black/75 text-white transition hover:bg-black"
               >
-                ESC
+                <span aria-hidden="true" className={`${ICON.x} size-4`} />
               </button>
             </div>
           )}

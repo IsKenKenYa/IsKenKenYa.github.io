@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { ICON } from '../data/icons';
 import type { Lang } from '../i18n/ui';
 
 export interface ArchiveWork {
@@ -44,22 +45,7 @@ export default function OtherWorksModal({ lang, works }: Props) {
         className="resume-card group flex h-full w-full flex-col items-center justify-center rounded-2xl border border-dashed border-line p-6 text-center transition hover:border-accent"
       >
         <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-surface text-accent transition group-hover:bg-accent-soft">
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <rect width="7" height="7" x="3" y="3" rx="1" />
-            <rect width="7" height="7" x="14" y="3" rx="1" />
-            <rect width="7" height="7" x="14" y="14" rx="1" />
-            <rect width="7" height="7" x="3" y="14" rx="1" />
-          </svg>
+          <span aria-hidden="true" className={`${ICON.grid} size-[22px]`} />
         </span>
         <span className="mt-4 text-base font-semibold text-fg transition group-hover:text-accent">
           {lang === 'zh' ? '其他与实验作品' : 'More & Experiments'}
@@ -92,9 +78,9 @@ export default function OtherWorksModal({ lang, works }: Props) {
             type="button"
             onClick={() => dialogRef.current?.close()}
             aria-label="Close"
-            className="rounded-lg border border-line bg-surface px-2.5 py-1 font-mono text-xs text-muted transition hover:text-fg"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-muted transition hover:text-fg"
           >
-            ESC
+            <span aria-hidden="true" className={`${ICON.x} size-4`} />
           </button>
         </div>
 
@@ -116,8 +102,9 @@ export default function OtherWorksModal({ lang, works }: Props) {
                 </div>
                 <p className="mt-1.5 text-xs leading-5 text-muted">{work.tagline}</p>
               </div>
-              <span className="mt-3 text-xs font-medium text-accent">
-                {lang === 'zh' ? '查看详情 →' : 'View details →'}
+              <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-accent">
+                {lang === 'zh' ? '查看详情' : 'View details'}
+                <span aria-hidden="true" className={`${ICON.arrowRight} size-3.5`} />
               </span>
             </a>
           ))}

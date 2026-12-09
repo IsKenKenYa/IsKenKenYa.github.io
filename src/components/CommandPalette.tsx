@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { ThemeId } from './ThemeToggle';
+import { ICON } from '../data/icons';
+import { applyTheme, type ThemeId } from './ThemeToggle';
 
 export interface CommandItem {
   id: string;
@@ -23,8 +24,6 @@ interface Props {
   emptyText: string;
   triggerLabel: string;
 }
-
-const DARK_THEMES = new Set<ThemeId>(['dark', 'code-dark']);
 
 export default function CommandPalette({ items, placeholder, emptyText, triggerLabel }: Props) {
   const [query, setQuery] = useState('');
@@ -106,17 +105,7 @@ export default function CommandPalette({ items, placeholder, emptyText, triggerL
     if (!item.action) return;
     switch (item.action.type) {
       case 'theme': {
-        const next = item.action.value;
-        document.documentElement.dataset.theme = next;
-        const sysDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        document.documentElement.classList.toggle(
-          'dark',
-          DARK_THEMES.has(next) || (next === 'glass' && sysDark),
-        );
-        try {
-          localStorage.setItem('resume-theme', next);
-        } catch {}
-        window.dispatchEvent(new Event('resume-theme-change'));
+        applyTheme(item.action.value);
         break;
       }
       case 'lens': {
@@ -162,22 +151,9 @@ export default function CommandPalette({ items, placeholder, emptyText, triggerL
         onClick={openDialog}
         aria-label={triggerLabel}
         title={`${triggerLabel} (⌘K / Ctrl+K)`}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-2 py-1 text-xs text-muted transition hover:border-accent hover:text-accent print:hidden"
+        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2 text-xs text-muted transition hover:border-accent hover:text-accent print:hidden"
       >
-        <svg
-          width="13"
-          height="13"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="11" cy="11" r="8" />
-          <path d="m21 21-4.3-4.3" />
-        </svg>
+        <span aria-hidden="true" className={`${ICON.search} size-4`} />
         <kbd className="hidden font-mono text-[11px] sm:inline">⌘K</kbd>
       </button>
 
@@ -188,19 +164,7 @@ export default function CommandPalette({ items, placeholder, emptyText, triggerL
         className="m-auto mt-[12vh] w-[min(32rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-bg p-0 text-fg shadow-2xl print:hidden"
       >
         <div className="flex items-center gap-2.5 border-b border-line px-4 py-3">
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            className="shrink-0 text-muted"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
+          <span aria-hidden="true" className={`${ICON.search} size-4 shrink-0 text-muted`} />
           <label htmlFor={inputId} className="sr-only">
             {triggerLabel}
           </label>

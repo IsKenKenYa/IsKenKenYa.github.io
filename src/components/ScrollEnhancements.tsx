@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ICON } from '../data/icons';
 
 interface Props {
   backToTopLabel: string;
@@ -67,19 +68,7 @@ export default function ScrollEnhancements({ backToTopLabel }: Props) {
           title={backToTopLabel}
           className="glass-bar fixed right-5 bottom-6 z-30 inline-flex h-10 w-10 items-center justify-center rounded-full text-fg transition hover:text-accent active:scale-95 print:hidden"
         >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m18 15-6-6-6 6" />
-          </svg>
+          <span aria-hidden="true" className={`${ICON.arrowUp} size-4`} />
         </button>
       )}
     </>

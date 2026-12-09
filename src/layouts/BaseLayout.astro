@@ -8,11 +8,12 @@ import { useTranslations } from '../i18n/utils';
 import type { Lang } from '../i18n/ui';
 import CommandPalette, { type CommandItem } from '../components/CommandPalette';
 import HudDecorations from '../components/HudDecorations.astro';
+import Icon from '../components/Icon.astro';
 import LangSwitch from '../components/LangSwitch.astro';
 import LiquidGlassCanvas from '../components/LiquidGlassCanvas';
 import LiquidGlassFilter from '../components/LiquidGlassFilter';
 import ScrollEnhancements from '../components/ScrollEnhancements';
-import ThemeToggle from '../components/ThemeToggle';
+import ThemeToggle, { THEME_IDS, type ThemeId } from '../components/ThemeToggle';
 
 interface Props {
   lang: Lang;
@@ -35,13 +36,21 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
 const altCanonicalUrl = altUrl ? new URL(altUrl, Astro.site) : undefined;
 const { profile } = resume;
 
-const themeLabels = {
-  clean: t('theme.clean'),
-  glass: t('theme.glass'),
-  dark: t('theme.dark'),
-  'code-light': t('theme.codeLight'),
-  'code-dark': t('theme.codeDark'),
-};
+const themeKey = {
+  clean: 'clean',
+  dark: 'dark',
+  glass: 'glass',
+  paper: 'paper',
+  brutal: 'brutal',
+  'code-light': 'codeLight',
+  'code-dark': 'codeDark',
+} as const satisfies Record<ThemeId, string>;
+const themeLabels = Object.fromEntries(
+  THEME_IDS.map((id) => [id, t(`theme.${themeKey[id]}`)]),
+) as Record<ThemeId, string>;
+const themeHints = Object.fromEntries(
+  THEME_IDS.map((id) => [id, t(`themeHint.${themeKey[id]}`)]),
+) as Record<ThemeId, string>;
 
 const projectPrefix = lang === 'zh' ? '/projects/' : '/en/projects/';
 const commandItems: CommandItem[] = [
@@ -113,36 +122,14 @@ const commandItems: CommandItem[] = [
     title: t('density.full'),
     action: { type: 'density', value: 'full' },
   },
-  {
-    id: 'theme-clean',
+  ...THEME_IDS.map((id) => ({
+    id: `theme-${id}`,
     group: t('theme.label'),
-    title: `${t('theme.label')}：${t('theme.clean')}`,
-    action: { type: 'theme', value: 'clean' },
-  },
-  {
-    id: 'theme-glass',
-    group: t('theme.label'),
-    title: `${t('theme.label')}：${t('theme.glass')}`,
-    action: { type: 'theme', value: 'glass' },
-  },
-  {
-    id: 'theme-dark',
-    group: t('theme.label'),
-    title: `${t('theme.label')}：${t('theme.dark')}`,
-    action: { type: 'theme', value: 'dark' },
-  },
-  {
-    id: 'theme-code-light',
-    group: t('theme.label'),
-    title: `${t('theme.label')}：${t('theme.codeLight')}`,
-    action: { type: 'theme', value: 'code-light' },
-  },
-  {
-    id: 'theme-code-dark',
-    group: t('theme.label'),
-    title: `${t('theme.label')}：${t('theme.codeDark')}`,
-    action: { type: 'theme', value: 'code-dark' },
-  },
+    title: `${t('theme.label')}：${themeLabels[id]}`,
+    subtitle: themeHints[id],
+    keywords: `theme ${id}`,
+    action: { type: 'theme' as const, value: id },
+  })),
   {
     id: 'action-print',
     group: 'PDF',
@@ -203,10 +190,23 @@ const commandItems: CommandItem[] = [
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    <script is:inline>
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'Person',
+        name: profile.name[lang],
+        jobTitle: profile.role[lang],
+        email: `mailto:${profile.contacts.email}`,
+        url: Astro.site?.href,
+        sameAs: [profile.contacts.github],
+        address: { '@type': 'PostalAddress', addressLocality: profile.location[lang] },
+      })}
+    />
+    <script is:inline define:vars={{ validThemes: THEME_IDS }}>
       // 首屏渲染前自动跟随系统深浅色；并监听系统主题实时变化（含液态玻璃亮/暗自适应）
       (() => {
-        const valid = ['clean', 'glass', 'dark', 'code-light', 'code-dark'];
+        const valid = validThemes;
         const mq = window.matchMedia('(prefers-color-scheme: dark)');
         const apply = () => {
           let saved = null;
@@ -257,7 +257,10 @@ const commandItems: CommandItem[] = [
         <div class="flex items-center gap-3">
           <a href={homeUrl} class="flex items-center gap-1.5 text-sm font-semibold tracking-tight">
             <span class="terminal-only-inline font-mono text-muted">~/</span>
-            <span>{profile.name[lang]}</span>
+            <span class="brand-mark flex h-7 w-7 items-center justify-center rounded-lg bg-accent text-xs font-bold text-white dark:text-bg">
+              {profile.name[lang].slice(0, 1)}
+            </span>
+            <span class="hidden sm:inline">{profile.name[lang]}</span>
             <span class="terminal-only-inline font-mono text-accent">$</span>
           </a>
 
@@ -336,7 +339,7 @@ const commandItems: CommandItem[] = [
             emptyText={lang === 'zh' ? '未找到匹配项' : 'No matching results'}
             triggerLabel={t('action.search')}
           />
-          <ThemeToggle client:load labels={themeLabels} ariaLabel={t('theme.label')} />
+          <ThemeToggle client:load labels={themeLabels} hints={themeHints} ariaLabel={t('theme.label')} />
           <LangSwitch lang={lang} altUrl={altUrl} />
         </div>
       </header>
@@ -371,7 +374,7 @@ const commandItems: CommandItem[] = [
       <slot />
     </main>
 
-    <footer class="relative z-10 border-t border-line bg-bg py-6 print:hidden">
+    <footer class="relative z-10 border-t border-line bg-bg pt-6 pb-20 lg:pb-6 print:hidden">
       <div
         class="mx-auto flex max-w-5xl flex-col gap-2 px-4 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6"
       >
@@ -383,10 +386,12 @@ const commandItems: CommandItem[] = [
           <a href="/resume.json" class="font-mono transition hover:text-accent">
             resume.json
           </a>
-          <a href={profile.contacts.github} target="_blank" rel="me noopener noreferrer" class="transition hover:text-accent">
+          <a href={profile.contacts.github} target="_blank" rel="me noopener noreferrer" class="inline-flex items-center gap-1.5 transition hover:text-accent">
+            <Icon name="github" size={14} />
             GitHub
           </a>
-          <a href={`mailto:${profile.contacts.email}`} class="transition hover:text-accent">
+          <a href={`mailto:${profile.contacts.email}`} class="inline-flex items-center gap-1.5 transition hover:text-accent">
+            <Icon name="mail" size={14} />
             {profile.contacts.email}
           </a>
         </div>

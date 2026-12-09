@@ -10,12 +10,11 @@ interface Props {
 const { label, size = 'sm', subtle = false } = Astro.props;
 const meta = resolveTechIcon(label);
 const isBasic = subtle || /（了解）|\(basics\)/i.test(label);
-const iconSize = size === 'xs' ? 12 : 14;
 ---
 
 <span
   class:list={[
-    'tech-badge inline-flex items-center gap-1.5 rounded-md font-mono transition',
+    'tech-badge inline-flex items-center gap-1.5 rounded-md transition',
     size === 'xs' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs',
     isBasic
       ? 'border border-dashed border-line bg-surface/50 text-muted'
@@ -24,22 +23,15 @@ const iconSize = size === 'xs' ? 12 : 14;
 >
   {
     meta && (
-      <svg
-        width={iconSize}
-        height={iconSize}
-        viewBox="0 0 24 24"
-        fill={meta.stroke ? 'none' : 'currentColor'}
-        stroke={meta.stroke ? 'currentColor' : 'none'}
-        stroke-width={meta.stroke ? '2' : undefined}
-        stroke-linecap={meta.stroke ? 'round' : undefined}
-        stroke-linejoin={meta.stroke ? 'round' : undefined}
+      <span
         aria-hidden="true"
         class:list={[
+          meta.icon,
           'tech-badge-icon shrink-0',
+          size === 'xs' ? 'size-3' : 'size-3.5',
           meta.lightOnDark && 'tech-badge-invert',
         ]}
         style={`color: ${meta.color};`}
-        set:html={meta.svg}
       />
     )
   }

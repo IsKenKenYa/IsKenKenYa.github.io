@@ -96,9 +96,10 @@ const t = useTranslations(lang);
               href={project.links.live}
               target="_blank"
               rel="noopener noreferrer"
-              class="text-muted transition hover:text-accent"
+              class="inline-flex items-center gap-1 text-muted transition hover:text-accent"
             >
-              {t('project.viewOnline')} ↗
+              <Icon name="arrowUpRight" size={13} />
+              {t('project.viewOnline')}
             </a>
           )}
           {project.links?.repo && (
@@ -106,13 +107,15 @@ const t = useTranslations(lang);
               href={project.links.repo}
               target="_blank"
               rel="noopener noreferrer"
-              class="text-muted transition hover:text-accent"
+              class="inline-flex items-center gap-1 text-muted transition hover:text-accent"
             >
-              {t('project.sourceCode')} ↗
+              <Icon name="github" size={13} />
+              {t('project.sourceCode')}
             </a>
           )}
-          <a href={href} class="text-accent transition hover:underline">
-            {t('action.viewDetails')} →
+          <a href={href} class="inline-flex items-center gap-1 text-accent transition hover:underline">
+            {t('action.viewDetails')}
+            <Icon name="arrowRight" size={13} />
           </a>
         </div>
       </div>
@@ -165,9 +168,9 @@ const t = useTranslations(lang);
           </h3>
           <span
             aria-hidden="true"
-            class="text-xs text-muted transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent print:hidden"
+            class="text-muted transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent print:hidden"
           >
-            ↗
+            <Icon name="arrowUpRight" size={14} />
           </span>
         </div>
         <p class="mt-1 line-clamp-2 text-xs leading-5 text-muted">{project.tagline[lang]}</p>

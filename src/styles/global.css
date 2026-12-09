@@ -1,15 +1,17 @@
 @import 'tailwindcss';
+@plugin '@iconify/tailwind4';
 
 /* 暗色变体：由 dark / code-dark 主题在 <html> 上挂载 .dark 触发 */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================
- *  五套风格审美（一键对比，默认纯净无疲劳）：
- *  - clean（默认）：纯净暖白平面风（零渐变、HR 办公零负担）
- *  - glass：2026 液态玻璃风（毛玻璃高饱和 + 镜面高光 + Chromium 边缘折射）
- *  - dark：纯净深炭暗色平面风
- *  - code-light：浅色终端代码风（Fira Code + 浅绿网格）
- *  - code-dark：暗色终端代码风（Fira Code + 荧光绿网格 + HUD）
+ *  七套风格主题（默认纯净，其余通过顶栏调色盘切换）：
+ *  - clean（默认）：纯净暖白平面风
+ *  - dark：深炭暗色平面风
+ *  - glass：液态玻璃风（跟随系统深浅，首页叠加必应壁纸）
+ *  - paper：纸墨杂志风（衬线字体 + 双线分隔）
+ *  - brutal：新野兽派（粗黑边框 + 硬投影 + 高对比色块）
+ *  - code-light / code-dark：终端代码风（Fira Code + 网格）
  * ============================================================ */
 :root,
 [data-theme='clean'] {
@@ -172,6 +174,55 @@
   --font-heading: var(--font-body);
 }
 
+[data-theme='paper'] {
+  color-scheme: light;
+  accent-color: #b42318;
+  --bg: #f5efe1;
+  --fg: #1f1a14;
+  --accent: #b42318;
+  --accent-soft: rgba(180, 35, 24, 0.08);
+  --muted: #6b6152;
+  --card: #fbf8f1;
+  --surface: #ece4d2;
+  --line: rgba(31, 26, 20, 0.16);
+  --glass-bg: rgba(245, 239, 225, 0.86);
+  --glass-border: rgba(31, 26, 20, 0.16);
+  --glass-outer-border: rgba(31, 26, 20, 0.16);
+  --glass-shadow: none;
+  --code-bg: #ece4d2;
+  --code-fg: #1f1a14;
+  --code-muted: #6b6152;
+  --code-hl: rgba(180, 35, 24, 0.1);
+  --font-body:
+    'Iowan Old Style', 'Charter', 'Songti SC', 'Noto Serif SC', 'Source Han Serif SC', Georgia, serif;
+  --font-heading: var(--font-body);
+}
+
+[data-theme='brutal'] {
+  color-scheme: light;
+  accent-color: #2f3bff;
+  --bg: #fff8e7;
+  --fg: #111111;
+  --accent: #2f3bff;
+  --accent-soft: rgba(47, 59, 255, 0.12);
+  --muted: #4a4a4a;
+  --card: #ffffff;
+  --surface: #ffe9a8;
+  --line: #111111;
+  --glass-bg: #ffffff;
+  --glass-border: #111111;
+  --glass-outer-border: #111111;
+  --glass-shadow: 4px 4px 0 0 #111111;
+  --code-bg: #ffffff;
+  --code-fg: #111111;
+  --code-muted: #4a4a4a;
+  --code-hl: rgba(47, 59, 255, 0.12);
+  --font-body:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', sans-serif;
+  --font-heading: var(--font-body);
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-fg: var(--fg);
@@ -202,6 +253,12 @@ body {
   background-color: var(--bg);
   color: var(--fg);
   font-family: var(--font-body);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
 }
 
 /* 液态玻璃主题：45° 对角双向镜面边缘高光（::before 遮罩环）+ 2D SDF 球面折射 */
@@ -371,7 +428,44 @@ dialog::backdrop {
     margin 0.26s ease;
 }
 
-.glass-bar-hero {
+/* 首页壁纸与顶栏透明叠加仅在液态玻璃主题生效，其它主题使用纯净的主题底色首屏 */
+.hero-wallpaper {
+  display: none;
+}
+
+[data-theme='glass'] .hero-wallpaper {
+  display: block;
+}
+
+.hero-surface {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(60% 55% at 50% 0%, var(--accent-soft), transparent 72%),
+    radial-gradient(var(--line) 1px, transparent 1px);
+  background-size:
+    auto,
+    22px 22px;
+}
+
+[data-theme='glass'] .hero-surface {
+  background: transparent;
+}
+
+[data-theme='code-light'] .hero-surface,
+[data-theme='code-dark'] .hero-surface {
+  background-color: transparent;
+  background-image: radial-gradient(60% 55% at 50% 0%, var(--accent-soft), transparent 72%);
+}
+
+[data-theme='glass'] .hero-panel {
+  background-color: var(--glass-bg);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border-color: var(--glass-outer-border);
+  box-shadow: var(--glass-shadow);
+}
+
+[data-theme='glass'] .glass-bar-hero {
   background-color: rgba(12, 16, 22, 0.32);
   -webkit-backdrop-filter: blur(16px) saturate(160%);
   backdrop-filter: blur(16px) saturate(160%);
@@ -380,25 +474,24 @@ dialog::backdrop {
   color: #ffffff;
 }
 
-.glass-bar-hero .nav-muted,
-.glass-bar-hero button,
-.glass-bar-hero a {
+[data-theme='glass'] .glass-bar-hero :is(.nav-muted, button, a):not([popover] *) {
   color: rgba(255, 255, 255, 0.88);
 }
 
-.glass-bar-hero .nav-pill-group,
-.glass-bar-hero [role='group'],
-.glass-bar-hero a[hreflang],
-.glass-bar-hero button:not([aria-pressed='true']) {
+[data-theme='glass'] .glass-bar-hero :is(.nav-pill-group, a[hreflang], button):not([popover] *) {
   background-color: rgba(255, 255, 255, 0.14);
   border-color: rgba(255, 255, 255, 0.22);
   color: rgba(255, 255, 255, 0.92);
 }
 
-.glass-bar-hero .nav-pill-active,
-.glass-bar-hero button[aria-pressed='true'] {
+[data-theme='glass'] .glass-bar-hero .nav-pill-active {
   background-color: rgba(255, 255, 255, 0.94) !important;
   color: #0f172a !important;
+}
+
+[data-theme='glass'] .glass-bar-hero .brand-mark {
+  background-color: rgba(255, 255, 255, 0.94);
+  color: #0f172a;
 }
 
 .glass-btn {
@@ -427,6 +520,58 @@ dialog::backdrop {
 
 [data-theme='code-dark'] .resume-card:hover {
   box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/* ============ 纸墨主题：小圆角、无阴影、双线分隔 ============ */
+[data-theme='paper'] :is(.resume-card, .bg-card.border, .hero-panel) {
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+[data-theme='paper'] .section-head {
+  border-bottom: 3px double var(--line);
+}
+
+[data-theme='paper'] :is(h1, h2) {
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+[data-theme='paper'] .glass-bar {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-radius: 4px;
+}
+
+/* ============ 新野兽派主题：粗黑边框 + 硬投影 ============ */
+[data-theme='brutal'] :is(.resume-card, .bg-card.border, .hero-panel, .glass-bar, .btn-primary) {
+  border: 2px solid #111111;
+  border-radius: 10px;
+  box-shadow: 4px 4px 0 0 #111111;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+[data-theme='brutal'] :is(.resume-card, .btn-primary) {
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+[data-theme='brutal'] :is(a.resume-card, button.resume-card, .btn-primary):hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 0 #111111;
+  border-color: #111111;
+}
+
+[data-theme='brutal'] :is(h1, h2, h3) {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+[data-theme='brutal'] .tech-badge {
+  border: 1.5px solid #111111;
+  background-color: #ffffff;
 }
 
 /* ============ HR 多视角过滤与 30 秒速览模式（单帧 CSS 切换） ============ */

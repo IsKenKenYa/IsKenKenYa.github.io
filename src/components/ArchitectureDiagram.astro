@@ -1,6 +1,7 @@
 ---
 import type { ArchitectureLayer } from '../data/resume';
 import type { Lang } from '../i18n/ui';
+import Icon from './Icon.astro';
 
 interface Props {
   layers: ArchitectureLayer[];
@@ -31,10 +32,7 @@ const { layers, lang } = Astro.props;
         </div>
         {index < layers.length - 1 && (
           <div aria-hidden="true" class="flex justify-center py-0.5 text-muted">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 5v14" />
-              <path d="m19 12-7 7-7-7" />
-            </svg>
+            <Icon name="arrowDown" size={16} />
           </div>
         )}
       </div>
