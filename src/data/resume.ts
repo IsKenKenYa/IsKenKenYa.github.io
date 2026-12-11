@@ -47,6 +47,8 @@ export interface Project {
   slug: string;
   /** 是否在首页以核心精选卡片展示 */
   featured?: boolean;
+  /** 是否出现在标准简历页与机器可读简历中（默认 true） */
+  showInResume?: boolean;
   /** 所属岗位视角，供 HR 按方向筛选 */
   tracks: TrackId[];
   /** 卡片图标（没有 logo 图片时的兜底） */
@@ -199,21 +201,19 @@ export const resume = {
       items: {
         zh: [
           'Node.js / Fastify',
-          'LangGraph / DeepAgents / LangChain',
+          'LangGraph / DeepAgents',
           'MCP / Streamable HTTP',
           'BullMQ 异步队列',
           'Better Auth',
           'Java / Spring Boot / MyBatis-Plus',
-          'n8n 工作流编排',
         ],
         en: [
           'Node.js / Fastify',
-          'LangGraph / DeepAgents / LangChain',
+          'LangGraph / DeepAgents',
           'MCP / Streamable HTTP',
           'BullMQ Queues',
           'Better Auth',
           'Java / Spring Boot / MyBatis-Plus',
-          'n8n Workflow Automation',
         ],
       },
     },
@@ -279,21 +279,21 @@ export const resume = {
     {
       company: { zh: '福州倍司网络科技有限公司', en: 'Fuzhou Beisi Network Tech Co., Ltd.' },
       role: { zh: '全栈开发工程师', en: 'Full-stack Developer' },
-      period: { zh: '2026.01 – 2026.05', en: '2026.01 – 2026.05' },
-      duration: { zh: '5 个月', en: '5 mos' },
+      period: { zh: '2025.12 – 2026.05', en: '2025.12 – 2026.05' },
+      duration: { zh: '6 个月', en: '6 mos' },
       tracks: ['ai', 'fullstack'],
-      tech: ['Next.js', 'TypeScript', 'PostgreSQL', 'Redis', 'n8n', 'LangChain'],
+      tech: ['Next.js', 'TypeScript', 'PostgreSQL', 'Redis'],
       projectSlug: 'visionflow',
       points: {
         zh: [
           '全栈参与 visionflow.im 与 terln.com 跨境电商多模态 AIGC 平台从 0 到 1 上线（Next.js + TypeScript + PostgreSQL + Redis）',
-          '基于 n8n 与 LangChain 搭建文生图 / 文生视频工作流编排体系，配合自研画布支持商品主图与详情页批量生成',
-          '实现任务提交与执行的异步解耦调度，及「冻结 – 确认 – 释放」余额预授权计费模型与多供应商熔断降级',
+          '构建可视化工作流编排与自研画布体系，支撑跨境电商商品主图与详情页批量生成及社区工作流发布',
+          '设计高并发异步队列调度与「冻结 – 确认 – 释放」余额预授权计费模型，配合多供应商熔断降级与失败自动退款优化上游异常体验',
         ],
         en: [
           'Full-stack delivery of visionflow.im and terln.com cross-border e-commerce multimodal AIGC platforms from zero to production (Next.js + TypeScript + PostgreSQL + Redis)',
-          'Built text-to-image / text-to-video workflow orchestration on n8n and LangChain with a custom canvas for batch product-image generation',
-          'Implemented async queue scheduling, freeze-confirm-release balance pre-authorization billing, and multi-provider routing with circuit breakers',
+          'Built a visual workflow orchestration engine and custom canvas for batch product-image generation and community workflow publishing',
+          'Implemented high-concurrency async queue scheduling, freeze-confirm-release balance pre-authorization billing, and multi-provider failover with automatic refund handling',
         ],
       },
     },
@@ -376,14 +376,14 @@ export const resume = {
       },
       summaryPoints: {
         zh: [
-          'Agent 运行时与画布：LangGraph interrupt/resume 持久化人工确认、上下文压缩与长期记忆；基于 Excalidraw 实现 Asset/Placement/Layer 分离与并发控制',
-          '媒体管线与商业闭环：多供应商异步生图/生视频（任务号持久化、自动重试与退款对账）；会员/积分/订单/佣金同事务提交',
-          '多端与工程规模：Electron 桌面端、Streamable HTTP MCP/CLI、海外独立部署；1,100+ 自动化测试文件与 545 个前向数据库迁移',
+          '无限画布与并发架构：基于 Excalidraw 实现 Asset / Placement / Layer 分离与 revision 并发控制，集成抠图、高清、扩图、消除与长图合成等 AI 工具',
+          '电商 Skill 与 Agent 运行时：主导亚马逊主图套系 / A+ 详情页 / UGC 视频等电商创作技能，基于 LangGraph interrupt/resume 实现可持久化人工确认',
+          '开放接入与商业规模：自研 Streamable HTTP MCP 服务、CLI 与 Electron 桌面端；多供应商异步媒体管线与账务同事务提交，沉淀 1,100+ 自动化测试文件',
         ],
         en: [
-          'Agent runtime & canvas: persistent human confirmation via LangGraph interrupt/resume, context compaction and long-term memory; Excalidraw Asset/Placement/Layer separation',
-          'Media pipeline & commerce: multi-provider async image/video generation with persisted task IDs, retries and refund reconciliation; transactional credits/orders/commissions',
-          'Multi-platform & scale: Electron desktop app, Streamable HTTP MCP/CLI, overseas standalone deployment; 1,100+ automated test files and 545 forward migrations',
+          'Infinite canvas & concurrency: separated Excalidraw into Asset / Placement / Layer with revision control, shipping unified AI tools (matting, upscale, outpaint, stitching)',
+          'E-commerce skills & agent runtime: built Amazon main-image / A+ page / UGC video skills and persistent human-in-the-loop confirmation via LangGraph interrupt/resume',
+          'Open access & production scale: Streamable HTTP MCP server, CLI and Electron desktop client; transactional credits ledger and 1,100+ automated test files',
         ],
       },
       tech: [
@@ -479,32 +479,32 @@ export const resume = {
       },
       summaryPoints: {
         zh: [
-          '工作流与画布：基于 n8n 构建工作流编排体系并自研画布，支持官方模板开箱即用与社区工作流发布',
-          '异步调度与计费：分布式队列实现分级优先级调度；设计「冻结 – 确认 – 释放」预授权余额模型，支持批量异常回滚',
-          '多供应商高可用：智能路由、熔断降级、密钥轮询与结果缓存，配合监控面板支撑灰度发布与回滚',
+          '高并发异步调度：任务提交与执行彻底解耦，基于分布式队列实现分级优先级调度，支撑跨境电商商品主图 / 详情页批量生图',
+          '上游失败体验优化与高可用：多供应商智能路由、熔断降级、密钥轮询与结果缓存，自动重试并兜底失败态反馈，降低上游波动对创作流程的中断',
+          '预授权计费与自研画布：设计「冻结 – 确认 – 释放」余额预授权模型支持批量异常回滚；自研可视化工作流画布，开箱即用并支持社区发布',
         ],
         en: [
-          'Workflow & canvas: built on n8n with a custom canvas supporting out-of-the-box official templates and community publishing',
-          'Async scheduling & billing: distributed queue with tiered priorities; freeze-confirm-release pre-authorization billing with rollback on batch failure',
-          'Multi-provider resilience: smart routing, circuit breakers, key rotation, result caching and canary releases',
+          'High-concurrency async dispatch: decoupled task submission from execution with tiered priority queues for batch e-commerce product image generation',
+          'Upstream failure resilience & UX: multi-provider smart routing, circuit breakers, key rotation, result caching and graceful failure recovery',
+          'Pre-auth billing & custom canvas: freeze-confirm-release balance engine with batch rollback on failure, paired with a self-developed workflow canvas',
         ],
       },
-      tech: ['Next.js', 'TypeScript', 'PostgreSQL', 'Redis', 'n8n'],
+      tech: ['Next.js', 'TypeScript', 'PostgreSQL', 'Redis'],
       highlights: {
         zh: [
           '跨境电商场景：商品主图 / 详情页批量生图，官方工作流开箱即用，支持发布社区工作流',
-          '工作流编排：基于 n8n 构建工作流体系，画布为自研实现',
-          '任务调度：将任务提交与执行异步解耦，基于分布式队列实现分级调度与优先级控制',
+          '可视化工作流与自研画布：参考主流节点编排范式自研工作流引擎与画布交互',
+          '高并发任务调度：将任务提交与执行异步解耦，基于分布式队列实现分级调度与优先级控制',
           '计费引擎：实现「冻结 – 确认 – 释放」的余额预授权模型，支撑批量任务计费与异常回滚',
-          '模型接入：多供应商智能路由与熔断降级，配合密钥轮询与结果缓存控制调用成本',
+          '上游失败体验优化：多供应商智能路由与熔断降级，配合密钥轮询、自动重试与结果缓存提升成功率并控制调用成本',
           '工程实践：后台监控面板、接口规范与部署文档，支持灰度发布与快速回滚',
         ],
         en: [
           'E-commerce focus: batch generation of product main images and detail pages; official workflows out of the box, community workflows publishable',
-          'Workflow orchestration: built on n8n, with a self-developed canvas',
-          'Task scheduling: decoupled submission from execution with a distributed queue for tiered, prioritized dispatch',
+          'Visual workflow & custom canvas: self-developed node workflow engine and interactive canvas',
+          'High-concurrency scheduling: decoupled submission from execution with a distributed queue for tiered, prioritized dispatch',
           'Billing engine: a freeze-confirm-release balance pre-authorization model supporting batch billing and rollback on failure',
-          'Model integration: multi-provider routing with circuit breakers; key rotation and result caching to keep costs down',
+          'Upstream failure UX & resilience: multi-provider routing with circuit breakers, key rotation, auto-retry and result caching to keep reliability high and costs down',
           'Engineering: admin monitoring dashboard, API specs and deploy docs, canary releases with fast rollback',
         ],
       },
@@ -517,8 +517,8 @@ export const resume = {
           nodes: ['visionflow.im', 'terln.com', 'Custom Workflow Canvas', 'Admin Monitor'],
         },
         {
-          label: { zh: '工作流与调度层', en: 'Workflow & Dispatch Layer' },
-          nodes: ['Next.js API', 'n8n + LangChain Engine', 'Priority Distributed Queue'],
+          label: { zh: '工作流与高并发调度层', en: 'Workflow & Dispatch Layer' },
+          nodes: ['Next.js API', 'Self-built Workflow Engine', 'Priority Distributed Queue'],
         },
         {
           label: { zh: '计费与模型路由层', en: 'Billing & Provider Routing' },
@@ -548,7 +548,7 @@ export const resume = {
     },
     {
       slug: 'kenfutremote',
-      featured: true,
+      featured: false,
       tracks: ['native'],
       icon: 'monitor',
       logo: '/logos/kenfutremote.svg',
@@ -704,6 +704,7 @@ export const resume = {
     },
     {
       slug: 'kenfutwork',
+      featured: true,
       tracks: ['ai', 'fullstack'],
       icon: 'terminal',
       logo: '/logos/kenfutwork.png',
@@ -718,7 +719,19 @@ export const resume = {
         zh: '插件化的 BYOK Agent 工作台。Code（编码 Agent，工作目录即项目）与 Design（无限画布）双模式；服务端为插件内核，第三方插件可贡献工具 / 提示段 / HTTP 路由 / UI 面板四类能力。支持本地桌面包（内嵌 Postgres 与运行时，免安装）、Docker 自托管与多租户云端三种部署形态。',
         en: 'A pluginized BYOK agent workbench. Code (coding agent, working directory as project) and Design (infinite canvas) modes; the server is a plugin kernel where third-party plugins contribute tools / prompt fragments / HTTP routes / UI panels. Ships as a local desktop bundle (embedded Postgres + runtimes, zero install), Docker self-hosting, or a multi-tenant cloud.',
       },
-      tech: ['Next.js 16', 'React 19', 'Fastify 5', 'LangChain', 'PostgreSQL'],
+      summaryPoints: {
+        zh: [
+          '插件内核架构：第三方插件按 tools / systemPrompt / routes / ui 四面能力安全扩展，严格隔离内核服务权限',
+          'BYOK 安全边界：API Key 只写不读、AES-256-GCM 加密存储、日志脱敏并按工作区隔离',
+          '双模式与多形态部署：覆盖 Code 编码目录模式与 Design 无限画布模式，支持免装桌面包、Docker 自托管与多租户云端',
+        ],
+        en: [
+          'Plugin kernel architecture: third-party plugins extend tools / systemPrompt / routes / ui while remaining isolated from core kernel services',
+          'BYOK security boundary: write-only API keys encrypted with AES-256-GCM, log-masked and workspace-isolated',
+          'Dual modes & 3 deployment targets: Code (workspace) + Design (infinite canvas) across zero-install desktop bundle, Docker and multi-tenant cloud',
+        ],
+      },
+      tech: ['Next.js 16', 'React 19', 'Fastify 5', 'PostgreSQL', 'MCP'],
       links: {
         repo: 'https://github.com/IsKenKenYa/KenFutWork',
       },
@@ -739,6 +752,7 @@ export const resume = {
     },
     {
       slug: 'agentwatch',
+      showInResume: false,
       tracks: ['ai', 'native'],
       icon: 'eye',
       logo: '/logos/agentwatch.png',
@@ -803,6 +817,7 @@ export const resume = {
     },
     {
       slug: 'kenfutwiki',
+      showInResume: false,
       tracks: ['ai', 'fullstack'],
       icon: 'book',
       logo: '/logos/kenfutwiki.png',
@@ -839,6 +854,7 @@ export const resume = {
     },
     {
       slug: 'meiiwo',
+      showInResume: false,
       tracks: ['native'],
       icon: 'mail',
       period: { zh: '2025.07 – 2025.11', en: '2025.07 – 2025.11' },
@@ -871,6 +887,7 @@ export const resume = {
     },
     {
       slug: 'personal-website',
+      showInResume: false,
       tracks: ['fullstack'],
       icon: 'terminal',
       period: { zh: '2026.09 – 至今', en: '2026.09 – Present' },

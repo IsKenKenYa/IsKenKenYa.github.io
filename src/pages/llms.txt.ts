@@ -34,7 +34,9 @@ export const GET: APIRoute = ({ site }) => {
       '',
     ]),
     '## Featured & Open-source Projects',
-    ...projects.flatMap((p) => {
+    ...projects
+      .filter((p) => p.showInResume !== false)
+      .flatMap((p) => {
       const urls = [
         `Details (EN): ${base}/en/projects/${p.slug}/`,
         `Details (ZH): ${base}/projects/${p.slug}/`,

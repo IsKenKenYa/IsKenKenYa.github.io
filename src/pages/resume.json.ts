@@ -37,7 +37,9 @@ export const GET: APIRoute = ({ site }) => {
       highlights: job.points.en,
       url: job.projectSlug ? `${base}/en/projects/${job.projectSlug}/` : undefined,
     })),
-    projects: projects.map((project) => ({
+    projects: projects
+      .filter((project) => project.showInResume !== false)
+      .map((project) => ({
       name: project.title.en,
       featured: Boolean(project.featured),
       tracks: project.tracks,

@@ -22,8 +22,9 @@ const altUrl = lang === 'zh' ? '/en/resume/' : '/resume/';
 const projectPrefix = lang === 'zh' ? '/projects/' : '/en/projects/';
 const { profile, skillGroups, experience, education, honors, projects } = resume;
 
-const featuredProjects = projects.filter((project) => project.featured);
-const moreProjects = projects.filter((project) => !project.featured);
+const resumeProjects = projects.filter((project) => project.showInResume !== false);
+const featuredProjects = resumeProjects.filter((project) => project.featured);
+const moreProjects = resumeProjects.filter((project) => !project.featured);
 const primarySchool = education[0];
 const githubDisplay = profile.contacts.github.replace(/^https?:\/\//, '');
 
