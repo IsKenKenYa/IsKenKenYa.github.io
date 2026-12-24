@@ -1,10 +1,10 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Icon from './Icon.astro';
-import OtherWorksModal, { type ArchiveWork } from './OtherWorksModal';
-import PaperPlanePortal from './PaperPlanePortal';
-import QrShareModal from './QrShareModal';
-import TechBadge from './TechBadge.astro';
+import LandingShowcase, {
+  type ShowcaseArchiveWork,
+  type ShowcaseMilestone,
+  type ShowcaseWork,
+} from './LandingShowcase';
 import { resume } from '../data/resume';
 import { useTranslations } from '../i18n/utils';
 import type { Lang } from '../i18n/ui';
@@ -31,41 +31,55 @@ const identityTags =
     : ['Full-stack & AI', 'Open-source Author', 'Flutter Multi-platform', 'Rust Native', 'Fuzhou, China'];
 
 const mainSlugs = ['woowuagent', 'visionflow', 'kenfutremote', '1panel-client', 'kenfutwork'];
-const mainWorks = mainSlugs
-  .map((slug) => projects.find((p) => p.slug === slug))
-  .filter((p): p is NonNullable<typeof p> => Boolean(p));
 
-/** 各核心作品的品牌满铺封面配色，让 16:9 封面区饱满且与真实 Logo 呼应 */
-const coverStyles: Record<string, { bg: string; iconBg: string; useDarkLogo?: boolean; tag: string }> = {
+const coverMeta: Record<string, { gradient: string; useDarkLogo?: boolean; tag: string }> = {
   woowuagent: {
-    bg: 'bg-[radial-gradient(circle_at_30%_20%,#fef3c7_0%,#fde68a_42%,#f8fafc_100%)] dark:bg-[radial-gradient(circle_at_30%_20%,#451a03_0%,#1c1917_65%,#0c0a09_100%)]',
-    iconBg: 'bg-white shadow-md ring-1 ring-black/5',
+    gradient: 'radial-gradient(circle at 25% 20%, #fde68a 0%, #f59e0b 48%, #78350f 100%)',
     tag: 'AI Canvas · Agent',
   },
   visionflow: {
-    bg: 'bg-[radial-gradient(circle_at_70%_25%,#1e293b_0%,#0f172a_58%,#020617_100%)]',
-    iconBg: 'bg-white/10 shadow-md ring-1 ring-white/15 backdrop-blur-xs',
+    gradient: 'radial-gradient(circle at 75% 20%, #38bdf8 0%, #1e3a8a 52%, #020617 100%)',
     useDarkLogo: true,
     tag: 'Multimodal SaaS',
   },
   kenfutremote: {
-    bg: 'bg-[radial-gradient(circle_at_25%_25%,#dbeafe_0%,#fef3c7_55%,#f1f5f9_100%)] dark:bg-[radial-gradient(circle_at_25%_25%,#172554_0%,#1e1b18_60%,#0b0f19_100%)]',
-    iconBg: 'bg-white shadow-md ring-1 ring-black/5',
+    gradient: 'radial-gradient(circle at 30% 25%, #60a5fa 0%, #3b82f6 42%, #1e1b4b 100%)',
     tag: '144FPS · QUIC',
   },
   '1panel-client': {
-    bg: 'bg-[radial-gradient(circle_at_30%_20%,#bae6fd_0%,#e0f2fe_50%,#f0f9ff_100%)] dark:bg-[radial-gradient(circle_at_30%_20%,#0c4a6e_0%,#082f49_60%,#0b1120_100%)]',
-    iconBg: 'bg-white shadow-md ring-1 ring-black/5',
+    gradient: 'radial-gradient(circle at 30% 20%, #5eead4 0%, #0284c7 55%, #0c4a6e 100%)',
     tag: '5 Platforms · 34 Modules',
   },
   kenfutwork: {
-    bg: 'bg-[radial-gradient(circle_at_75%_25%,#bfdbfe_0%,#dbeafe_50%,#eff6ff_100%)] dark:bg-[radial-gradient(circle_at_75%_25%,#1e3a8a_0%,#172554_60%,#0b1120_100%)]',
-    iconBg: 'bg-white shadow-md ring-1 ring-black/5',
+    gradient: 'radial-gradient(circle at 70% 25%, #93c5fd 0%, #2563eb 52%, #172554 100%)',
     tag: 'BYOK · Plugin Kernel',
   },
 };
 
-const archiveWorks: ArchiveWork[] = projects
+const works: ShowcaseWork[] = mainSlugs
+  .map((slug) => projects.find((p) => p.slug === slug))
+  .filter((p): p is NonNullable<typeof p> => Boolean(p))
+  .map((project) => {
+    const meta = coverMeta[project.slug];
+    return {
+      slug: project.slug,
+      title: project.title[lang].split(' — ')[0],
+      tagline: project.tagline[lang],
+      status: project.status?.[lang] ?? '',
+      tracks: project.tracks,
+      tech: project.tech ?? [],
+      href: `${projectPrefix}${project.slug}/`,
+      liveUrl: project.links?.live,
+      repoUrl: project.links?.repo,
+      logo: project.logo,
+      logoDark: project.logoDark,
+      useDarkLogo: meta?.useDarkLogo,
+      coverGradient: meta?.gradient ?? 'linear-gradient(135deg, #0284c7, #0f172a)',
+      coverTag: meta?.tag ?? 'Project',
+    };
+  });
+
+const archiveWorks: ShowcaseArchiveWork[] = projects
   .filter((p) => !mainSlugs.includes(p.slug))
   .map((p) => ({
     slug: p.slug,
@@ -73,26 +87,23 @@ const archiveWorks: ArchiveWork[] = projects
     tagline: p.tagline[lang],
     status: p.status?.[lang] ?? '',
     href: `${projectPrefix}${p.slug}/`,
-    logo: p.logo,
   }));
 
-const milestones =
+const milestones: ShowcaseMilestone[] =
   lang === 'zh'
     ? [
-        { date: '2025.07', title: '首次双端完整交付', desc: '接手 Meiiwo 轻社交 App，完成 uniapp 到 Flutter 的架构迁移并交付上线。' },
-        { date: '2025.12', title: '开源 KenPanel', desc: '启动 1Panel 第三方五端客户端，按单向依赖划分 34 个模块与 425+ 端点。' },
-        { date: '2026.04', title: 'VisionFlow 商业上线', desc: '参与跨境电商多模态 AIGC 平台从 0 到 1 上线，实践预授权计费与熔断路由。' },
-        { date: '2026.09', title: 'WoowuAgent 正式商用', desc: '主导 AI 创意工作台半年 7 期公开更新，建设千级测试与多应用 Monorepo。' },
-        { date: '2026.12', title: '纯原生远控 KenFutRemote', desc: '开源 Rust 核心 + SwiftUI / WinUI 3 零拷贝远控串流平台，探索 144FPS+ 原生体验。' },
-        { date: '未完待续', title: '继续造好用的软件', desc: '保持对架构简洁与响应速度的执着，持续打磨手上的开源与商业作品。' },
+        { id: 'm1', date: '2026.12', title: '开源纯原生远控 KenFutRemote', desc: 'Rust 共享核心 + SwiftUI / WinUI 3 GPU 零拷贝管线，单端口 QUIC + E2EE 串流，探索 144FPS+ 原生远控体验。' },
+        { id: 'm2', date: '2026.09', title: 'WoowuAgent 正式商用上线', desc: '主导挖物旗下 AI 创意工作台半年 7 期公开更新，建设 Web/API/Worker/Admin/Desktop/CLI 多应用 Monorepo 与 1,100+ 自动化测试文件。' },
+        { id: 'm3', date: '2026.04', title: 'VisionFlow 商业上线', desc: '从 0 到 1 参与跨境电商多模态 AIGC 平台上线，构建异步优先队列、预授权计费模型与多供应商熔断路由。' },
+        { id: 'm4', date: '2025.12', title: '开源 KenPanel 五端客户端', desc: '启动 1Panel 第三方开源客户端，按单向依赖划分 34 个业务模块、覆盖 425+ 端点并支持公网 IP 自动脱敏日志。' },
+        { id: 'm5', date: '2025.07', title: '首次移动双端完整交付', desc: '接手 Meiiwo 轻社交 App，完成 uniapp 到 Flutter 的架构迁移并完成双端验收交付。' },
       ]
     : [
-        { date: '2025.07', title: 'First End-to-End Mobile Ship', desc: 'Migrated Meiiwo from uniapp to Flutter across Android & iOS and completed handover.' },
-        { date: '2025.12', title: 'Open-sourced KenPanel', desc: 'Launched a 5-platform 1Panel ops client structured into 34 modules & 425+ endpoints.' },
-        { date: '2026.04', title: 'VisionFlow Production Launch', desc: 'Shipped a multi-brand e-commerce AIGC SaaS with pre-auth billing and circuit breakers.' },
-        { date: '2026.09', title: 'WoowuAgent Commercial Launch', desc: 'Led 7 public update cycles, 1,100+ test files and a multi-app monorepo.' },
-        { date: '2026.12', title: 'KenFutRemote Open Source', desc: 'Building a pure-native GPU zero-copy remote streaming platform in Rust, SwiftUI & WinUI 3.' },
-        { date: 'Next…', title: 'Keep Shipping Useful Tools', desc: 'Focused on fast, clean engineering across AI agents and native cross-platform software.' },
+        { id: 'm1', date: '2026.12', title: 'Open-sourced KenFutRemote', desc: 'Building a pure-native GPU zero-copy remote streaming platform in Rust, SwiftUI & WinUI 3 over single-port QUIC.' },
+        { id: 'm2', date: '2026.09', title: 'WoowuAgent Commercial Launch', desc: 'Led 7 public release cycles across Web/API/Worker/Admin/Desktop/CLI with 1,100+ automated test files.' },
+        { id: 'm3', date: '2026.04', title: 'VisionFlow Production Launch', desc: 'Shipped a multi-brand e-commerce AIGC SaaS with async priority queues, pre-auth billing and circuit-breaker routing.' },
+        { id: 'm4', date: '2025.12', title: 'Open-sourced KenPanel', desc: 'Launched a 5-platform 1Panel ops client structured into 34 single-direction modules and 425+ endpoints.' },
+        { id: 'm5', date: '2025.07', title: 'First End-to-End Mobile Ship', desc: 'Migrated Meiiwo from uniapp to Flutter across Android & iOS and completed handover.' },
       ];
 ---
 
@@ -104,309 +115,48 @@ const milestones =
   title={t('site.title')}
   description={profile.intro[lang]}
 >
-  <!-- 液态玻璃主题专用：固定视口必应每日壁纸（其它主题隐藏且不加载） -->
+  <!-- 液态玻璃主题全屏固定壁纸：启用 crossOrigin="anonymous" 让 WebGL2 真实折射每日必应摄影画面 -->
   <div
     aria-hidden="true"
-    class="hero-wallpaper pointer-events-none fixed inset-0 -z-10 bg-[#101214] print:hidden"
+    class="hero-wallpaper pointer-events-none fixed inset-0 -z-10 overflow-hidden print:hidden"
+    style="background: radial-gradient(circle at 20% 20%, #0284c7 0%, #0f172a 55%, #020617 100%);"
   >
     <img
       src={bingWallpaperUrl}
       alt=""
+      crossorigin="anonymous"
       loading="lazy"
       decoding="async"
       class="h-full w-full object-cover"
     />
-    <div class="absolute inset-0 bg-black/40"></div>
+    <div class="absolute inset-0 bg-gradient-to-b from-black/35 via-black/25 to-black/50" />
   </div>
 
-  <!-- 第 1 屏：首屏直接给出身份、求职意向、关键数据与联系入口 -->
-  <section class="hero-surface relative flex min-h-dvh w-full items-center px-4 pt-24 pb-20 sm:px-6">
-    <div class="hero-panel relative z-10 mx-auto grid w-full max-w-5xl gap-10 rounded-3xl border border-transparent p-5 sm:p-10 lg:grid-cols-[1.35fr_1fr] lg:items-center">
-      <div>
-        <p class="terminal-only mb-3 font-mono text-xs text-accent">&gt; ./kenken --home</p>
-        <p class="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1 text-xs font-medium text-fg">
-          <span class="relative flex h-2 w-2">
-            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60 motion-reduce:hidden"></span>
-            <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
-          </span>
-          {profile.openTo[lang]}
-        </p>
-
-        <h1 class="mt-5 text-4xl font-bold tracking-tight text-fg sm:text-5xl">
-          {lang === 'zh' ? `你好，我是${profile.name.zh}` : `Hi, I'm ${profile.name.en}`}
-        </h1>
-        <p class="mt-3 text-lg font-semibold text-accent sm:text-xl">{profile.role[lang]}</p>
-        <p class="mt-4 max-w-xl text-sm leading-7 text-fg/80 sm:text-base">{profile.intro[lang]}</p>
-
-        <ul class="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
-          <li class="inline-flex items-center gap-1.5">
-            <Icon name="mapPin" size={15} class="text-accent" />
-            {profile.location[lang]}
-          </li>
-          <li class="inline-flex items-center gap-1.5">
-            <Icon name="graduation" size={15} class="text-accent" />
-            {profile.graduation[lang]}
-          </li>
-        </ul>
-
-        <div class="mt-8 flex flex-wrap items-center gap-3 text-sm">
-          <a
-            href={resumeUrl}
-            class="btn-primary inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 font-medium text-white shadow-sm transition hover:opacity-90 active:scale-[0.98] dark:text-bg"
-          >
-            <Icon name="fileText" size={16} />
-            {t('landing.openResume')}
-          </a>
-          <a
-            href="#works"
-            class="inline-flex items-center gap-2 rounded-lg border border-line bg-card px-5 py-2.5 font-medium text-fg transition hover:border-accent hover:text-accent"
-          >
-            {lang === 'zh' ? '看看作品' : 'Explore Works'}
-            <Icon name="arrowDown" size={16} />
-          </a>
-          <a
-            href={profile.contacts.github}
-            target="_blank"
-            rel="me noopener noreferrer"
-            aria-label="GitHub"
-            title="GitHub"
-            class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-card text-fg transition hover:border-accent hover:text-accent"
-          >
-            <Icon name="github" size={18} />
-          </a>
-          <a
-            href={`mailto:${profile.contacts.email}`}
-            aria-label={profile.contacts.email}
-            title={profile.contacts.email}
-            class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-card text-fg transition hover:border-accent hover:text-accent"
-          >
-            <Icon name="mail" size={18} />
-          </a>
-        </div>
-      </div>
-
-      <!-- 关键数据卡：HR 3 秒内看到可量化的成果 -->
-      <dl class="grid grid-cols-2 gap-3">
-        {
-          profile.metrics.map((metric) => (
-            <div class="resume-card rounded-2xl border border-line p-4 sm:p-5">
-              <dt class="text-xs font-medium text-muted">{metric.label[lang]}</dt>
-              <dd class="mt-1.5 text-2xl font-bold tracking-tight text-fg sm:text-3xl">{metric.value[lang]}</dd>
-              <dd class="mt-1 text-[11px] leading-4 text-muted">{metric.detail[lang]}</dd>
-            </div>
-          ))
-        }
-      </dl>
-    </div>
-
-    <a
-      href="#about"
-      aria-label={lang === 'zh' ? '向下滚动查看关于我' : 'Scroll to About'}
-      class="absolute bottom-6 left-1/2 z-10 inline-flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full border border-line bg-card text-muted transition hover:text-accent"
-    >
-      <Icon name="chevronDown" size={18} />
-    </a>
-  </section>
-
-  <!-- 第 2 屏：关于我 -->
-  <section id="about" class="relative z-10 w-full border-t border-line bg-bg px-4 py-20 sm:px-6">
-    <div class="mx-auto max-w-3xl text-center">
-      <h2 class="text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-        {lang === 'zh' ? '关于我' : 'About Me'}
-      </h2>
-      <span aria-hidden="true" class="mx-auto mt-3.5 block h-0.5 w-9 rounded-full bg-accent"></span>
-
-      <ul class="mt-7 flex flex-wrap justify-center gap-2">
-        {
-          identityTags.map((tag) => (
-            <li class="rounded-full border border-line bg-surface px-3.5 py-1 text-xs font-medium text-muted">
-              {tag}
-            </li>
-          ))
-        }
-      </ul>
-
-      <div class="mx-auto mt-8 max-w-2xl space-y-4 text-sm leading-8 text-fg/85 sm:text-base">
-        {
-          lang === 'zh' ? (
-            <>
-              <p>我是啃啃，一名常驻福州的全栈与 AI 应用开发者。</p>
-              <p>
-                白天的核心精力放在商业级 AI 创作平台的架构与迭代，业余则喜欢折腾跨平台运维客户端和纯原生远控工具——比起堆叠概念，我更在意代码边界清晰、首帧无卡顿、以及用起来真正顺手。
-              </p>
-              <p class="text-muted">
-                如果你是来逛作品的，下面是我最花心思的几个项目；如果是招聘或业务合作，可以直接切到顶部「标准简历」。请多指教！
-              </p>
-            </>
-          ) : (
-            <>
-              <p>I’m Ken, a full-stack and AI application developer based in Fuzhou, China.</p>
-              <p>
-                By day I architect and ship commercial AI creation platforms; on the side I build cross-platform ops tools and pure-native remote streaming software. I care about clean boundaries, instant responsiveness and software that simply feels good to use.
-              </p>
-              <p class="text-muted">
-                Browse my flagship works below — or switch to the Standard Resume for hiring details and printable PDF export.
-              </p>
-            </>
-          )
-        }
-      </div>
-    </div>
-  </section>
-
-  <!-- 第 3 屏：我的作品 -->
-  <section id="works" class="relative z-10 w-full border-t border-line bg-surface px-4 py-20 sm:px-6">
-    <div class="mx-auto w-full max-w-5xl">
-      <div class="text-center">
-        <h2 class="text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-          {lang === 'zh' ? '我的作品' : 'My Works'}
-        </h2>
-        <span aria-hidden="true" class="mx-auto mt-3.5 block h-0.5 w-9 rounded-full bg-accent"></span>
-      </div>
-
-      <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {
-          mainWorks.map((project) => {
-            const cover = coverStyles[project.slug];
-            const previewImg = project.media?.poster ?? project.media?.screenshots?.[0]?.src;
-            return (
-              <a
-                href={`${projectPrefix}${project.slug}/`}
-                class="resume-card group flex flex-col overflow-hidden rounded-2xl border border-line"
-              >
-                <div
-                  class:list={[
-                    'relative flex aspect-video items-center justify-center overflow-hidden border-b border-line',
-                    !previewImg && (cover?.bg ?? 'bg-surface'),
-                  ]}
-                >
-                  {previewImg ? (
-                    <img
-                      src={previewImg}
-                      alt=""
-                      class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div
-                      class:list={[
-                        'relative z-10 flex h-20 w-20 items-center justify-center rounded-2xl p-3.5 transition duration-300 group-hover:scale-105',
-                        cover?.iconBg ?? 'bg-white shadow-md',
-                      ]}
-                    >
-                      {project.logo ? (
-                        <img
-                          src={cover?.useDarkLogo && project.logoDark ? project.logoDark : project.logo}
-                          alt=""
-                          class="h-full w-full object-contain"
-                          loading="lazy"
-                        />
-                      ) : (
-                        <span class="text-accent">
-                          <Icon name={project.icon} size={36} />
-                        </span>
-                      )}
-                    </div>
-                  )}
-                  {cover?.tag && (
-                    <span class="absolute top-3 left-3 rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
-                      {cover.tag}
-                    </span>
-                  )}
-                </div>
-
-                <div class="flex flex-1 flex-col justify-between p-5">
-                  <div>
-                    <h3 class="flex items-center justify-between gap-2 text-base font-semibold text-fg transition group-hover:text-accent">
-                      {project.title[lang].split(' — ')[0]}
-                      <Icon name="arrowUpRight" size={16} class="text-muted transition group-hover:text-accent" />
-                    </h3>
-                    <p class="mt-1.5 line-clamp-2 text-xs leading-5 text-muted">{project.tagline[lang]}</p>
-                  </div>
-                  {project.tech && (
-                    <ul class="mt-4 flex flex-wrap gap-1.5">
-                      {project.tech.slice(0, 3).map((item) => (
-                        <li>
-                          <TechBadge label={item} size="xs" />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {project.status && (
-                    <p class="mt-3 inline-flex items-center gap-1.5 text-[11px] text-muted">
-                      <Icon name="rocket" size={12} />
-                      {project.status[lang]}
-                    </p>
-                  )}
-                </div>
-              </a>
-            );
-          })
-        }
-
-        <OtherWorksModal client:load lang={lang} works={archiveWorks} />
-      </div>
-    </div>
-  </section>
-
-  <!-- 第 4 屏：折腾足迹与联系收尾 -->
-  <section id="milestones" class="relative z-10 w-full border-t border-line bg-bg px-4 py-20 sm:px-6">
-    <div class="mx-auto w-full max-w-5xl">
-      <div class="text-center">
-        <h2 class="text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-          {lang === 'zh' ? '折腾足迹' : 'Milestones'}
-        </h2>
-        <span aria-hidden="true" class="mx-auto mt-3.5 block h-0.5 w-9 rounded-full bg-accent"></span>
-      </div>
-
-      <ol class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {
-          milestones.map((item) => (
-            <li class="resume-card rounded-2xl border border-line p-5">
-              <p class="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-accent">
-                <Icon name="milestone" size={13} />
-                {item.date}
-              </p>
-              <h3 class="mt-2 text-sm font-semibold text-fg">{item.title}</h3>
-              <p class="mt-2 text-xs leading-5 text-muted">{item.desc}</p>
-            </li>
-          ))
-        }
-      </ol>
-
-      <div class="resume-card mt-14 rounded-2xl border border-line p-8 text-center sm:p-10">
-        <h3 class="text-xl font-bold tracking-tight text-fg sm:text-2xl">{t('landing.ctaTitle')}</h3>
-        <p class="mx-auto mt-2 max-w-xl text-sm text-muted">{t('landing.ctaDesc')}</p>
-        <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <a
-            href={resumeUrl}
-            class="btn-primary inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 dark:text-bg"
-          >
-            <Icon name="fileText" size={15} />
-            {t('landing.openResume')}
-          </a>
-          <a
-            href={profile.contacts.github}
-            target="_blank"
-            rel="me noopener noreferrer"
-            class="inline-flex items-center gap-2 rounded-lg border border-line bg-card px-4 py-2 text-sm text-fg transition hover:border-accent hover:text-accent"
-          >
-            <Icon name="github" size={15} />
-            GitHub
-          </a>
-          <a
-            href={`mailto:${profile.contacts.email}`}
-            class="inline-flex items-center gap-2 rounded-lg border border-line bg-card px-4 py-2 text-sm text-fg transition hover:border-accent hover:text-accent"
-          >
-            <Icon name="mail" size={15} />
-            {profile.contacts.email}
-          </a>
-          <QrShareModal client:load lang={lang} />
-        </div>
-      </div>
-
-      <!-- 纸飞机跟随鼠标 + 底部液态玻璃水晶球传送门 -->
-      <PaperPlanePortal client:load lang={lang} playUrl={playUrl} tvUrl={tvUrl} />
-    </div>
-  </section>
+  <LandingShowcase
+    client:load
+    lang={lang}
+    name={profile.name[lang]}
+    role={profile.role[lang]}
+    openTo={profile.openTo[lang]}
+    intro={profile.intro[lang]}
+    location={profile.location[lang]}
+    graduation={profile.graduation[lang]}
+    email={profile.contacts.email}
+    githubUrl={profile.contacts.github}
+    resumeUrl={resumeUrl}
+    playUrl={playUrl}
+    tvUrl={tvUrl}
+    openResumeLabel={t('landing.openResume')}
+    ctaTitle={t('landing.ctaTitle')}
+    ctaDesc={t('landing.ctaDesc')}
+    identityTags={identityTags}
+    metrics={profile.metrics.map((m) => ({
+      value: m.value[lang],
+      label: m.label[lang],
+      detail: m.detail[lang],
+    }))}
+    works={works}
+    archiveWorks={archiveWorks}
+    milestones={milestones}
+  />
 </BaseLayout>

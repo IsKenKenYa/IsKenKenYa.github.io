@@ -5,29 +5,27 @@ import '@fontsource/fira-code/700.css';
 import '../styles/global.css';
 import { resume } from '../data/resume';
 import { useTranslations } from '../i18n/utils';
-import type { Lang } from '../i18n/ui';
+import { langCode, type Lang } from '../i18n/ui';
 import CommandPalette, { type CommandItem } from '../components/CommandPalette';
 import HudDecorations from '../components/HudDecorations.astro';
 import Icon from '../components/Icon.astro';
-import LangSwitch from '../components/LangSwitch.astro';
-import LiquidGlassCanvas from '../components/LiquidGlassCanvas';
-import LiquidGlassFilter from '../components/LiquidGlassFilter';
 import ScrollEnhancements from '../components/ScrollEnhancements';
-import ThemeToggle, { THEME_IDS, type ThemeId } from '../components/ThemeToggle';
+import { SiteGlassDock, SiteGlassHeader, type ActiveWorld } from '../components/SiteGlassChrome';
+import { THEME_IDS, type ThemeId } from '../components/ThemeToggle';
 
 interface Props {
   lang: Lang;
   title: string;
   description: string;
-  /** 当前所在顶层视图，用于高亮顶栏导航胶囊 */
-  activePage?: 'overview' | 'resume' | 'play' | 'tv' | 'project';
-  /** 介绍页等需要全宽分屏时开启，移除 main 的最大宽度限制 */
+  /** 当前所在顶层视图，用于高亮液态玻璃导航栏 */
+  activePage?: ActiveWorld;
+  /** 介绍页与互动世界全宽布局，移除 main 的最大宽度限制 */
   fullBleed?: boolean;
   /** 对应语言版本的地址（给右上角语言切换和 hreflang 用） */
   altUrl?: string;
 }
 
-const { lang, title, description, activePage, fullBleed = false, altUrl } = Astro.props;
+const { lang, title, description, activePage = 'overview', fullBleed = false, altUrl } = Astro.props;
 const t = useTranslations(lang);
 const homeUrl = lang === 'zh' ? '/' : '/en/';
 const resumeUrl = lang === 'zh' ? '/resume/' : '/en/resume/';
@@ -35,6 +33,7 @@ const playUrl = lang === 'zh' ? '/play/' : '/en/play/';
 const tvUrl = lang === 'zh' ? '/tv/' : '/en/tv/';
 const isDarkStage = activePage === 'play' || activePage === 'tv';
 const htmlLang = lang === 'zh' ? 'zh-CN' : 'en';
+const altCode = lang === 'zh' ? langCode.en : langCode.zh;
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
 const altCanonicalUrl = altUrl ? new URL(altUrl, Astro.site) : undefined;
 const { profile } = resume;
@@ -55,14 +54,24 @@ const themeHints = Object.fromEntries(
   THEME_IDS.map((id) => [id, t(`themeHint.${themeKey[id]}`)]),
 ) as Record<ThemeId, string>;
 
+const resumeSections =
+  activePage === 'resume'
+    ? [
+        { href: '#skills', label: t('nav.skills') },
+        { href: '#experience', label: t('nav.experience') },
+        { href: '#projects', label: t('nav.projects') },
+        { href: '#education', label: t('nav.education') },
+      ]
+    : undefined;
+
 const projectPrefix = lang === 'zh' ? '/projects/' : '/en/projects/';
 const commandItems: CommandItem[] = [
   {
     id: 'page-overview',
     group: 'Page',
     title: t('nav.overview'),
-    subtitle: lang === 'zh' ? '个人介绍与代表作展示页' : 'Personal showcase & flagship work',
-    keywords: 'home overview landing intro',
+    subtitle: lang === 'zh' ? '液态玻璃个人主页、代表作与水晶球传送门' : 'Liquid Glass showcase, flagship works & crystal portal',
+    keywords: 'home overview landing intro glass',
     href: homeUrl,
   },
   {
@@ -85,7 +94,7 @@ const commandItems: CommandItem[] = [
     id: 'page-tv',
     group: 'World',
     title: t('nav.tv'),
-    subtitle: lang === 'zh' ? '复古 CRT 电视墙 + 手持液态玻璃遥控器换台看作品' : 'Retro CRT television wall + handheld remote control',
+    subtitle: lang === 'zh' ? '满屏 CRT 电视墙房间 + 液态玻璃遥控器换台看作品' : 'CRT television wall room + liquid glass remote control',
     keywords: 'tv crt video remote showcase',
     href: tvUrl,
   },
@@ -183,7 +192,7 @@ const commandItems: CommandItem[] = [
 ---
 
 <!doctype html>
-<html lang={htmlLang} data-theme="clean">
+<html lang={htmlLang} data-theme="glass">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -223,7 +232,7 @@ const commandItems: CommandItem[] = [
       })}
     />
     <script is:inline define:vars={{ validThemes: THEME_IDS }}>
-      // 首屏渲染前自动跟随系统深浅色；并监听系统主题实时变化（含液态玻璃亮/暗自适应）
+      // 默认开启 WebGL2 液态玻璃主题，自动跟随系统深浅色并监听实时变化
       (() => {
         const valid = validThemes;
         const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -232,7 +241,7 @@ const commandItems: CommandItem[] = [
           try {
             saved = localStorage.getItem('resume-theme');
           } catch {}
-          const theme = saved && valid.includes(saved) ? saved : mq.matches ? 'dark' : 'clean';
+          const theme = saved && valid.includes(saved) ? saved : 'glass';
           const isDark = theme === 'dark' || theme === 'code-dark' || (theme === 'glass' && mq.matches);
           document.documentElement.dataset.theme = theme;
           document.documentElement.classList.toggle('dark', isDark);
@@ -246,180 +255,84 @@ const commandItems: CommandItem[] = [
     </script>
   </head>
   <body class="flex min-h-dvh flex-col bg-bg text-fg antialiased">
-    <LiquidGlassFilter client:load />
-
     <a href="#main-content" class="skip-link print:hidden">
       {lang === 'zh' ? '跳到正文' : 'Skip to content'}
     </a>
-    <LiquidGlassCanvas client:load />
+
     <ScrollEnhancements
       client:load
       backToTopLabel={lang === 'zh' ? '回到顶部' : 'Back to top'}
     />
     <HudDecorations />
 
-    <!-- 悬浮液态毛玻璃顶栏（全屏壁纸顶部通透悬浮，滚动后自动切换主题毛玻璃胶囊） -->
-    <div
-      class:list={[
-        'z-20 w-full px-3 pt-2.5 sm:px-5 print:hidden',
-        fullBleed ? 'fixed inset-x-0 top-0' : 'sticky top-0',
-      ]}
-    >
-      <header
-        id="site-header"
-        data-hero-overlay={fullBleed ? 'true' : undefined}
-        class:list={[
-          'glass-bar mx-auto flex h-13 max-w-5xl items-center justify-between gap-2 rounded-2xl px-3.5 sm:px-5',
-          fullBleed && 'glass-bar-hero',
-        ]}
-      >
-        <div class="flex items-center gap-3">
-          <a href={homeUrl} class="flex items-center gap-1.5 text-sm font-semibold tracking-tight">
-            <span class="terminal-only-inline font-mono text-muted">~/</span>
-            <span class="brand-mark flex h-7 w-7 items-center justify-center rounded-lg bg-accent text-xs font-bold text-white dark:text-bg">
-              {profile.name[lang].slice(0, 1)}
-            </span>
-            <span class="hidden sm:inline">{profile.name[lang]}</span>
-            <span class="terminal-only-inline font-mono text-accent">$</span>
-          </a>
+    <!-- 顶部液态玻璃控制栏（GlassButton / GlassButtonGroup / GlassMenu） -->
+    <SiteGlassHeader
+      client:load
+      lang={lang}
+      brandName={profile.name[lang]}
+      activePage={activePage}
+      homeUrl={homeUrl}
+      altUrl={altUrl}
+      altCode={altCode}
+      themeLabels={themeLabels}
+      themeAriaLabel={t('theme.label')}
+      searchLabel={t('action.search')}
+      resumeSections={resumeSections}
+    />
 
-          <!-- 介绍页、标准简历与互动世界并列切换 -->
-          <nav
-            aria-label="Primary"
-            class="nav-pill-group flex items-center rounded-xl border border-line bg-surface/80 p-0.5 text-xs"
-          >
-            <a
-              href={homeUrl}
-              aria-current={activePage === 'overview' ? 'page' : undefined}
-              class:list={[
-                'rounded-lg px-2.5 py-1 font-medium transition',
-                activePage === 'overview'
-                  ? 'nav-pill-active bg-card text-fg shadow-xs'
-                  : 'nav-muted text-muted hover:text-fg',
-              ]}
-            >
-              {t('nav.overview')}
-            </a>
-            <a
-              href={resumeUrl}
-              aria-current={activePage === 'resume' ? 'page' : undefined}
-              class:list={[
-                'rounded-lg px-2.5 py-1 font-medium transition',
-                activePage === 'resume'
-                  ? 'nav-pill-active bg-card text-fg shadow-xs'
-                  : 'nav-muted text-muted hover:text-fg',
-              ]}
-            >
-              {t('nav.resume')}
-            </a>
-            <a
-              href={playUrl}
-              aria-current={activePage === 'play' ? 'page' : undefined}
-              class:list={[
-                'hidden rounded-lg px-2.5 py-1 font-medium transition sm:inline-block',
-                activePage === 'play'
-                  ? 'nav-pill-active bg-card text-fg shadow-xs'
-                  : 'nav-muted text-muted hover:text-fg',
-              ]}
-            >
-              {t('nav.play')}
-            </a>
-            <a
-              href={tvUrl}
-              aria-current={activePage === 'tv' ? 'page' : undefined}
-              class:list={[
-                'hidden rounded-lg px-2.5 py-1 font-medium transition sm:inline-block',
-                activePage === 'tv'
-                  ? 'nav-pill-active bg-card text-fg shadow-xs'
-                  : 'nav-muted text-muted hover:text-fg',
-              ]}
-            >
-              {t('nav.tv')}
-            </a>
-          </nav>
-        </div>
-
-        <div class="flex items-center gap-1.5 sm:gap-2.5">
-          {
-            activePage === 'resume' && (
-              <nav class="hidden items-center gap-0.5 text-xs lg:flex" aria-label="Sections">
-                <a
-                  href="#skills"
-                  class="rounded-md px-2 py-1 text-muted transition hover:bg-surface hover:text-fg"
-                >
-                  {t('nav.skills')}
-                </a>
-                <a
-                  href="#experience"
-                  class="rounded-md px-2 py-1 text-muted transition hover:bg-surface hover:text-fg"
-                >
-                  {t('nav.experience')}
-                </a>
-                <a
-                  href="#projects"
-                  class="rounded-md px-2 py-1 text-muted transition hover:bg-surface hover:text-fg"
-                >
-                  {t('nav.projects')}
-                </a>
-                <a
-                  href="#education"
-                  class="rounded-md px-2 py-1 text-muted transition hover:bg-surface hover:text-fg"
-                >
-                  {t('nav.education')}
-                </a>
-              </nav>
-            )
-          }
-
-          <CommandPalette
-            client:load
-            items={commandItems}
-            placeholder={
-              lang === 'zh'
-                ? '搜索项目、技能（如 Rust / Flutter / MCP）、视角或主题…'
-                : 'Search projects, skills (Rust / Flutter / MCP), lens or theme…'
-            }
-            emptyText={lang === 'zh' ? '未找到匹配项' : 'No matching results'}
-            triggerLabel={t('action.search')}
-          />
-          <ThemeToggle client:load labels={themeLabels} hints={themeHints} ariaLabel={t('theme.label')} />
-          <LangSwitch lang={lang} altUrl={altUrl} />
-        </div>
-      </header>
-    </div>
-
-    {
-      fullBleed && !isDarkStage && (
-        <script is:inline>
-          // 首页滚出首屏壁纸后，顶栏自动从透明深色玻璃切换为当前主题毛玻璃
-          (() => {
-            const header = document.getElementById('site-header');
-            if (!header) return;
-            const update = () => {
-              const overHero = window.scrollY < Math.max(120, window.innerHeight - 120);
-              header.classList.toggle('glass-bar-hero', overHero);
-            };
-            update();
-            window.addEventListener('scroll', update, { passive: true });
-            window.addEventListener('resize', update, { passive: true });
-          })();
-        </script>
-      )
-    }
+    <!-- 全局命令面板（⌘K 与顶部玻璃搜索键触发） -->
+    <CommandPalette
+      client:load
+      hideTrigger={true}
+      items={commandItems}
+      placeholder={
+        lang === 'zh'
+          ? '搜索项目、技能（如 Rust / Flutter / MCP）、视角或主题…'
+          : 'Search projects, skills (Rust / Flutter / MCP), lens or theme…'
+      }
+      emptyText={lang === 'zh' ? '未找到匹配项' : 'No matching results'}
+      triggerLabel={t('action.search')}
+    />
 
     <main
       id="main-content"
       class:list={[
         'w-full flex-1 print:max-w-none print:py-0',
-        fullBleed ? '' : 'mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10',
+        fullBleed ? '' : 'mx-auto max-w-5xl px-4 pt-20 pb-10 sm:px-6 sm:pt-24 sm:pb-12',
       ]}
     >
       <slot />
     </main>
 
-    <footer class="relative z-10 border-t border-line bg-bg pt-6 pb-20 lg:pb-6 print:hidden">
+    <!-- 底部悬浮液态玻璃主导航（GlassTabBar）与全局玻璃提示（GlassToaster） -->
+    <SiteGlassDock
+      client:load
+      lang={lang}
+      activePage={activePage}
+      homeUrl={homeUrl}
+      resumeUrl={resumeUrl}
+      playUrl={playUrl}
+      tvUrl={tvUrl}
+      labels={{
+        overview: t('nav.overview'),
+        resume: t('nav.resume'),
+        play: t('nav.play'),
+        tv: t('nav.tv'),
+      }}
+      live={isDarkStage}
+    />
+
+    <footer
+      class:list={[
+        'relative z-10 border-t border-line pt-6 pb-28 print:hidden',
+        isDarkStage ? 'border-white/10 bg-[#05070d] text-white/60' : 'bg-bg/85 backdrop-blur-md',
+      ]}
+    >
       <div
-        class="mx-auto flex max-w-5xl flex-col gap-2 px-4 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6"
+        class:list={[
+          'mx-auto flex max-w-5xl flex-col gap-2 px-4 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6',
+          isDarkStage ? 'text-slate-300' : 'text-muted',
+        ]}
       >
         <p>© {new Date().getFullYear()} {profile.name[lang]} · {t('footer.built')}</p>
         <div class="flex flex-wrap items-center gap-4">

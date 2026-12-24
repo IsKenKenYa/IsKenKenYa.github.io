@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ICON } from '../data/icons';
+import { GlassButton } from './liquid-glass';
 
 interface Props {
   backToTopLabel: string;
@@ -30,28 +30,19 @@ export default function ScrollEnhancements({ backToTopLabel }: Props) {
       }
     };
 
-    // 液态玻璃主题下为卡片与顶栏注入指针镜面高光坐标
-    const onPointerMove = (e: PointerEvent) => {
-      if (document.documentElement.dataset.theme !== 'glass') return;
-      document.documentElement.style.setProperty('--ptr-x', `${e.clientX}px`);
-      document.documentElement.style.setProperty('--ptr-y', `${e.clientY}px`);
-    };
-
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
     return () => {
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('pointermove', onPointerMove);
     };
   }, []);
 
   return (
     <>
-      {/* 顶部极细阅读进度条 */}
+      {/* 顶部阅读进度条 */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 z-30 h-0.5 bg-transparent print:hidden"
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 h-0.5 bg-transparent print:hidden"
       >
         <div
           className="h-full bg-accent transition-[width] duration-75 ease-out"
@@ -59,17 +50,30 @@ export default function ScrollEnhancements({ backToTopLabel }: Props) {
         />
       </div>
 
-      {/* 平滑回到顶部毛玻璃圆钮 */}
+      {/* 回到顶部液态玻璃圆形按钮（避开底部悬浮 GlassTabBar） */}
       {showTop && (
-        <button
-          type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          aria-label={backToTopLabel}
-          title={backToTopLabel}
-          className="glass-bar fixed right-5 bottom-6 z-30 inline-flex h-10 w-10 items-center justify-center rounded-full text-fg transition hover:text-accent active:scale-95 print:hidden"
-        >
-          <span aria-hidden="true" className={`${ICON.arrowUp} size-4`} />
-        </button>
+        <div className="fixed right-5 bottom-24 z-30 print:hidden">
+          <GlassButton
+            size="md"
+            surface="liquid"
+            aria-label={backToTopLabel}
+            title={backToTopLabel}
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="w-10 !px-0"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="m18 15-6-6-6 6" />
+            </svg>
+          </GlassButton>
+        </div>
       )}
     </>
   );

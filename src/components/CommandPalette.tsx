@@ -23,9 +23,16 @@ interface Props {
   placeholder: string;
   emptyText: string;
   triggerLabel: string;
+  hideTrigger?: boolean;
 }
 
-export default function CommandPalette({ items, placeholder, emptyText, triggerLabel }: Props) {
+export default function CommandPalette({
+  items,
+  placeholder,
+  emptyText,
+  triggerLabel,
+  hideTrigger = false,
+}: Props) {
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -57,8 +64,13 @@ export default function CommandPalette({ items, placeholder, emptyText, triggerL
         }
       }
     };
+    const onOpenEvent = () => openDialog();
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('open-command-palette', onOpenEvent);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('open-command-palette', onOpenEvent);
+    };
   }, []);
 
   // Safari 不支持原生 closedby="any" 时的兜底点击遮罩关闭
@@ -146,16 +158,18 @@ export default function CommandPalette({ items, placeholder, emptyText, triggerL
 
   return (
     <>
-      <button
-        type="button"
-        onClick={openDialog}
-        aria-label={triggerLabel}
-        title={`${triggerLabel} (⌘K / Ctrl+K)`}
-        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2 text-xs text-muted transition hover:border-accent hover:text-accent print:hidden"
-      >
-        <span aria-hidden="true" className={`${ICON.search} size-4`} />
-        <kbd className="hidden font-mono text-[11px] sm:inline">⌘K</kbd>
-      </button>
+      {!hideTrigger && (
+        <button
+          type="button"
+          onClick={openDialog}
+          aria-label={triggerLabel}
+          title={`${triggerLabel} (⌘K / Ctrl+K)`}
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2 text-xs text-muted transition hover:border-accent hover:text-accent print:hidden"
+        >
+          <span aria-hidden="true" className={`${ICON.search} size-4`} />
+          <kbd className="hidden font-mono text-[11px] sm:inline">⌘K</kbd>
+        </button>
+      )}
 
       <dialog
         ref={dialogRef}

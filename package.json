@@ -20,6 +20,8 @@
     "@iconify-json/simple-icons": "^1.2.107",
     "@iconify/tailwind4": "^1.2.3",
     "@tailwindcss/vite": "^4.3.5",
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
     "astro": "^7.5.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
