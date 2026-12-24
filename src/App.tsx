@@ -249,7 +249,11 @@ function AppShell() {
   const altCode = lang === 'zh' ? langCode.en : langCode.zh;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-bg text-fg antialiased">
+    <div
+      className={`flex min-h-dvh flex-col antialiased ${
+        isDarkStage ? 'bg-[#04060b] text-white' : 'bg-bg text-fg'
+      }`}
+    >
       <a href="#main-content" data-glass-skip="" className="skip-link print:hidden">
         {lang === 'zh' ? '跳到正文' : 'Skip to content'}
       </a>
@@ -269,6 +273,7 @@ function AppShell() {
         themeAriaLabel={t('theme.label')}
         searchLabel={t('action.search')}
         resumeSections={resumeSections}
+        darkStage={isDarkStage}
       />
 
       {/* 全局命令面板（首次触发 ⌘K / 搜索键才按需加载） */}
@@ -364,6 +369,7 @@ function AppShell() {
           play: t('nav.play'),
           tv: t('nav.tv'),
         }}
+        darkStage={isDarkStage}
       />
 
       <LazyGlassToaster title={lang === 'zh' ? '提示' : 'Notifications'} />

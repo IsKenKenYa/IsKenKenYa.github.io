@@ -506,6 +506,7 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
   return (
     <GlassSurfaceProvider surface="liquid">
       <div
+        data-dark-stage=""
         className="dark relative min-h-dvh overflow-x-hidden bg-[#04060b] px-4 pt-16 pb-32 text-white sm:px-6"
         style={{
           backgroundImage: powered

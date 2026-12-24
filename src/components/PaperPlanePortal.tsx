@@ -224,6 +224,7 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
 
       <section
         id="portal"
+        data-dark-stage=""
         className="dark relative overflow-hidden rounded-[36px] border border-white/15 bg-[#04070f] px-5 py-14 text-center text-white shadow-2xl sm:px-10 sm:py-16 print:hidden"
       >
         <canvas

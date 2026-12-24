@@ -173,7 +173,11 @@ export default function ProjectDetailView({
 
       <header className="mt-6 rounded-2xl border border-line bg-card p-6 sm:p-8 print:border-0 print:p-0">
         <div className="flex items-start gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-surface">
+          <div
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-line bg-surface ${
+              project.logo && !project.logoDark ? 'dark:bg-white/92' : ''
+            }`}
+          >
             {project.logo ? (
               project.logoDark ? (
                 <>

@@ -136,10 +136,10 @@ export default function LandingWorks({
         <div className="mx-auto max-w-6xl">
           <div className="flex flex-col items-center justify-between gap-5 text-center sm:flex-row sm:text-left">
             <div>
-              <p className="font-mono text-xs font-semibold tracking-widest text-accent uppercase">
+              <p className="landing-section-eyebrow font-mono text-xs font-semibold tracking-widest text-accent uppercase">
                 SELECTED WORKS
               </p>
-              <h2 className="mt-1.5 text-2xl font-bold tracking-tight sm:text-3xl">
+              <h2 className="landing-section-heading mt-1.5 text-2xl font-bold tracking-tight sm:text-3xl">
                 {lang === 'zh' ? '我的代表作品' : 'Featured Works'}
               </h2>
             </div>
@@ -147,6 +147,7 @@ export default function LandingWorks({
             <GlassTabs
               aria-label={lang === 'zh' ? '按方向筛选作品' : 'Filter Works by Track'}
               size="md"
+              surface={surface === 'liquid' ? 'frosted' : surface}
               value={track}
               onValueChange={(v) => setTrack(v as 'all' | TrackId)}
               options={[
@@ -290,9 +291,9 @@ export default function LandingWorks({
                         >
                           <div className="min-w-0">
                             <p className="truncate text-sm font-semibold">{work.title}</p>
-                            <p className="mt-0.5 line-clamp-1 text-xs opacity-70">{work.tagline}</p>
+                            <p className="mt-0.5 line-clamp-1 text-xs opacity-80">{work.tagline}</p>
                           </div>
-                          <span className="shrink-0 font-mono text-[10px] opacity-65">{work.status}</span>
+                          <span className="shrink-0 font-mono text-[10px] opacity-75">{work.status}</span>
                         </Link>
                       ))}
                     </div>
@@ -375,10 +376,10 @@ export default function LandingWorks({
 
           <div>
             <div className="mb-4 px-1">
-              <p className="font-mono text-xs font-semibold tracking-widest text-accent uppercase">
+              <p className="landing-section-eyebrow font-mono text-xs font-semibold tracking-widest text-accent uppercase">
                 MILESTONES
               </p>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight">
+              <h2 className="landing-section-heading mt-1 text-2xl font-bold tracking-tight">
                 {lang === 'zh' ? '折腾足迹' : 'Milestones'}
               </h2>
             </div>

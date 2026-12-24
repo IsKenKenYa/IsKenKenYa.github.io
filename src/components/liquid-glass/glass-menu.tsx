@@ -94,7 +94,7 @@ export type GlassMenuSubTriggerProps = { children?: ReactNode; className?: strin
 const ROW =
   'relative flex h-10 cursor-pointer items-center gap-2.5 rounded-2xl px-3.5 font-medium whitespace-nowrap outline-none select-none data-[disabled]:cursor-not-allowed data-[highlighted]:bg-current/10 [&_svg]:size-4 [&_svg]:shrink-0'
 /** The surface's own words: the menu's, and a submenu's. */
-const SURFACE = 'min-w-44 rounded-3xl p-1.5 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900'
+const SURFACE = 'min-w-44 rounded-3xl p-1.5 text-[15px] text-neutral-900 outline-none dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900'
 
 const icon = { 'aria-hidden': true, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
@@ -145,7 +145,7 @@ export function GlassMenuContent({ children, className = '', side = 'bottom', al
 
 /** An action. Pressing it runs `onSelect` and closes the menu. `destructive` paints it red. */
 export function GlassMenuItem({ className = '', ...rest }: GlassMenuItemProps) {
-  return <MenuItem className={`${ROW} data-[destructive]:text-red-600 group-data-[glass-tone=dark]/glass:data-[destructive]:text-red-400 ${className}`} {...rest} />
+  return <MenuItem className={`${ROW} data-[destructive]:text-red-600 dark:data-[destructive]:text-red-400 group-data-[glass-tone=dark]/glass:data-[destructive]:text-red-400 group-data-[glass-tone=light]/glass:data-[destructive]:text-red-600 ${className}`} {...rest} />
 }
 
 /** An option that is on or off: `checked` / `defaultChecked` / `onCheckedChange`. The menu stays open unless `closeOnSelect`. */
@@ -170,7 +170,7 @@ export function GlassMenuRadioGroup({ className = '', ...rest }: { className?: s
 /** One choice in a GlassMenuRadioGroup. */
 export function GlassMenuRadioItem({ children, className = '', ...rest }: GlassMenuRadioItemProps) {
   return (
-    <MenuRadioItem data-glass-item="" className={`${ROW} ${className}`} {...rest}>
+    <MenuRadioItem data-glass-item="" className={`${ROW} data-[checked]:bg-current/8 ${className}`} {...rest}>
       {children}
       <MenuItemIndicator className="ml-auto pl-4">
         <span aria-hidden className="block size-2 rounded-full bg-current" />
@@ -186,7 +186,7 @@ export function GlassMenuGroup({ className = '', ...rest }: { className?: string
 
 /** The quiet heading of a group. */
 export function GlassMenuLabel({ className = '', ...rest }: { className?: string } & Omit<ComponentProps<typeof MenuGroupLabel>, 'className' | 'render'>) {
-  return <MenuGroupLabel className={`px-3.5 pt-2 pb-1 text-xs font-medium opacity-55 select-none ${className}`} {...rest} />
+  return <MenuGroupLabel className={`px-3.5 pt-2 pb-1 text-xs font-medium opacity-65 select-none ${className}`} {...rest} />
 }
 
 /** The keys of an item's shortcut, at its end: `⌘S`. */

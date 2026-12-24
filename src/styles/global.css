@@ -45,6 +45,8 @@
   --fg: #18181b;
   --accent: #0f766e;
   --accent-soft: rgba(15, 118, 110, 0.08);
+  --tab-bar-accent: #0d5f59;
+  --tab-bar-accent-dark: #5eead4;
   --muted: #646460;
   --card: #ffffff;
   --surface: #f2f2ee;
@@ -73,6 +75,8 @@
   --fg: #0f172a;
   --accent: #0284c7;
   --accent-soft: rgba(2, 132, 199, 0.1);
+  --tab-bar-accent: #0055b3;
+  --tab-bar-accent-dark: #7dd3fc;
   --muted: #526071;
   --card: rgba(255, 255, 255, 0.84);
   --surface: #edf2f8;
@@ -100,6 +104,8 @@
   --fg: #f1f5f9;
   --accent: #38bdf8;
   --accent-soft: rgba(56, 189, 248, 0.14);
+  --tab-bar-accent: #38bdf8;
+  --tab-bar-accent-dark: #38bdf8;
   --muted: #94a3b8;
   --card: rgba(22, 27, 36, 0.8);
   --surface: #121721;
@@ -123,7 +129,9 @@
   --fg: #ececef;
   --accent: #2dd4bf;
   --accent-soft: rgba(45, 212, 191, 0.11);
-  --muted: #8e8e93;
+  --tab-bar-accent: #2dd4bf;
+  --tab-bar-accent-dark: #2dd4bf;
+  --muted: #9ca3af;
   --card: #15181b;
   --surface: #1b1f23;
   --line: rgba(255, 255, 255, 0.1);
@@ -146,16 +154,18 @@
 
 [data-theme='code-light'] {
   color-scheme: light;
-  accent-color: #00aa2c;
+  accent-color: #047829;
   --bg: #f2f2f2;
   --fg: #171717;
-  --accent: #00aa2c;
-  --accent-soft: rgba(0, 170, 44, 0.09);
+  --accent: #047829;
+  --accent-soft: rgba(4, 120, 41, 0.09);
+  --tab-bar-accent: #036622;
+  --tab-bar-accent-dark: #4ade80;
   --muted: #525252;
   --card: #ffffff;
   --surface: #eaeaea;
   --line: rgba(23, 23, 23, 0.16);
-  --grid-line: rgba(0, 170, 44, 0.09);
+  --grid-line: rgba(4, 120, 41, 0.09);
   --glass-bg: rgba(242, 242, 242, 0.76);
   --glass-border: rgba(255, 255, 255, 0.7);
   --glass-outer-border: rgba(23, 23, 23, 0.14);
@@ -164,8 +174,8 @@
     0 6px 20px -8px rgba(0, 0, 0, 0.12);
   --code-bg: #ffffff;
   --code-fg: #171717;
-  --code-muted: #666666;
-  --code-hl: rgba(0, 170, 44, 0.11);
+  --code-muted: #525252;
+  --code-hl: rgba(4, 120, 41, 0.11);
   --font-mono: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-body: var(--font-mono);
   --font-heading: var(--font-mono);
@@ -178,6 +188,8 @@
   --fg: #e6e6e6;
   --accent: #00ff41;
   --accent-soft: rgba(0, 255, 65, 0.1);
+  --tab-bar-accent: #00ff41;
+  --tab-bar-accent-dark: #00ff41;
   --muted: #9ca3af;
   --card: #111311;
   --surface: #161b16;
@@ -205,6 +217,8 @@
   --fg: #1f1a14;
   --accent: #b42318;
   --accent-soft: rgba(180, 35, 24, 0.08);
+  --tab-bar-accent: #9f1c14;
+  --tab-bar-accent-dark: #fca5a5;
   --muted: #6b6152;
   --card: #fbf8f1;
   --surface: #ece4d2;
@@ -229,6 +243,8 @@
   --fg: #111111;
   --accent: #2f3bff;
   --accent-soft: rgba(47, 59, 255, 0.12);
+  --tab-bar-accent: #2f3bff;
+  --tab-bar-accent-dark: #93c5fd;
   --muted: #4a4a4a;
   --card: #ffffff;
   --surface: #ffe9a8;
@@ -428,7 +444,7 @@ dialog::backdrop {
 }
 
 :is([data-theme='clean'], [data-theme='glass']) .hero-status-pill {
-  background-color: rgba(15, 23, 42, 0.38);
+  background-color: rgba(15, 23, 42, 0.5);
   -webkit-backdrop-filter: blur(12px) saturate(150%);
   backdrop-filter: blur(12px) saturate(150%);
   border-color: rgba(255, 255, 255, 0.24);
@@ -439,27 +455,102 @@ dialog::backdrop {
   color: #7dd3fc;
 }
 
-:is([data-theme='clean'], [data-theme='glass']) .landing-over-wallpaper #works h2,
-:is([data-theme='clean'], [data-theme='glass']) .landing-over-wallpaper #about > div > div > div h2 {
+:is([data-theme='clean'], [data-theme='glass']) .landing-over-wallpaper .landing-section-heading {
   color: #ffffff;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.32);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.36);
 }
 
-:is([data-theme='clean'], [data-theme='glass']) .landing-over-wallpaper #works .tracking-widest,
-:is([data-theme='clean'], [data-theme='glass']) .landing-over-wallpaper #about > div > div > div .tracking-widest {
+:is([data-theme='clean'], [data-theme='glass']) .landing-over-wallpaper .landing-section-eyebrow {
   color: #7dd3fc;
 }
 
 /* 默认纯净毛玻璃模式（clean）：零 WebGL2 开销，纯 GPU 合成通透毛玻璃卡片悬浮于固定壁纸之上 */
-[data-theme='clean'] .landing-over-wallpaper [data-glass-host]:not([data-glass-ready]):not(.bg-sky-600):not(.bg-slate-900):not(.bg-emerald-600):not([class*='bg-neutral-']) {
-  background-color: rgba(255, 255, 255, 0.78);
+[data-theme='clean'] .landing-over-wallpaper [data-glass-host]:not([data-glass-ready]):not([data-glass-host] [data-glass-host]):not(.bg-sky-600):not(.bg-slate-900):not(.bg-emerald-600):not([class*='bg-neutral-']) {
+  background-color: rgba(255, 255, 255, 0.82);
   -webkit-backdrop-filter: blur(20px) saturate(165%);
   backdrop-filter: blur(20px) saturate(165%);
-  border-color: rgba(255, 255, 255, 0.7);
+  border-color: rgba(255, 255, 255, 0.72);
   box-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.88),
     0 12px 32px -12px rgba(15, 23, 42, 0.28);
   color: #0f172a;
+}
+
+/* 非 WebGL2 主题下的弹出菜单与卡片色彩统一（保留 data-theme='glass' 原生 WebGL2 渲染与暗色舞台独立外观） */
+[data-theme='dark'] [data-glass-popup][data-glass-off] {
+  background: rgba(21, 24, 27, 0.92);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--fg);
+}
+
+[data-theme='code-dark'] [data-glass-popup][data-glass-off] {
+  background: rgba(17, 19, 17, 0.94);
+  border-color: rgba(0, 255, 65, 0.26);
+  color: var(--fg);
+}
+
+[data-theme='code-light'] [data-glass-popup][data-glass-off] {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: var(--line);
+  color: var(--fg);
+}
+
+[data-theme='paper'] [data-glass-popup][data-glass-off] {
+  background: rgba(251, 248, 241, 0.96);
+  border-color: var(--line);
+  color: var(--fg);
+}
+
+[data-theme='brutal'] [data-glass-popup][data-glass-off] {
+  background: #ffffff;
+  border: 2px solid #111111;
+  box-shadow: 4px 4px 0 0 #111111;
+  color: #111111;
+}
+
+:is([data-theme='dark'], [data-theme='code-dark'], [data-theme='code-light'], [data-theme='paper']) [data-glass-host]:not([data-glass-ready]):not([data-dark-stage] *):not([data-dark-stage]):not([data-glass-host] [data-glass-host]):not([role='radiogroup']):not(.bg-sky-600):not(.bg-slate-900):not(.bg-emerald-600):not([class*='bg-neutral-']) {
+  background-color: var(--card);
+  border-color: var(--line);
+  color: var(--fg);
+}
+
+[data-theme='brutal'] [data-glass-host]:not([data-glass-ready]):not([data-dark-stage] *):not([data-dark-stage]):not([data-glass-host] [data-glass-host]):not([role='radiogroup']):not(.bg-sky-600):not(.bg-slate-900):not(.bg-emerald-600):not([class*='bg-neutral-']) {
+  background-color: #ffffff;
+  border: 2px solid #111111;
+  box-shadow: 4px 4px 0 0 #111111;
+  color: #111111;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* 非 WebGL2 主题下的模态对话框：提高不透明度防止底层深色梯度透字 */
+[data-theme='clean'] [data-glass-dialog]:not([data-glass-ready]):not([data-dark-stage]) {
+  background-color: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+}
+
+:is([data-theme='code-light'], [data-theme='paper']) [data-glass-dialog]:not([data-glass-ready]):not([data-dark-stage]) {
+  background-color: color-mix(in srgb, var(--card) 96%, transparent);
+  border-color: var(--line);
+  color: var(--fg);
+}
+
+:is([data-theme='dark'], [data-theme='code-dark']) [data-glass-dialog]:not([data-glass-ready]):not([data-dark-stage]) {
+  background-color: color-mix(in srgb, var(--card) 95%, transparent);
+  border-color: var(--line);
+  color: var(--fg);
+}
+
+[data-theme='brutal'] [data-glass-dialog]:not([data-glass-ready]):not([data-dark-stage]) {
+  background-color: #ffffff;
+  border: 2px solid #111111;
+  box-shadow: 6px 6px 0 0 #111111;
+  color: #111111;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 [data-theme='code-light'] .hero-surface,

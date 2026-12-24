@@ -66,6 +66,7 @@ export interface SiteGlassDockProps {
     play: string;
     tv: string;
   };
+  darkStage?: boolean;
 }
 
 /**
@@ -80,6 +81,7 @@ export default function SiteGlassDock({
   playUrl,
   tvUrl,
   labels,
+  darkStage = false,
 }: SiteGlassDockProps) {
   const { navigate } = useRouter();
   const currentTab = activePage === 'project' || activePage === 'notFound' ? 'overview' : activePage;
@@ -107,7 +109,11 @@ export default function SiteGlassDock({
   };
 
   return (
-    <div data-glass-skip="" className="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-3 print:hidden">
+    <div
+      data-glass-skip=""
+      data-dark-stage={darkStage ? '' : undefined}
+      className={`pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-3 print:hidden ${darkStage ? 'dark' : ''}`}
+    >
       <div className="pointer-events-auto">
         <GlassTabBar
           aria-label={lang === 'zh' ? '主导航' : 'Primary Navigation'}

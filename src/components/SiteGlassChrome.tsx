@@ -64,7 +64,7 @@ const SWATCH: Record<ThemeId, [string, string]> = {
   dark: ['#0f1115', '#2dd4bf'],
   paper: ['#f5efe1', '#b42318'],
   brutal: ['#ffe9a8', '#2f3bff'],
-  'code-light': ['#f2f2f2', '#00aa2c'],
+  'code-light': ['#f2f2f2', '#047829'],
   'code-dark': ['#0a0a0a', '#00ff41'],
 };
 
@@ -89,6 +89,7 @@ export interface SiteGlassHeaderProps {
   themeAriaLabel: string;
   searchLabel: string;
   resumeSections?: { href: string; label: string }[];
+  darkStage?: boolean;
 }
 
 /**
@@ -107,6 +108,7 @@ export function SiteGlassHeader({
   themeAriaLabel,
   searchLabel,
   resumeSections,
+  darkStage = false,
 }: SiteGlassHeaderProps) {
   const [theme, setTheme] = useState<ThemeId>('clean');
 
@@ -132,7 +134,11 @@ export function SiteGlassHeader({
   };
 
   return (
-    <div data-glass-skip="" className="pointer-events-none fixed inset-x-0 top-0 z-30 px-3 pt-3 sm:px-5 print:hidden">
+    <div
+      data-glass-skip=""
+      data-dark-stage={darkStage ? '' : undefined}
+      className={`pointer-events-none fixed inset-x-0 top-0 z-30 px-3 pt-3 sm:px-5 print:hidden ${darkStage ? 'dark' : ''}`}
+    >
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-2">
         <div className="pointer-events-auto">
           <GlassButton
@@ -201,7 +207,7 @@ export function SiteGlassHeader({
                       <GlassMenuRadioItem key={id} value={id}>
                         <span
                           aria-hidden="true"
-                          className="relative inline-block h-4 w-4 shrink-0 rounded-full border border-black/15"
+                          className="relative inline-block h-4 w-4 shrink-0 rounded-full border border-black/15 dark:border-white/25"
                           style={{ backgroundColor: bg }}
                         >
                           <span

@@ -48,7 +48,11 @@ function ResumeProjectCard({
 }) {
   const t = useTranslations(lang);
   const logoBox = (boxCls: string, imgCls: string, iconSize: number) => (
-    <div className={`flex shrink-0 items-center justify-center border border-line bg-surface ${boxCls}`}>
+    <div
+      className={`flex shrink-0 items-center justify-center border border-line bg-surface ${
+        project.logo && !project.logoDark ? 'dark:bg-white/92' : ''
+      } ${boxCls}`}
+    >
       {project.logo ? (
         project.logoDark ? (
           <>

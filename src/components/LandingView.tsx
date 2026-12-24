@@ -23,7 +23,6 @@ const COVER_META: Record<string, { gradient: string; useDarkLogo?: boolean; tag:
   },
   visionflow: {
     gradient: 'radial-gradient(circle at 75% 20%, #38bdf8 0%, #1e3a8a 52%, #020617 100%)',
-    useDarkLogo: true,
     tag: 'Multimodal SaaS',
   },
   kenfutremote: {
@@ -199,7 +198,7 @@ export default function LandingView({
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(6,10,18,0.44) 0%, rgba(10,15,26,0.30) 50%, rgba(6,10,18,0.56) 100%)',
+              'linear-gradient(180deg, rgba(6,10,18,0.48) 0%, rgba(10,15,26,0.40) 50%, rgba(6,10,18,0.60) 100%)',
           }}
         />
       </div>

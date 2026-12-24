@@ -39,7 +39,7 @@ export default function HudDecorationsReact() {
     <div
       aria-hidden="true"
       data-glass-skip=""
-      className="terminal-only pointer-events-none fixed inset-0 z-40 hidden font-mono text-[11px] text-accent/60 md:block print:hidden"
+      className="terminal-only pointer-events-none fixed inset-0 z-[5] hidden font-mono text-[11px] text-accent/80 md:block print:hidden"
     >
       <span className="absolute top-16 left-3">SYSTEM: ONLINE</span>
       <span ref={clockRef} className="absolute top-16 right-3">

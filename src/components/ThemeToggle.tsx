@@ -11,7 +11,7 @@ const SWATCH: Record<ThemeId, [string, string]> = {
   glass: ['#dbeafe', '#0284c7'],
   paper: ['#f5efe1', '#b42318'],
   brutal: ['#ffe9a8', '#2f3bff'],
-  'code-light': ['#f2f2f2', '#00aa2c'],
+  'code-light': ['#f2f2f2', '#047829'],
   'code-dark': ['#0a0a0a', '#00ff41'],
 };
 

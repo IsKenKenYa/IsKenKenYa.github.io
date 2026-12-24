@@ -199,8 +199,8 @@ export function RangeSlider({
     <Field data-theme={theme} className="flex w-full max-w-md flex-col gap-2">
       {(label || showValue) && (
         <div className="flex items-center justify-between px-1 text-[13px] font-medium">
-          <FieldLabel className="text-neutral-900 dark:text-white">{label}</FieldLabel>
-          {showValue && <GlassCounter value={current} format={{ maximumFractionDigits: 20 }} follow className="text-neutral-500" />}
+          <FieldLabel className="text-neutral-900 dark:text-white [[data-theme=dark]_&]:text-white">{label}</FieldLabel>
+          {showValue && <GlassCounter value={current} format={{ maximumFractionDigits: 20 }} follow className="text-neutral-500 dark:text-neutral-300 [[data-theme=dark]_&]:text-neutral-300" />}
         </div>
       )}
       <Slider
@@ -211,7 +211,7 @@ export function RangeSlider({
         step={step}
         largeStep={(max - min) / 10}
         name={name}
-        className="flex items-center gap-4 text-neutral-500"
+        className="flex items-center gap-4 text-neutral-500 dark:text-neutral-400 [[data-theme=dark]_&]:text-neutral-400"
       >
         {startIcon !== 'none' && <Icon name={startIcon} size={Math.max(14, trackHeights[size] + 4)} className="relative z-10" />}
         <SliderTrack

@@ -849,7 +849,7 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
 
   return (
     <GlassSurfaceProvider surface="liquid">
-      <div className="dark relative min-h-dvh w-full overflow-hidden bg-[#040814] text-white">
+      <div data-dark-stage="" className="dark relative min-h-dvh w-full overflow-hidden bg-[#040814] text-white">
         {/* 全屏实时互动跑酷舞台 */}
         <canvas
           ref={canvasRef}
@@ -1009,7 +1009,11 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
 
         {/* 大富翁随机事件真实 GlassDialog 弹窗 */}
         <GlassDialog alert open={phase === 'event' && Boolean(activeEvent)}>
-          <GlassDialogContent optics={DARK_DIALOG_OPTICS} className="w-[min(32rem,calc(100vw-2rem))] text-white">
+          <GlassDialogContent
+            data-dark-stage=""
+            optics={DARK_DIALOG_OPTICS}
+            className="dark w-[min(32rem,calc(100vw-2rem))] border-white/20 bg-[#0c1322]/92 text-white"
+          >
             {activeEvent && (
               <>
                 <div className="flex items-center justify-between gap-2">
@@ -1072,7 +1076,11 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
 
         {/* 目标达成通关真实 GlassDialog 弹窗 */}
         <GlassDialog alert open={phase === 'goal'}>
-          <GlassDialogContent optics={DARK_DIALOG_OPTICS} className="w-[min(32rem,calc(100vw-2rem))] text-white">
+          <GlassDialogContent
+            data-dark-stage=""
+            optics={DARK_DIALOG_OPTICS}
+            className="dark w-[min(32rem,calc(100vw-2rem))] border-white/20 bg-[#0c1322]/92 text-white"
+          >
             <span className="inline-block w-fit rounded-full bg-teal-400/20 px-3 py-1 font-mono text-[11px] font-semibold text-teal-300">
               MISSION COMPLETE
             </span>
@@ -1126,7 +1134,11 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
 
         {/* 生命耗尽重开真实 GlassDialog 弹窗 */}
         <GlassDialog alert open={phase === 'gameover'}>
-          <GlassDialogContent optics={DARK_DIALOG_OPTICS} className="w-[min(28rem,calc(100vw-2rem))] text-white">
+          <GlassDialogContent
+            data-dark-stage=""
+            optics={DARK_DIALOG_OPTICS}
+            className="dark w-[min(28rem,calc(100vw-2rem))] border-white/20 bg-[#0c1322]/92 text-white"
+          >
             <GlassDialogTitle className="text-white">
               {lang === 'zh' ? '纸飞机能量耗尽啦' : 'Paper Plane Out of Power'}
             </GlassDialogTitle>
