@@ -22,6 +22,14 @@ export function isDarkTheme(theme: ThemeId) {
   return false;
 }
 
+let firaLoaded = false;
+
+export function ensureFiraCode(theme: ThemeId) {
+  if (firaLoaded || (theme !== 'code-light' && theme !== 'code-dark')) return;
+  firaLoaded = true;
+  import('../styles/fira-code.css').catch(() => {});
+}
+
 export function applyTheme(next: ThemeId) {
   const root = document.documentElement;
   root.dataset.theme = next;
@@ -29,6 +37,7 @@ export function applyTheme(next: ThemeId) {
   try {
     localStorage.setItem('resume-theme', next);
   } catch {}
+  ensureFiraCode(next);
   window.dispatchEvent(new Event('resume-theme-change'));
 }
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Lang } from '../i18n/ui';
 import { notify } from '../lib/notify';
+import { Link, useRouter } from '../lib/router';
 import { GlassActionButton } from './liquid-glass/glass-action-button';
 import { GlassButton } from './liquid-glass/glass-button';
 import {
@@ -229,6 +230,7 @@ const DARK_DIALOG_OPTICS = {
 };
 
 export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Props) {
+  const { navigate } = useRouter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [phase, setPhase] = useState<Phase>('ready');
   const [speedPreset, setSpeedPreset] = useState<SpeedPreset>('normal');
@@ -337,7 +339,7 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
 
   const pickChoice = (choice: MonopolyChoice) => {
     if (choice.goTv) {
-      window.location.href = tvUrl;
+      navigate(tvUrl);
       return;
     }
     const cur = statsRef.current;
@@ -950,7 +952,7 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
                 </GlassButtonGroupItem>
                 <GlassButtonGroupSeparator />
                 <GlassButtonGroupItem asChild>
-                  <a href={tvUrl}>{lang === 'zh' ? '电视墙' : 'TV Room'}</a>
+                  <Link href={tvUrl}>{lang === 'zh' ? '电视墙' : 'TV Room'}</Link>
                 </GlassButtonGroupItem>
               </GlassButtonGroup>
             </GlassCard>
@@ -961,11 +963,7 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
             <div className="pointer-events-auto mx-auto mt-14 max-w-xl sm:mt-20">
               <GlassCard surface="frosted" className="rounded-[34px] p-7 text-center sm:p-9">
                 <p className="font-mono text-xs font-semibold tracking-[0.2em] text-sky-300 uppercase">
-                  {phase === 'paused'
-                    ? 'PAUSED'
-                    : lang === 'zh'
-                      ? 'PAPER PLANE PARKOUR · MONOPOLY'
-                      : 'PAPER PLANE PARKOUR · MONOPOLY'}
+                  {phase === 'paused' ? 'PAUSED' : 'PAPER PLANE PARKOUR · MONOPOLY'}
                 </p>
                 <h1 className="mt-2.5 text-2xl font-bold tracking-tight sm:text-3xl">
                   {phase === 'paused'
@@ -998,10 +996,10 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
                         : 'Launch Run'}
                   </GlassButton>
                   <GlassButton asChild size="lg">
-                    <a href={tvUrl}>{lang === 'zh' ? '直达电视机世界' : 'Enter CRT TV World'}</a>
+                    <Link href={tvUrl}>{lang === 'zh' ? '直达电视机世界' : 'Enter CRT TV World'}</Link>
                   </GlassButton>
                   <GlassButton asChild size="lg">
-                    <a href={resumeUrl}>{lang === 'zh' ? '标准简历' : 'Resume'}</a>
+                    <Link href={resumeUrl}>{lang === 'zh' ? '标准简历' : 'Resume'}</Link>
                   </GlassButton>
                 </div>
               </GlassCard>
@@ -1099,9 +1097,9 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
                     window.setTimeout(() => {
                       resolve();
                       window.setTimeout(() => {
-                        window.location.href = tvUrl;
-                      }, 360);
-                    }, 260);
+                        navigate(tvUrl);
+                      }, 280);
+                    }, 220);
                   })
                 }
               >
@@ -1119,7 +1117,7 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
                   {lang === 'zh' ? '继续无尽跑酷' : 'Keep Running'}
                 </GlassButton>
                 <GlassButton asChild size="lg">
-                  <a href={homeUrl}>{lang === 'zh' ? '回到主页' : 'Back Home'}</a>
+                  <Link href={homeUrl}>{lang === 'zh' ? '回到主页' : 'Back Home'}</Link>
                 </GlassButton>
               </div>
             </div>
@@ -1145,11 +1143,11 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
                 {lang === 'zh' ? '再来一局' : 'Play Again'}
               </GlassButton>
               <GlassButton asChild size="lg">
-                <a href={tvUrl}>{lang === 'zh' ? '逛电视机世界' : 'Visit TV World'}</a>
+                <Link href={tvUrl}>{lang === 'zh' ? '逛电视机世界' : 'Visit TV World'}</Link>
               </GlassButton>
             </div>
             <GlassButton asChild size="md" className="w-full">
-              <a href={homeUrl}>{lang === 'zh' ? '回到主页' : 'Back Home'}</a>
+              <Link href={homeUrl}>{lang === 'zh' ? '回到主页' : 'Back Home'}</Link>
             </GlassButton>
           </GlassDialogContent>
         </GlassDialog>

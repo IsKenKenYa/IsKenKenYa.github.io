@@ -1,9 +1,30 @@
 {
-  "extends": "astro/tsconfigs/strict",
-  "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist"],
   "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "jsxImportSource": "react"
-  }
+    "jsxImportSource": "react",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["vite/client"]
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts"],
+  "exclude": [
+    "dist",
+    "src/pages/**",
+    "src/glass/**",
+    "src/scripts/**",
+    "src/lib/svg-icon.ts",
+    "src/components/CodeShowreel.tsx",
+    "src/components/LiquidGlassCanvas.tsx",
+    "src/components/LiquidGlassControls.tsx",
+    "src/components/LiquidGlassFilter.tsx",
+    "src/components/OtherWorksModal.tsx",
+    "src/components/LandingShowcase.tsx"
+  ]
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Lang } from '../i18n/ui';
 import { notify } from '../lib/notify';
+import { Link } from '../lib/router';
 import { applyTheme } from './ThemeToggle';
 import { GlassButton } from './liquid-glass/glass-button';
 import {
@@ -188,9 +189,9 @@ export default function LandingHero({
                 iconPosition="start"
                 className="bg-sky-600 text-white"
               >
-                <a href={resumeUrl} data-astro-prefetch>
+                <Link href={resumeUrl}>
                   {lang === 'zh' ? '标准简历 / PDF' : 'Resume / PDF'}
-                </a>
+                </Link>
               </GlassButton>
 
               <GlassButton asChild size="lg" surface="liquid" backdrop="wallpaper" icon={<ArrowDownIcon />} iconPosition="end">

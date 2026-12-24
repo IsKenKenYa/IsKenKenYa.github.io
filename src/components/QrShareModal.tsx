@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
-import { ICON } from '../data/icons';
+import { SvgIcon } from './SvgIcon';
 import type { Lang } from '../i18n/ui';
 
 interface Props {
@@ -55,7 +55,7 @@ export default function QrShareModal({ lang }: Props) {
         onClick={() => dialogRef.current?.showModal()}
         className="inline-flex items-center gap-2 rounded-lg border border-line bg-card px-3.5 py-2 text-sm text-fg transition hover:border-accent hover:text-accent print:hidden"
       >
-        <span aria-hidden="true" className={`${ICON.qr} size-4`} />
+        <SvgIcon name="qr" size={16} />
         <span>{lang === 'zh' ? '扫码分享' : 'QR Codes'}</span>
       </button>
 
@@ -82,7 +82,7 @@ export default function QrShareModal({ lang }: Props) {
             aria-label="Close"
             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-muted transition hover:text-fg"
           >
-            <span aria-hidden="true" className={`${ICON.x} size-4`} />
+            <SvgIcon name="x" size={16} />
           </button>
         </div>
 

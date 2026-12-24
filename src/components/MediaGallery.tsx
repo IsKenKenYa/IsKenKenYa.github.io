@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ICON } from '../data/icons';
+import { SvgIcon } from './SvgIcon';
 
 export interface ScreenshotItem {
   src: string;
@@ -122,7 +122,7 @@ export default function MediaGallery({
                 aria-label="Close"
                 className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-black/75 text-white transition hover:bg-black"
               >
-                <span aria-hidden="true" className={`${ICON.x} size-4`} />
+                <SvgIcon name="x" size={16} />
               </button>
             </div>
           )}

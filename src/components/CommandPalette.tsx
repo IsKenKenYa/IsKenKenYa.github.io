@@ -1,5 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ICON } from '../data/icons';
+import { notify } from '../lib/notify';
+import { useRouter } from '../lib/router';
+import { SvgIcon } from './SvgIcon';
 import { applyTheme, type ThemeId } from './ThemeToggle';
 
 export interface CommandItem {
@@ -24,6 +26,7 @@ interface Props {
   emptyText: string;
   triggerLabel: string;
   hideTrigger?: boolean;
+  autoOpen?: boolean;
 }
 
 export default function CommandPalette({
@@ -32,7 +35,9 @@ export default function CommandPalette({
   emptyText,
   triggerLabel,
   hideTrigger = false,
+  autoOpen = false,
 }: Props) {
+  const { navigate } = useRouter();
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -65,6 +70,7 @@ export default function CommandPalette({
       }
     };
     const onOpenEvent = () => openDialog();
+    if (autoOpen) openDialog();
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('open-command-palette', onOpenEvent);
     return () => {
@@ -110,7 +116,7 @@ export default function CommandPalette({
       if (item.external) {
         window.open(item.href, '_blank', 'noopener,noreferrer');
       } else {
-        window.location.href = item.href;
+        navigate(item.href);
       }
       return;
     }
@@ -135,7 +141,10 @@ export default function CommandPalette({
         break;
       }
       case 'copy': {
-        navigator.clipboard?.writeText(item.action.value).catch(() => {});
+        navigator.clipboard
+          ?.writeText(item.action.value)
+          .then(() => notify.success(item.action?.type === 'copy' ? item.action.value : ''))
+          .catch(() => {});
         break;
       }
     }
@@ -166,7 +175,7 @@ export default function CommandPalette({
           title={`${triggerLabel} (⌘K / Ctrl+K)`}
           className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-2 text-xs text-muted transition hover:border-accent hover:text-accent print:hidden"
         >
-          <span aria-hidden="true" className={`${ICON.search} size-4`} />
+          <SvgIcon name="search" size={16} />
           <kbd className="hidden font-mono text-[11px] sm:inline">⌘K</kbd>
         </button>
       )}
@@ -178,7 +187,7 @@ export default function CommandPalette({
         className="m-auto mt-[12vh] w-[min(32rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-bg p-0 text-fg shadow-2xl print:hidden"
       >
         <div className="flex items-center gap-2.5 border-b border-line px-4 py-3">
-          <span aria-hidden="true" className={`${ICON.search} size-4 shrink-0 text-muted`} />
+          <SvgIcon name="search" size={16} className="shrink-0 text-muted" />
           <label htmlFor={inputId} className="sr-only">
             {triggerLabel}
           </label>

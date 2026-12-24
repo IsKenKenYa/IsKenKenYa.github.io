@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import type { Lang } from '../i18n/ui';
-import type { ActiveWorld } from './SiteGlassChrome';
+import { useRouter, type ActiveWorld } from '../lib/router';
 import { GlassTabBar } from './liquid-glass/glass-tab-bar';
 
 const ICON_SVG = {
@@ -81,8 +81,8 @@ export default function SiteGlassDock({
   tvUrl,
   labels,
 }: SiteGlassDockProps) {
-  const currentTab = activePage === 'project' ? 'overview' : activePage;
-  const [tab, setTab] = useState<string>(currentTab);
+  const { navigate } = useRouter();
+  const currentTab = activePage === 'project' || activePage === 'notFound' ? 'overview' : activePage;
 
   const items: { value: string; label: string; icon: ReactNode }[] = [
     { value: 'overview', label: labels.overview, icon: <HomeIcon /> },
@@ -99,12 +99,10 @@ export default function SiteGlassDock({
   };
 
   const handleTabChange = (next: string) => {
-    setTab(next);
     const target = routeMap[next];
-    if (target && next !== activePage) {
-      window.setTimeout(() => {
-        window.location.href = target;
-      }, 220);
+    if (target && next !== currentTab) {
+      // SPA 单帧切换：不刷新页面、不重启 WebGL2 上下文，GlassTabBar 放大镜透镜丝滑连续滑移
+      navigate(target);
     }
   };
 
@@ -113,7 +111,7 @@ export default function SiteGlassDock({
       <div className="pointer-events-auto">
         <GlassTabBar
           aria-label={lang === 'zh' ? '主导航' : 'Primary Navigation'}
-          value={tab}
+          value={currentTab}
           onValueChange={handleTabChange}
           surface="liquid"
           lens="liquid"

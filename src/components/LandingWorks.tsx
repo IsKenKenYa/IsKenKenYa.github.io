@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { TrackId } from '../data/resume';
 import type { Lang } from '../i18n/ui';
 import { notify } from '../lib/notify';
+import { Link } from '../lib/router';
 import {
   GlassAccordion,
   GlassAccordionContent,
@@ -218,9 +219,9 @@ export default function LandingWorks({
                       icon={<ArrowUpRightSvgIcon />}
                       className="bg-neutral-900/85 text-white dark:bg-white/90 dark:text-neutral-900"
                     >
-                      <a href={project.href} data-astro-prefetch>
+                      <Link href={project.href}>
                         {lang === 'zh' ? '查看详情' : 'Case Study'}
-                      </a>
+                      </Link>
                     </GlassButton>
                     {project.liveUrl && (
                       <GlassButton asChild size="sm" material="tinted" className="bg-sky-600 text-white">
@@ -282,7 +283,7 @@ export default function LandingWorks({
                     </GlassDialogDescription>
                     <div className="mt-2 grid max-h-[48vh] min-h-0 gap-2.5 overflow-y-auto pr-1">
                       {archiveWorks.map((work) => (
-                        <a
+                        <Link
                           key={work.slug}
                           href={work.href}
                           className="flex items-center justify-between gap-3 rounded-2xl border border-current/12 bg-current/6 px-4 py-3 text-left transition hover:bg-current/12"
@@ -292,7 +293,7 @@ export default function LandingWorks({
                             <p className="mt-0.5 line-clamp-1 text-xs opacity-70">{work.tagline}</p>
                           </div>
                           <span className="shrink-0 font-mono text-[10px] opacity-65">{work.status}</span>
-                        </a>
+                        </Link>
                       ))}
                     </div>
                     <GlassDialogFooter>
@@ -356,9 +357,9 @@ export default function LandingWorks({
               <p className="mt-1 text-xs leading-5 opacity-75">{ctaDesc}</p>
               <div className="mt-4 flex flex-wrap items-center gap-2.5">
                 <GlassButton asChild size="md" material="tinted" className="bg-sky-600 text-white">
-                  <a href={resumeUrl} data-astro-prefetch>
+                  <Link href={resumeUrl}>
                     {openResumeLabel}
-                  </a>
+                  </Link>
                 </GlassButton>
                 <GlassButton
                   size="md"

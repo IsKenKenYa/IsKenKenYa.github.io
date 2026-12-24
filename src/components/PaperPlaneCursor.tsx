@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from '../lib/router';
 
 interface TrailDot {
   x: number;
@@ -13,6 +14,7 @@ interface TrailDot {
  * - 仅在滚动接近页面底部传送门区域时才读取水晶球坐标，规避全页频繁 getBoundingClientRect。
  */
 export default function PaperPlaneCursor({ playUrl }: { playUrl: string }) {
+  const { navigate } = useRouter();
   const planeRef = useRef<HTMLDivElement>(null);
   const trailRef = useRef<HTMLCanvasElement>(null);
   const [enabled, setEnabled] = useState(false);
@@ -102,7 +104,7 @@ export default function PaperPlaneCursor({ playUrl }: { playUrl: string }) {
                 new CustomEvent('crystal-orb-warp', { cancelable: true, detail: playUrl }),
               );
               if (handled) {
-                window.location.href = playUrl;
+                navigate(playUrl);
               }
             }
           } else {
@@ -196,7 +198,7 @@ export default function PaperPlaneCursor({ playUrl }: { playUrl: string }) {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('scroll', onScroll);
     };
-  }, [enabled, playUrl]);
+  }, [enabled, navigate, playUrl]);
 
   if (!enabled) return null;
 

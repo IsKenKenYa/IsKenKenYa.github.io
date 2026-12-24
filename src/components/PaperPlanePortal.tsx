@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Lang } from '../i18n/ui';
+import { Link, useRouter } from '../lib/router';
 import { Switch } from './liquid-glass/controls/Switch';
 import { GlassActionButton } from './liquid-glass/glass-action-button';
 import { GlassButton } from './liquid-glass/glass-button';
@@ -22,6 +23,7 @@ const WARP_COLORS = ['#0b3fb8', '#0284c7', '#38bdf8', '#e0f2fe'];
  * 水晶球离屏时同步暂停 live 采样与漩涡画布重绘，保障首屏零额外负载。
  */
 export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
+  const { navigate } = useRouter();
   const orbRef = useRef<HTMLDivElement>(null);
   const vortexCanvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -33,32 +35,30 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
   const enteringRef = useRef(false);
   const pullingRef = useRef(false);
 
-  const launchToWorld = useCallback((targetUrl: string, originEl?: Element | null) => {
-    if (enteringRef.current) return;
-    enteringRef.current = true;
+  const launchToWorld = useCallback(
+    (targetUrl: string, originEl?: Element | null) => {
+      if (enteringRef.current) return;
+      enteringRef.current = true;
 
-    const showWarp = () => {
-      flushSync(() => setWarping(true));
-    };
+      const played = originEl
+        ? sweepPage({
+            ...sweepFrom(originEl),
+            from: 'center',
+            colors: WARP_COLORS,
+            work: Promise.resolve(),
+            change: () => {
+              flushSync(() => navigate(targetUrl));
+            },
+          })
+        : false;
 
-    const played = originEl
-      ? sweepPage({
-          ...sweepFrom(originEl),
-          from: 'center',
-          colors: WARP_COLORS,
-          work: Promise.resolve(),
-          change: showWarp,
-        })
-      : false;
-
-    if (!played) {
-      setWarping(true);
-    }
-
-    window.setTimeout(() => {
-      window.location.href = targetUrl;
-    }, played ? 920 : 540);
-  }, []);
+      if (!played) {
+        setWarping(true);
+        window.setTimeout(() => navigate(targetUrl), 320);
+      }
+    },
+    [navigate],
+  );
 
   useEffect(() => {
     const initial = document.documentElement.dataset.paperPlane;
@@ -319,8 +319,8 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
                 new Promise<void>((resolve) => {
                   resolve();
                   window.setTimeout(() => {
-                    window.location.href = playUrl;
-                  }, 460);
+                    navigate(playUrl);
+                  }, 320);
                 })
               }
             >
@@ -339,9 +339,9 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
                     window.setTimeout(() => {
                       resolve();
                       window.setTimeout(() => {
-                        window.location.href = tvUrl;
-                      }, 360);
-                    }, 280);
+                        navigate(tvUrl);
+                      }, 280);
+                    }, 220);
                   })
                 }
               >
@@ -349,9 +349,9 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
               </GlassActionButton>
 
               <GlassButton asChild size="lg" surface="liquid">
-                <a href={playUrl} data-astro-prefetch>
+                <Link href={playUrl}>
                   {lang === 'zh' ? '直接起飞跑酷' : 'Launch Parkour'}
-                </a>
+                </Link>
               </GlassButton>
             </div>
           </div>

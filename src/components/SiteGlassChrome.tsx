@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { Lang } from '../i18n/ui';
 import { notify } from '../lib/notify';
-import { applyTheme, THEME_IDS, type ThemeId } from './ThemeToggle';
+import { Link, type ActiveWorld } from '../lib/router';
+import { applyTheme, ensureFiraCode, THEME_IDS, type ThemeId } from './ThemeToggle';
 import { GlassButton } from './liquid-glass/glass-button';
 import {
   GlassButtonGroup,
@@ -17,8 +18,6 @@ import {
   GlassMenuRadioItem,
   GlassMenuTrigger,
 } from './liquid-glass/glass-menu';
-
-export type ActiveWorld = 'overview' | 'resume' | 'play' | 'tv' | 'project';
 
 const ICON_SVG = {
   viewBox: '0 0 24 24',
@@ -114,7 +113,10 @@ export function SiteGlassHeader({
   useEffect(() => {
     const sync = () => {
       const current = document.documentElement.dataset.theme as ThemeId | undefined;
-      if (current && THEME_IDS.includes(current)) setTheme(current);
+      if (current && THEME_IDS.includes(current)) {
+        setTheme(current);
+        ensureFiraCode(current);
+      }
     };
     sync();
     window.addEventListener('resume-theme-change', sync);
@@ -139,12 +141,12 @@ export function SiteGlassHeader({
             material="tinted"
             className="bg-slate-900 text-white"
           >
-            <a href={homeUrl} data-astro-prefetch className="font-semibold tracking-tight">
+            <Link href={homeUrl} className="font-semibold tracking-tight">
               <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-accent text-[11px] font-bold text-white dark:text-bg">
                 {brandName.slice(0, 1)}
               </span>
               <span>{brandName}</span>
-            </a>
+            </Link>
           </GlassButton>
         </div>
 
@@ -174,10 +176,10 @@ export function SiteGlassHeader({
                 <>
                   <GlassButtonGroupSeparator />
                   <GlassButtonGroupItem asChild>
-                    <a href={altUrl} hrefLang={lang === 'zh' ? 'en' : 'zh-CN'} aria-label={altCode}>
+                    <Link href={altUrl} hrefLang={lang === 'zh' ? 'en' : 'zh-CN'} aria-label={altCode}>
                       <GlobeIcon />
                       <span className="text-xs font-semibold">{altCode}</span>
-                    </a>
+                    </Link>
                   </GlassButtonGroupItem>
                 </>
               )}

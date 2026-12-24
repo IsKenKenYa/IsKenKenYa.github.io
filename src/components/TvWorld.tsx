@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Lang } from '../i18n/ui';
 import { notify } from '../lib/notify';
+import { Link } from '../lib/router';
 import { RangeSlider } from './liquid-glass/controls/RangeSlider';
 import { Switch } from './liquid-glass/controls/Switch';
 import { GlassButton } from './liquid-glass/glass-button';
@@ -530,15 +531,15 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
 
             <GlassButtonGroup size="sm" aria-label={lang === 'zh' ? '快捷跳转' : 'Quick Links'}>
               <GlassButtonGroupItem asChild>
-                <a href={playUrl}>{lang === 'zh' ? '跑酷游戏' : 'Play World'}</a>
+                <Link href={playUrl}>{lang === 'zh' ? '跑酷游戏' : 'Play World'}</Link>
               </GlassButtonGroupItem>
               <GlassButtonGroupSeparator />
               <GlassButtonGroupItem asChild>
-                <a href={resumeUrl}>{lang === 'zh' ? '标准简历' : 'Resume'}</a>
+                <Link href={resumeUrl}>{lang === 'zh' ? '标准简历' : 'Resume'}</Link>
               </GlassButtonGroupItem>
               <GlassButtonGroupSeparator />
               <GlassButtonGroupItem asChild>
-                <a href={homeUrl}>{lang === 'zh' ? '回主页' : 'Home'}</a>
+                <Link href={homeUrl}>{lang === 'zh' ? '回主页' : 'Home'}</Link>
               </GlassButtonGroupItem>
             </GlassButtonGroup>
           </GlassCard>
@@ -701,9 +702,9 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
                     )}
                     {current.slug !== 'signal-test' && (
                       <GlassButton asChild size="sm" material="tinted" className="bg-sky-600 text-white">
-                        <a href={current.detailUrl}>
+                        <Link href={current.detailUrl}>
                           {lang === 'zh' ? '查看项目详情 →' : 'Case Study →'}
-                        </a>
+                        </Link>
                       </GlassButton>
                     )}
                   </div>
@@ -767,7 +768,7 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
                     </div>
                   </div>
 
-                  {/* 真实液态玻璃电源 Switch（含无障碍标签） */}
+                  {/* 真实液态玻璃电源 Switch */}
                   <Switch
                     theme="dark"
                     size="sm"
@@ -796,7 +797,7 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
                   </GlassButtonGroup>
                 </div>
 
-                {/* 复古电视遥控器数字频道按键矩阵（零截断清晰数字键盘） */}
+                {/* 复古电视遥控器数字频道按键矩阵 */}
                 <div className="mt-4">
                   <p className="mb-2 font-mono text-[10px] tracking-widest opacity-60 uppercase">
                     {lang === 'zh' ? '频道数字键' : 'CHANNEL PAD'}
@@ -872,7 +873,7 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
                   />
                 </div>
 
-                {/* 真实液态玻璃全墙同步开关（一键让所有电视机同时播放当前频道！） */}
+                {/* 真实液态玻璃全墙同步开关 */}
                 <div className="mt-5 border-t border-white/15 pt-4">
                   <Switch
                     theme="dark"
@@ -903,7 +904,7 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
 
                 <p className="mt-4 text-center font-mono text-[10px] opacity-50">
                   {lang === 'zh'
-                    ? '快捷键：方向键换台 · 0-6 选台 · P 电源 · F 滤镜 · S 同步'
+                    ? '快捷键：方向键 · 0-6 选台 · P 电源 · F 滤镜 · S 同步'
                     : 'Keys: Arrows · 0-6 · P Power · F Filter · S Sync'}
                 </p>
               </GlassCard>
@@ -919,13 +920,7 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
                   : 'STUDIO MONITOR WALL · CLICK ANY TV TO TUNE'}
               </p>
               <span className="font-mono text-[11px] text-emerald-300/80">
-                {wallSync
-                  ? lang === 'zh'
-                    ? 'SYNC BROADCAST'
-                    : 'SYNC BROADCAST'
-                  : lang === 'zh'
-                    ? 'MULTI-CHANNEL'
-                    : 'MULTI-CHANNEL'}
+                {wallSync ? 'SYNC BROADCAST' : 'MULTI-CHANNEL'}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">

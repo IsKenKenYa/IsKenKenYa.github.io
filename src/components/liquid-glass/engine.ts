@@ -2531,6 +2531,8 @@ function createEngine(): GlassEngine | null {
     if (!img || !wallLayer.ctx) {
       wallReady = false
       sharedWall = null
+      wallCanvasDirty = true
+      hideWallCanvas()
       return
     }
     const vw = Math.max(1, document.documentElement.clientWidth || window.innerWidth)
@@ -2611,7 +2613,7 @@ function createEngine(): GlassEngine | null {
     canvas.style.inset = '0px'
     canvas.style.width = '100%'
     canvas.style.height = '100%'
-    canvas.style.zIndex = '0'
+    canvas.style.zIndex = '2'
     canvas.style.pointerEvents = 'none'
     canvas.style.display = 'none'
     const wgl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false })
