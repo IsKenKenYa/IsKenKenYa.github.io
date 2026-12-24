@@ -1093,7 +1093,7 @@ export function GlassLayer({
         const spare = roomX > 0 && !fixedWidth ? (GROW_WIDE - ((Math.ceil(w) + 2 * padX) % GROW_WIDE)) % GROW_WIDE : 0
         const origin = `${padX + w / 2}px ${padTop + h / 2}px`
         const undo = px === 1 && py === 1 ? '' : `${(1 / px).toFixed(6)} ${(1 / py).toFixed(6)}`
-        if (!wallMode && (undo !== unstretched || (undo && origin !== unstretchedAt))) {
+        if (undo !== unstretched || (undo && origin !== unstretchedAt)) {
           canvas.style.transformOrigin = unstretchedAt = origin
           canvas.style.scale = unstretched = undo
         }
@@ -1513,7 +1513,7 @@ export function GlassLayer({
         if (!stable) dirty()
         else if (!wasVisible && (view.dirty || view.repaint)) engine.wake()
       },
-      { rootMargin: wallMode ? '80px 0px' : '240px 0px' },
+      { rootMargin: wallMode ? '140px 0px' : '240px 0px' },
     )
     io.observe(host)
     const ro = new ResizeObserver(() => {

@@ -2518,21 +2518,20 @@ function createEngine(): GlassEngine | null {
   let ranLast = false
   // What a lens without layers samples (and ignores): a texture unit is never left empty.
   const blank = { back: texture(true), front: texture(false) }
-  // 共享固定视口壁纸离屏光栅（供直出壁纸玻璃舞台与悬浮栏 drawDom 底层共同复用；壁纸加载或窗口缩放时仅绘制一次）
+  // 共享固定视口壁纸离屏光栅与主 WebGL2 纹理（各玻璃宿主直接绘入自身子画布，与 DOM 文字同合成层零漂移，同时保持 0 drawDom 固定壁纸实时折射）
   const wallLayer = layer()
+  const mainWallTex: Picture = { tex: null, w: 0, h: 0 }
+  let mainWallUploaded = -1
   let wallReady = false
   let wallScale = 1
   let wallViewW = 0
   let wallViewH = 0
   let wallVersion = 0
-  let wallCanvasDirty = true
   const syncWallpaper = () => {
     const img = document.querySelector<HTMLImageElement>('img[data-bing-wallpaper]')
     if (!img || !wallLayer.ctx) {
       wallReady = false
       sharedWall = null
-      wallCanvasDirty = true
-      hideWallCanvas()
       return
     }
     const vw = Math.max(1, document.documentElement.clientWidth || window.innerWidth)
@@ -2546,7 +2545,7 @@ function createEngine(): GlassEngine | null {
     }
     const c = wallLayer.ctx
     c.setTransform(1, 0, 0, 1, 0, 0)
-    // 兜底渐变底色（与 LandingPage 固定壁纸容器一致）
+    // 兜底渐变底色（与 LandingView 固定壁纸容器一致）
     const base = c.createRadialGradient(tw * 0.2, th * 0.2, 0, tw * 0.2, th * 0.2, Math.max(tw, th))
     base.addColorStop(0, '#0284c7')
     base.addColorStop(0.55, '#0f172a')
@@ -2564,9 +2563,9 @@ function createEngine(): GlassEngine | null {
       }
     }
     const scrim = c.createLinearGradient(0, 0, 0, th)
-    scrim.addColorStop(0, 'rgba(6, 10, 18, 0.44)')
-    scrim.addColorStop(0.5, 'rgba(10, 15, 26, 0.30)')
-    scrim.addColorStop(1, 'rgba(6, 10, 18, 0.56)')
+    scrim.addColorStop(0, 'rgba(6, 10, 18, 0.48)')
+    scrim.addColorStop(0.5, 'rgba(10, 15, 26, 0.40)')
+    scrim.addColorStop(1, 'rgba(6, 10, 18, 0.60)')
     c.fillStyle = scrim
     c.fillRect(0, 0, tw, th)
     wallScale = tw / vw
@@ -2574,221 +2573,13 @@ function createEngine(): GlassEngine | null {
     wallViewH = vh
     wallReady = true
     wallVersion++
-    wallCanvasDirty = true
     sharedWall = { canvas: wallLayer.canvas, viewW: vw, viewH: vh }
   }
-
-  /**
-   * Phase 2 独立视口直出壁纸玻璃舞台（仅在首页 glass 主题出现可见 wallpaper 玻璃宿主时按需创建）：
-   * - 与 Phase 1 离屏小画布完全解耦，绝不调用 drawImage(wallCanvas)，彻底消除全屏 IOSurface 同步屏障；
-   * - 在 /resume/ 等无壁纸页面或默认 clean 模式下完全不会创建此上下文。
-   */
-  type WallStage = {
-    canvas: HTMLCanvasElement
-    gl: WebGL2RenderingContext
-    plain: Drawing
-    drawing: Drawing
-    faced: { started: WebGLProgram; ready?: Drawing } | null | undefined
-    wallTex: WebGLTexture | null
-    wallW: number
-    wallH: number
-    wallUploaded: number
-    shown: boolean
-    lost: boolean
-    useProgram: (wantFace: boolean) => Drawing
-    sendFrom: (n: string[], sz: number[], vals: number[]) => void
-    uploadWall: (from: HTMLCanvasElement, ver: number) => void
-    show: () => void
-    hide: () => void
-  }
-  let wallStage: WallStage | null = null
-  const hideWallCanvas = () => wallStage?.hide()
-  const ensureWallStage = (): WallStage | null => {
-    if (wallStage && !wallStage.lost) return wallStage
-    const canvas = document.createElement('canvas')
-    canvas.setAttribute('aria-hidden', 'true')
-    canvas.setAttribute('data-glass-skip', '')
-    canvas.dataset.glassWallpaperCanvas = ''
-    canvas.style.position = 'fixed'
-    canvas.style.inset = '0px'
-    canvas.style.width = '100%'
-    canvas.style.height = '100%'
-    canvas.style.zIndex = '2'
-    canvas.style.pointerEvents = 'none'
-    canvas.style.display = 'none'
-    const wgl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false })
-    if (!wgl) return null
-    const wCompile = (type: number, src: string) => {
-      const s = wgl.createShader(type)
-      if (!s) return null
-      wgl.shaderSource(s, src)
-      wgl.compileShader(s)
-      return s
-    }
-    const wVs = wCompile(wgl.VERTEX_SHADER, VERTEX)
-    const wFs = wCompile(wgl.FRAGMENT_SHADER, FRAGMENT)
-    const wProg = wgl.createProgram()
-    if (!wVs || !wFs || !wProg) return null
-    wgl.attachShader(wProg, wVs)
-    wgl.attachShader(wProg, wFs)
-    wgl.linkProgram(wProg)
-    if (!wgl.getProgramParameter(wProg, wgl.LINK_STATUS)) return null
-    wgl.useProgram(wProg)
-    wgl.bindBuffer(wgl.ARRAY_BUFFER, wgl.createBuffer())
-    wgl.bufferData(wgl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), wgl.STATIC_DRAW)
-    const wAttr = wgl.getAttribLocation(wProg, 'a')
-    wgl.enableVertexAttribArray(wAttr)
-    wgl.vertexAttribPointer(wAttr, 2, wgl.FLOAT, false, 0, 0)
-    wgl.pixelStorei(wgl.UNPACK_FLIP_Y_WEBGL, true)
-    wgl.pixelStorei(wgl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
-    const wFilters = (mipmapped: boolean) => {
-      wgl.texParameteri(wgl.TEXTURE_2D, wgl.TEXTURE_WRAP_S, wgl.CLAMP_TO_EDGE)
-      wgl.texParameteri(wgl.TEXTURE_2D, wgl.TEXTURE_WRAP_T, wgl.CLAMP_TO_EDGE)
-      wgl.texParameteri(wgl.TEXTURE_2D, wgl.TEXTURE_MAG_FILTER, wgl.LINEAR)
-      wgl.texParameteri(wgl.TEXTURE_2D, wgl.TEXTURE_MIN_FILTER, mipmapped ? wgl.LINEAR_MIPMAP_LINEAR : wgl.LINEAR)
-    }
-    const wBlank = (mipmapped: boolean) => {
-      const tex = wgl.createTexture()
-      wgl.bindTexture(wgl.TEXTURE_2D, tex)
-      wgl.texImage2D(wgl.TEXTURE_2D, 0, wgl.RGBA, 1, 1, 0, wgl.RGBA, wgl.UNSIGNED_BYTE, new Uint8Array(4))
-      wFilters(mipmapped)
-      if (mipmapped) wgl.generateMipmap(wgl.TEXTURE_2D)
-      return tex
-    }
-    const wBlankBack = wBlank(true)
-    const wBlankFront = wBlank(false)
-    wgl.activeTexture(wgl.TEXTURE0)
-    wgl.bindTexture(wgl.TEXTURE_2D, wBlankBack)
-    wgl.activeTexture(wgl.TEXTURE1)
-    wgl.bindTexture(wgl.TEXTURE_2D, wBlankFront)
-    wgl.activeTexture(wgl.TEXTURE2)
-    wgl.bindTexture(wgl.TEXTURE_2D, wBlankBack)
-    wgl.activeTexture(wgl.TEXTURE3)
-    wgl.bindTexture(wgl.TEXTURE_2D, wBlankFront)
-    wgl.activeTexture(wgl.TEXTURE6)
-    wgl.bindTexture(wgl.TEXTURE_2D, wBlankBack)
-    const wDrawingOf = (of: WebGLProgram): Drawing => {
-      wgl.useProgram(of)
-      wgl.uniform1i(wgl.getUniformLocation(of, 'uBack'), 0)
-      wgl.uniform1i(wgl.getUniformLocation(of, 'uFront'), 1)
-      wgl.uniform1i(wgl.getUniformLocation(of, 'uAround'), 2)
-      wgl.uniform1i(wgl.getUniformLocation(of, 'uFrostPic'), 3)
-      wgl.uniform1i(wgl.getUniformLocation(of, 'uWallpaper'), 6)
-      return { program: of, at: new Map(), held: new Map(), frostPassAt: wgl.getUniformLocation(of, 'uFrostPass'), frostPassHeld: 0 }
-    }
-    const wPlain = wDrawingOf(wProg)
-    let mounted = false
-    const stage: WallStage = {
-      canvas,
-      gl: wgl,
-      plain: wPlain,
-      drawing: wPlain,
-      faced: undefined,
-      wallTex: null,
-      wallW: 0,
-      wallH: 0,
-      wallUploaded: -1,
-      shown: false,
-      lost: false,
-      useProgram: (wantFace) => {
-        let target = stage.plain
-        if (wantFace) {
-          if (stage.faced === undefined) {
-            stage.faced = null
-            const s = wCompile(wgl.FRAGMENT_SHADER, FRAGMENT.replace('\n', '\n#define FACE\n'))
-            const started = wgl.createProgram()
-            if (s && started) {
-              wgl.attachShader(started, wVs)
-              wgl.attachShader(started, s)
-              wgl.bindAttribLocation(started, wAttr, 'a')
-              wgl.linkProgram(started)
-              stage.faced = { started }
-            }
-          }
-          if (stage.faced) {
-            if (!stage.faced.ready && wgl.getProgramParameter(stage.faced.started, wgl.LINK_STATUS)) {
-              stage.faced.ready = wDrawingOf(stage.faced.started)
-            }
-            if (stage.faced.ready) target = stage.faced.ready
-          }
-        }
-        if (stage.drawing !== target) {
-          stage.drawing = target
-          wgl.useProgram(target.program)
-        }
-        return target
-      },
-      sendFrom: (n, sz, vals) => {
-        const { at, held, program: activeProg } = stage.drawing
-        for (let i = 0; i < n.length; i++) {
-          const offset = i * 4
-          const a = vals[offset]
-          const b = vals[offset + 1]
-          const c = vals[offset + 2]
-          const d = vals[offset + 3]
-          let h = held.get(n[i])
-          if (h && h[0] === a && h[1] === b && h[2] === c && h[3] === d) continue
-          if (!h) held.set(n[i], (h = [a, b, c, d]))
-          else [h[0], h[1], h[2], h[3]] = [a, b, c, d]
-          let loc = at.get(n[i])
-          if (loc === undefined) {
-            loc = wgl.getUniformLocation(activeProg, n[i])
-            at.set(n[i], loc)
-          }
-          if (sz[i] === 1) wgl.uniform1f(loc, a)
-          else if (sz[i] === 2) wgl.uniform2f(loc, a, b)
-          else if (sz[i] === 3) wgl.uniform3f(loc, a, b, c)
-          else wgl.uniform4f(loc, a, b, c, d)
-        }
-      },
-      uploadWall: (from, ver) => {
-        if (stage.wallUploaded === ver && stage.wallTex) return
-        wgl.activeTexture(wgl.TEXTURE6)
-        const tw = from.width
-        const th = from.height
-        if (!stage.wallTex || stage.wallW !== tw || stage.wallH !== th) {
-          if (stage.wallTex) wgl.deleteTexture(stage.wallTex)
-          stage.wallTex = wgl.createTexture()
-          wgl.bindTexture(wgl.TEXTURE_2D, stage.wallTex)
-          wFilters(true)
-          wgl.texStorage2D(wgl.TEXTURE_2D, Math.floor(Math.log2(Math.max(tw, th))) + 1, wgl.RGBA8, tw, th)
-          stage.wallW = tw
-          stage.wallH = th
-        } else {
-          wgl.bindTexture(wgl.TEXTURE_2D, stage.wallTex)
-        }
-        wgl.texSubImage2D(wgl.TEXTURE_2D, 0, 0, 0, wgl.RGBA, wgl.UNSIGNED_BYTE, from)
-        wgl.generateMipmap(wgl.TEXTURE_2D)
-        stage.wallUploaded = ver
-      },
-      show: () => {
-        if (!mounted) {
-          document.body.appendChild(canvas)
-          mounted = true
-        }
-        if (!stage.shown) {
-          stage.shown = true
-          canvas.style.display = 'block'
-        }
-      },
-      hide: () => {
-        if (!stage.shown) return
-        stage.shown = false
-        canvas.style.display = 'none'
-      },
-    }
-    canvas.addEventListener('webglcontextlost', () => {
-      stage.lost = true
-      stage.hide()
-      if (mounted) {
-        canvas.remove()
-        mounted = false
-      }
-      if (wallStage === stage) wallStage = null
-      for (const v of views) if (v.wallpaper) v.lost()
-    })
-    wallStage = stage
-    return stage
+  const uploadMainWall = () => {
+    if (mainWallUploaded === wallVersion && mainWallTex.tex) return
+    gl.activeTexture(gl.TEXTURE6)
+    upload(mainWallTex, wallLayer.canvas, true)
+    mainWallUploaded = wallVersion
   }
   gl.activeTexture(gl.TEXTURE6)
   gl.bindTexture(gl.TEXTURE_2D, blank.back)
@@ -3871,7 +3662,12 @@ function createEngine(): GlassEngine | null {
     gl.activeTexture(gl.TEXTURE2)
     gl.bindTexture(gl.TEXTURE_2D, seen?.pic.tex || blank.back)
     gl.activeTexture(gl.TEXTURE6)
-    gl.bindTexture(gl.TEXTURE_2D, blank.back)
+    if (useWall) {
+      uploadMainWall()
+      gl.bindTexture(gl.TEXTURE_2D, mainWallTex.tex || blank.back)
+    } else {
+      gl.bindTexture(gl.TEXTURE_2D, blank.back)
+    }
     const wanted = m.face || r?.tab || m.frame ? facedOf() : plain
     if (drawing !== wanted) {
       drawing = wanted
@@ -3974,8 +3770,6 @@ function createEngine(): GlassEngine | null {
       nears.clear()
     }
     const due: { v: GlassView; refresh: boolean; repaint: boolean; kept: boolean; lightOnly: boolean; interactive: boolean }[] = []
-    const wallVisible: { v: GlassView; pos: number; refresh: boolean; wanted: boolean }[] = []
-    let wallMelts = false
     /** 主题切换或窗口缩放触发全量刷新时单帧同步重绘，避免新旧主题混屏；日常滚动维持 1/帧公平轮转限额 */
     const burst = flushAll
     flushAll = false
@@ -4004,24 +3798,8 @@ function createEngine(): GlassEngine | null {
       const melts = melting && v.button === true
       if (melts && v.visible !== shownButtons.has(v)) regroup = true
       let fading = turning.delete(v)
-      if (!v.visible) {
-        if (v.wallpaper && v.repaint) {
-          v.repaint = false
-          wallCanvasDirty = true
-        }
-        continue
-      }
+      if (!v.visible) continue
       const again = v.repaint === true
-      // 共享固定壁纸直出模式：统一收集至 Phase 2 独立视口舞台单遍合成，零 Canvas2D 回拷屏障
-      if (v.wallpaper && wallReady && isLiquidGlassActive()) {
-        const wanted = moving || glowing || v.dirty || again || relight || fading
-        const refresh = v.dirty
-        v.dirty = false
-        v.repaint = false
-        if (melts && (moving || glowing || refresh)) wallMelts = true
-        wallVisible.push({ v, pos, refresh, wanted })
-        continue
-      }
       if (v.around === 'changed') {
         const a = mirrored.get(v)
         if (a && walked) waiting = true
@@ -4051,133 +3829,15 @@ function createEngine(): GlassEngine | null {
       }
     }
     const lensOf = new Map<GlassView, GlassLens | null>()
-    if (melting && (due.length || regroup || wallMelts)) {
+    if (melting && (due.length || regroup)) {
       for (const d of due) lensOf.set(d.v, d.v.lens(d.refresh))
-      for (const wv of wallVisible) if (wv.refresh) lensOf.set(wv.v, wv.v.lens(true))
       const { changed, regrouped } = cohere(lensOf)
       for (const d of due) {
         draw(d.v, d.refresh, d.repaint || regrouped.has(d.v), lensOf.get(d.v), d.kept, d.lightOnly && !changed.has(d.v) && !regrouped.has(d.v))
       }
       for (const v of changed) {
         if (!v.visible || due.some((d) => d.v === v)) continue
-        const wItem = wallVisible.find((item) => item.v === v)
-        if (wItem) wItem.wanted = true
-        else draw(v, false, regrouped.has(v), lensOf.get(v))
-      }
-    }
-    // Phase 2：所有可见固定壁纸玻璃宿主直接绘制至独立视口舞台（z-0），零 WebGL2 -> Canvas2D 纹理同步屏障
-    if (!isLiquidGlassActive() || !wallReady || wallVisible.length === 0) {
-      hideWallCanvas()
-      wallCanvasDirty = false
-    } else {
-      const stage = ensureWallStage()
-      if (!stage) {
-        wallCanvasDirty = false
-      } else {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2)
-        const vw = Math.max(1, document.documentElement.clientWidth || window.innerWidth)
-        const vh = Math.max(1, document.documentElement.clientHeight || window.innerHeight)
-        const vpW = Math.max(2, Math.round(vw * dpr))
-        const vpH = Math.max(2, Math.round(vh * dpr))
-        const resized = stage.canvas.width !== vpW || stage.canvas.height !== vpH
-        const anyWanted = wallCanvasDirty || resized || !stage.shown || stage.wallUploaded !== wallVersion || wallVisible.some((item) => item.wanted)
-        if (anyWanted) {
-          wallVisible.sort((a, b) => a.pos - b.pos)
-          type WallJob = {
-            v: GlassView
-            vx: number
-            vyGl: number
-            devW: number
-            devH: number
-            sx0: number
-            sy0: number
-            sx1: number
-            sy1: number
-            wantFace: boolean
-            names: string[]
-            sizes: number[]
-            sent: number[]
-          }
-          const jobs: WallJob[] = []
-          let changedAny = wallCanvasDirty || resized || !stage.shown || stage.wallUploaded !== wallVersion
-          for (const item of wallVisible) {
-            const m = lensOf.has(item.v) ? lensOf.get(item.v) : item.v.lens(item.refresh)
-            if (!m || !m.wallpaper || m.width < 2 || m.height < 2) continue
-            const sc = m.scale && m.scale > 0 ? m.scale : 1
-            const effDpr = dpr * sc
-            const vx = Math.round(m.wallpaper.left * dpr)
-            const vyTop = Math.round(m.wallpaper.top * dpr)
-            const devW = Math.max(2, Math.round(m.wallpaper.width * dpr))
-            const devH = Math.max(2, Math.round(m.wallpaper.height * dpr))
-            const vyGl = vpH - vyTop - devH
-            const wallRect: [number, number, number, number] = [vx / vpW, vyTop / vpH, devW / vpW, devH / vpH]
-            const wallLod = Math.log2(Math.max(wallScale / effDpr, 1e-3))
-            const { count, glow } = fillUniforms(item.v, m, effDpr, devW, devH, vx, vyGl, 0, wallRect, wallLod, [0, 0, 1, 1], 1, 0)
-            const only = shownOf(m, effDpr, devW, devH, count, !!glow?.halo)
-            const sx0 = Math.max(0, vx + (only ? only.x : 0))
-            const sx1 = Math.min(vpW, vx + (only ? only.x + only.w : devW))
-            const sy0 = Math.max(0, vyGl + (only ? devH - only.y - only.h : 0))
-            const sy1 = Math.min(vpH, vyGl + (only ? devH - only.y : devH))
-            if (sx1 <= sx0 || sy1 <= sy0) continue
-            let on = shown.get(item.v)
-            if (!on) shown.set(item.v, (on = { sent: [], box: '', wall: -1 }))
-            if (!changedAny && (on.wall !== wallVersion || on.sent.length !== sent.length || sent.some((val, i) => val !== on!.sent[i]))) {
-              changedAny = true
-            }
-            jobs.push({
-              v: item.v,
-              vx,
-              vyGl,
-              devW,
-              devH,
-              sx0,
-              sy0,
-              sx1,
-              sy1,
-              wantFace: !!(m.face || m.refraction?.tab || m.frame),
-              names: names.slice(),
-              sizes: sizes.slice(),
-              sent: sent.slice(),
-            })
-          }
-          if (jobs.length === 0) {
-            stage.hide()
-            wallCanvasDirty = false
-          } else if (changedAny) {
-            stage.show()
-            if (stage.canvas.width !== vpW || stage.canvas.height !== vpH) {
-              stage.canvas.width = vpW
-              stage.canvas.height = vpH
-            }
-            const wgl = stage.gl
-            stage.uploadWall(wallLayer.canvas, wallVersion)
-            wgl.disable(wgl.SCISSOR_TEST)
-            wgl.viewport(0, 0, vpW, vpH)
-            wgl.clearColor(0, 0, 0, 0)
-            wgl.clear(wgl.COLOR_BUFFER_BIT)
-            wgl.enable(wgl.BLEND)
-            wgl.blendFunc(wgl.ONE, wgl.ONE_MINUS_SRC_ALPHA)
-            wgl.enable(wgl.SCISSOR_TEST)
-            for (const job of jobs) {
-              stage.useProgram(job.wantFace)
-              stage.sendFrom(job.names, job.sizes, job.sent)
-              if (stage.drawing.frostPassHeld) {
-                wgl.uniform4f(stage.drawing.frostPassAt, 0, 1, 0, 0)
-                stage.drawing.frostPassHeld = 0
-              }
-              wgl.viewport(job.vx, job.vyGl, job.devW, job.devH)
-              wgl.scissor(job.sx0, job.sy0, job.sx1 - job.sx0, job.sy1 - job.sy0)
-              wgl.drawArrays(wgl.TRIANGLES, 0, 3)
-              const on = shown.get(job.v)!
-              on.sent = job.sent
-              on.wall = wallVersion
-              job.v.drawn?.()
-            }
-            wgl.disable(wgl.SCISSOR_TEST)
-            wgl.disable(wgl.BLEND)
-            wallCanvasDirty = false
-          }
-        }
+        draw(v, false, regrouped.has(v), lensOf.get(v))
       }
     }
     if (waiting && total > 0) rrCursor = ((claimedIdx >= 0 ? claimedIdx : start) + 1) % total
@@ -4215,17 +3875,12 @@ function createEngine(): GlassEngine | null {
     if (!raf && !dead) raf = requestAnimationFrame(frame)
   }
   const invalidateAll = () => {
-    if (!isLiquidGlassActive()) {
-      hideWallCanvas()
-      wallCanvasDirty = true
-      return
-    }
+    if (!isLiquidGlassActive()) return
     const vw = Math.max(1, document.documentElement.clientWidth || window.innerWidth)
     const vh = Math.max(1, document.documentElement.clientHeight || window.innerHeight)
     if (!wallReady || wallViewW !== vw || wallViewH !== vh) {
       syncWallpaper()
     }
-    wallCanvasDirty = true
     flushAll = true
     for (const v of views) v.dirty = true
     wake()
@@ -4513,11 +4168,8 @@ function createEngine(): GlassEngine | null {
   window.addEventListener('resize', onWallpaperUpdate, { passive: true })
   glCanvas.addEventListener('webglcontextlost', () => {
     dead = true
-    hideWallCanvas()
-    if (wallStage) {
-      wallStage.canvas.remove()
-      wallStage = null
-    }
+    mainWallTex.tex = null
+    mainWallUploaded = -1
     for (const v of views) {
       v.lost()
       v.ctx.clearRect(0, 0, v.canvas.width, v.canvas.height)
@@ -4538,7 +4190,6 @@ function createEngine(): GlassEngine | null {
     prepare,
     add: (v) => {
       views.add(v)
-      if (v.wallpaper) wallCanvasDirty = true
       meltsChanged = true
       wake()
     },
@@ -4546,13 +4197,6 @@ function createEngine(): GlassEngine | null {
       views.delete(v)
       lights.delete(v)
       flashes.delete(v)
-      if (v.wallpaper) {
-        wallCanvasDirty = true
-        let anyWall = false
-        for (const other of views) if (other.wallpaper) { anyWall = true; break }
-        if (!anyWall) hideWallCanvas()
-        else wake()
-      }
       // The glass that melted into it lets go.
       if (v.button === true) {
         meltsChanged = true

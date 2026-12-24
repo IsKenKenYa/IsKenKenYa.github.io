@@ -93,7 +93,7 @@ export function GlassTabs<T extends string>({
       orientation={orientation}
       name={name}
       data-glass-host=""
-      className={`group/tabs relative isolate inline-flex ${vertical ? 'flex-col items-stretch' : 'items-center'} gap-1 ${corners} ${frosted ? 'bg-white/75 backdrop-blur-md dark:bg-neutral-900/75' : `bg-black/[0.07] dark:bg-white/[0.1] ${/(^|\s)!?bg-/.test(className) ? '' : COVERED}`} p-1 ${className}`}
+      className={`group/tabs relative isolate inline-flex ${vertical ? 'flex-col items-stretch' : 'items-center'} gap-1 ${corners} ${frosted ? 'bg-white/75 backdrop-blur-md dark:bg-neutral-900/75' : `bg-black/[0.08] dark:bg-black/[0.28] ${/(^|\s)!?bg-/.test(className) ? '' : COVERED}`} p-1 ${className}`}
     >
       {/* The glass layer must be the host's first child. */}
       {frosted && <GlassLayer surface={glass} swell={false} optics={TRACK} />}
@@ -109,8 +109,8 @@ export function GlassTabs<T extends string>({
               frosted
                 ? 'text-neutral-900 dark:text-white group-data-[glass-tone=dark]/tabs:text-white group-data-[glass-tone=light]/tabs:text-neutral-900'
                 : selected
-                ? 'text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-600 dark:[[data-glass-traveling]_&]:text-neutral-300'
-                : `text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white ${LABEL_OVER_TEXT}`
+                ? 'text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-700 dark:[[data-glass-traveling]_&]:text-white/85'
+                : `text-neutral-700 hover:text-neutral-950 dark:text-white/85 dark:hover:text-white ${LABEL_OVER_TEXT}`
             }`}
           >
             {selected && (
