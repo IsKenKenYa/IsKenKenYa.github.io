@@ -89,14 +89,14 @@ const factLabels =
           {profile.intro[lang]}
         </p>
         <div class="mt-4 flex flex-wrap items-center gap-2 print:hidden">
-          <PrintButton client:load label={t('action.print')} />
+          <PrintButton client:idle label={t('action.print')} />
           <CopyEmailButton
-            client:load
+            client:idle
             email={profile.contacts.email}
             label={t('action.copyEmail')}
             copiedLabel={t('action.copied')}
           />
-          <QrShareModal client:load lang={lang} />
+          <QrShareModal client:idle lang={lang} />
         </div>
       </div>
 
@@ -200,7 +200,7 @@ const factLabels =
   </section>
 
   <!-- HR 多角度视图条：支持按岗位方向聚焦与 30 秒速览模式 -->
-  <ViewControls client:load labels={viewLabels} />
+  <ViewControls client:idle labels={viewLabels} />
 
   <div class="space-y-10 print:space-y-6">
     <!-- 1. 核心技能矩阵（紧贴首屏，HR 第一眼核对技术匹配度） -->

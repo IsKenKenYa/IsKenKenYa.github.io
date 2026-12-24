@@ -1,23 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Lang } from '../i18n/ui';
+import { notify } from '../lib/notify';
+import { GlassActionButton } from './liquid-glass/glass-action-button';
+import { GlassButton } from './liquid-glass/glass-button';
 import {
-  GlassActionButton,
-  GlassButton,
   GlassButtonGroup,
   GlassButtonGroupItem,
   GlassButtonGroupSeparator,
-  GlassCard,
-  GlassCounter,
-  GlassSurfaceProvider,
-  GlassTabs,
-} from './liquid-glass';
+} from './liquid-glass/glass-button-group';
+import { GlassCard } from './liquid-glass/glass-card';
+import { GlassCounter } from './liquid-glass/glass-counter';
 import {
   GlassDialog,
   GlassDialogContent,
   GlassDialogDescription,
   GlassDialogTitle,
 } from './liquid-glass/glass-dialog';
-import { toast } from './liquid-glass/glass-toast';
+import { GlassSurfaceProvider } from './liquid-glass/glass-surface';
+import { GlassTabs } from './liquid-glass/glass-tabs';
 
 interface Props {
   lang: Lang;
@@ -351,7 +351,7 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
     };
     syncStats(next);
     setActiveEvent(null);
-    toast.success(choice.label[lang], { description: choice.effectText[lang] });
+    notify.success(choice.label[lang], { description: choice.effectText[lang] });
 
     if (
       !goalShownRef.current &&
@@ -659,7 +659,7 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
                   life: 1,
                   color: '#2dd4bf',
                 });
-                toast.info(lang === 'zh' ? '护盾抵挡了一次故障！' : 'Shield blocked a glitch!');
+                notify.info(lang === 'zh' ? '护盾抵挡了一次故障！' : 'Shield blocked a glitch!');
               } else {
                 const nextHearts = statsRef.current.hearts - 1;
                 statsRef.current = { ...statsRef.current, hearts: nextHearts };
@@ -859,7 +859,7 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
         <div className="pointer-events-none relative z-10 mx-auto max-w-6xl px-4 pt-20 pb-28 sm:px-6">
           <div className="pointer-events-auto grid gap-3 lg:grid-cols-[1.4fr_1fr]">
             {/* 左侧：滚轮计数器得分 / 晶体 / 里程 + 目标条 */}
-            <GlassCard live surface="frosted" className="rounded-[28px] p-4 sm:p-5">
+            <GlassCard surface="frosted" className="rounded-[28px] p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-5">
                   <div>
@@ -915,7 +915,7 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
             </GlassCard>
 
             {/* 右侧：游戏操控与速度档位玻璃组 */}
-            <GlassCard live surface="frosted" className="flex flex-wrap items-center justify-between gap-3 rounded-[28px] p-4 sm:p-5">
+            <GlassCard surface="frosted" className="flex flex-wrap items-center justify-between gap-3 rounded-[28px] p-4 sm:p-5">
               <GlassTabs
                 aria-label={lang === 'zh' ? '跑酷速度' : 'Run Speed'}
                 size="sm"
@@ -959,7 +959,7 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
           {/* 起飞准备面板（悬浮于实时极光画布中央的真实 GlassCard） */}
           {(phase === 'ready' || phase === 'paused') && (
             <div className="pointer-events-auto mx-auto mt-14 max-w-xl sm:mt-20">
-              <GlassCard live surface="frosted" className="rounded-[34px] p-7 text-center sm:p-9">
+              <GlassCard surface="frosted" className="rounded-[34px] p-7 text-center sm:p-9">
                 <p className="font-mono text-xs font-semibold tracking-[0.2em] text-sky-300 uppercase">
                   {phase === 'paused'
                     ? 'PAUSED'

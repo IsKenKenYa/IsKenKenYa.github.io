@@ -1,6 +1,21 @@
 @import 'tailwindcss';
 @plugin '@iconify/tailwind4';
 
+/* 排除未引入的液态玻璃子组件与旧版闲置文件，避免 Tailwind 生成无用工具类增大首屏 CSS */
+@source not '../components/liquid-glass/glass-carousel.tsx';
+@source not '../components/liquid-glass/glass-date-reel.tsx';
+@source not '../components/liquid-glass/glass-search.tsx';
+@source not '../components/liquid-glass/glass-input.tsx';
+@source not '../components/liquid-glass/glass-select.tsx';
+@source not '../components/liquid-glass/glass-dropdown-menu.tsx';
+@source not '../components/liquid-glass/controls/Checkbox.tsx';
+@source not '../components/CodeShowreel.tsx';
+@source not '../components/LiquidGlassControls.tsx';
+@source not '../components/LiquidGlassCanvas.tsx';
+@source not '../components/LiquidGlassFilter.tsx';
+@source not '../components/OtherWorksModal.tsx';
+@source not '../components/LandingShowcase.tsx';
+
 /* 暗色变体：由 dark / code-dark 主题在 <html> 上挂载 .dark 触发 */
 @custom-variant dark (&:where(.dark, .dark *));
 

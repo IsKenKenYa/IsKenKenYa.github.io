@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Lang } from '../i18n/ui';
+import { notify } from '../lib/notify';
+import { RangeSlider } from './liquid-glass/controls/RangeSlider';
+import { Switch } from './liquid-glass/controls/Switch';
+import { GlassButton } from './liquid-glass/glass-button';
 import {
-  GlassButton,
   GlassButtonGroup,
   GlassButtonGroupItem,
   GlassButtonGroupSeparator,
-  GlassCard,
-  GlassCounter,
-  GlassSurfaceProvider,
-  GlassTabs,
-} from './liquid-glass';
-import { RangeSlider } from './liquid-glass/controls/RangeSlider';
-import { Switch } from './liquid-glass/controls/Switch';
-import { toast } from './liquid-glass/glass-toast';
+} from './liquid-glass/glass-button-group';
+import { GlassCard } from './liquid-glass/glass-card';
+import { GlassCounter } from './liquid-glass/glass-counter';
+import { GlassSurfaceProvider } from './liquid-glass/glass-surface';
+import { GlassTabs } from './liquid-glass/glass-tabs';
 
 export interface TvChannel {
   num: string;
@@ -445,7 +445,7 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
     (next: boolean) => {
       pulseIr();
       setPowered(next);
-      toast.info(
+      notify.info(
         next
           ? lang === 'zh'
             ? 'CRT 电视墙已通电预热'
@@ -516,7 +516,7 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
       >
         <div className="relative z-10 mx-auto max-w-7xl space-y-4">
           {/* 顶部演播室标题栏（真实 GlassCard + GlassButtonGroup） */}
-          <GlassCard live surface="frosted" className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] px-4 py-2.5">
+          <GlassCard surface="frosted" className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] px-4 py-2.5">
             <div>
               <p className="font-mono text-[10px] font-semibold tracking-[0.2em] text-emerald-300 uppercase">
                 CRT TELEVISION ROOM · {channels.length} CHANNELS
@@ -711,7 +711,7 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
               </div>
 
               {/* 当前播映作品详情玻璃条 */}
-              <GlassCard live surface="frosted" className="mt-3 rounded-[24px] p-3.5 sm:p-4">
+              <GlassCard surface="frosted" className="mt-3 rounded-[24px] p-3.5 sm:p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="text-sm font-bold sm:text-base">{current.title}</h2>
                   <span className="font-mono text-xs text-emerald-300">{current.status}</span>
@@ -733,7 +733,6 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
             {/* 右侧：手持真实 bilalgursen/liquid-glass 液态玻璃遥控器 */}
             <aside className="xl:col-span-3">
               <GlassCard
-                live
                 surface="frosted"
                 className="mx-auto max-w-sm rounded-[38px] p-5 sm:p-6"
               >
@@ -883,7 +882,7 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
                     onChange={(next) => {
                       pulseIr();
                       setWallSync(next);
-                      toast(
+                      notify(
                         next
                           ? lang === 'zh'
                             ? '全墙同步：所有电视机已同步当前频道'

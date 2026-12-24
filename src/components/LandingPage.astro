@@ -1,10 +1,13 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import LandingShowcase, {
+import LandingHero from './LandingHero';
+import LandingWorks, {
   type ShowcaseArchiveWork,
   type ShowcaseMilestone,
   type ShowcaseWork,
-} from './LandingShowcase';
+} from './LandingWorks';
+import PaperPlaneCursor from './PaperPlaneCursor';
+import PaperPlanePortal from './PaperPlanePortal';
 import { resume } from '../data/resume';
 import { useTranslations } from '../i18n/utils';
 import type { Lang } from '../i18n/ui';
@@ -111,28 +114,47 @@ const milestones: ShowcaseMilestone[] =
   lang={lang}
   activePage="overview"
   fullBleed={true}
+  preconnectBing={true}
   altUrl={altUrl}
   title={t('site.title')}
   description={profile.intro[lang]}
 >
-  <!-- 液态玻璃主题全屏固定壁纸：启用 crossOrigin="anonymous" 让 WebGL2 真实折射每日必应摄影画面 -->
+  <!-- 液态玻璃主题全屏壁纸：仅在 glass 主题按高优先级加载，非 glass 主题零外网图片请求 -->
   <div
     aria-hidden="true"
     class="hero-wallpaper pointer-events-none fixed inset-0 -z-10 overflow-hidden print:hidden"
     style="background: radial-gradient(circle at 20% 20%, #0284c7 0%, #0f172a 55%, #020617 100%);"
   >
     <img
-      src={bingWallpaperUrl}
+      id="bing-hero-wallpaper"
+      data-src={bingWallpaperUrl}
       alt=""
       crossorigin="anonymous"
-      loading="lazy"
+      fetchpriority="high"
       decoding="async"
-      class="h-full w-full object-cover"
+      class="h-full w-full object-cover opacity-0 transition-opacity duration-500"
     />
     <div class="absolute inset-0 bg-gradient-to-b from-black/35 via-black/25 to-black/50" />
   </div>
+  <script is:inline>
+    (() => {
+      const img = document.getElementById('bing-hero-wallpaper');
+      if (!img) return;
+      const loadIfGlass = () => {
+        if (document.documentElement.dataset.theme !== 'glass') return;
+        if (img.getAttribute('src')) return;
+        const url = img.getAttribute('data-src');
+        if (!url) return;
+        img.addEventListener('load', () => img.classList.remove('opacity-0'), { once: true });
+        img.src = url;
+      };
+      loadIfGlass();
+      window.addEventListener('resume-theme-change', loadIfGlass);
+    })();
+  </script>
 
-  <LandingShowcase
+  <!-- 第 1 屏：首屏立即可交互（仅水合首屏液态玻璃按钮与 4 张指标卡） -->
+  <LandingHero
     client:load
     lang={lang}
     name={profile.name[lang]}
@@ -144,19 +166,33 @@ const milestones: ShowcaseMilestone[] =
     email={profile.contacts.email}
     githubUrl={profile.contacts.github}
     resumeUrl={resumeUrl}
-    playUrl={playUrl}
-    tvUrl={tvUrl}
-    openResumeLabel={t('landing.openResume')}
-    ctaTitle={t('landing.ctaTitle')}
-    ctaDesc={t('landing.ctaDesc')}
-    identityTags={identityTags}
     metrics={profile.metrics.map((m) => ({
       value: m.value[lang],
       label: m.label[lang],
       detail: m.detail[lang],
     }))}
+  />
+
+  <!-- 第 2、3 屏：滚入视口再按需水合作品画廊、项目档案弹窗与经历瓷砖手风琴 -->
+  <LandingWorks
+    client:visible
+    lang={lang}
+    email={profile.contacts.email}
+    resumeUrl={resumeUrl}
+    openResumeLabel={t('landing.openResume')}
+    ctaTitle={t('landing.ctaTitle')}
+    ctaDesc={t('landing.ctaDesc')}
+    identityTags={identityTags}
     works={works}
     archiveWorks={archiveWorks}
     milestones={milestones}
   />
+
+  <!-- 第 4 屏：滚近再按需水合水晶球传送门、滑动确认与光波转场 -->
+  <div class="relative z-10 mx-auto max-w-6xl px-4 pt-6 pb-20 sm:px-6">
+    <PaperPlanePortal client:visible={{ rootMargin: '80px' }} lang={lang} playUrl={playUrl} tvUrl={tvUrl} />
+  </div>
+
+  <!-- 轻量纸飞机跟随层（client:idle，零 WebGL 依赖） -->
+  <PaperPlaneCursor client:idle playUrl={playUrl} />
 </BaseLayout>

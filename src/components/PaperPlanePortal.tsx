@@ -1,13 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Lang } from '../i18n/ui';
-import {
-  GlassActionButton,
-  GlassButton,
-  GlassCard,
-  GlassSlideToConfirm,
-} from './liquid-glass';
 import { Switch } from './liquid-glass/controls/Switch';
+import { GlassActionButton } from './liquid-glass/glass-action-button';
+import { GlassButton } from './liquid-glass/glass-button';
+import { GlassCard } from './liquid-glass/glass-card';
+import { GlassSlideToConfirm } from './liquid-glass/glass-slide-to-confirm';
 import { sweepFrom, sweepPage } from './liquid-glass/glass-sweep';
 
 interface Props {
@@ -16,35 +14,26 @@ interface Props {
   tvUrl: string;
 }
 
-interface TrailDot {
-  x: number;
-  y: number;
-  a: number;
-}
-
 const WARP_COLORS = ['#0b3fb8', '#0284c7', '#38bdf8', '#e0f2fe'];
 
 /**
- * 纸飞机跟随鼠标 + 底部实时 WebGL2 液态玻璃水晶球传送门：
- * - 纸飞机按物理阻尼跟随指针滑行并绘制淡蓝尾迹，可通过真实液态玻璃 Switch 随时开关；
- * - 底部水晶球基于 bilalgursen/liquid-glass 的 live clear GlassCard，实时折射背后旋转星海与极光漩涡；
- * - 纸飞机滑近水晶球时触发引力螺旋吸入，并以 sweepPage 扭曲光波转场进入游戏世界；
- * - 同时提供真实 GlassSlideToConfirm 滑动传送条与 GlassActionButton 直达电视机世界。
+ * 底部液态玻璃水晶球传送门（client:visible 按需加载）：
+ * 仅在滚近传送门时加载 GlassSlideToConfirm、GlassActionButton、sweepPage 与 Switch，
+ * 水晶球离屏时同步暂停 live 采样与漩涡画布重绘，保障首屏零额外负载。
  */
 export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
   const orbRef = useRef<HTMLDivElement>(null);
   const vortexCanvasRef = useRef<HTMLCanvasElement>(null);
-  const planeRef = useRef<HTMLDivElement>(null);
-  const trailRef = useRef<HTMLCanvasElement>(null);
 
-  const [planeEnabled, setPlaneEnabled] = useState(false);
+  const [planeEnabled, setPlaneEnabled] = useState(true);
   const [orbPulling, setOrbPulling] = useState(false);
+  const [portalVisible, setPortalVisible] = useState(false);
   const [warping, setWarping] = useState(false);
 
   const enteringRef = useRef(false);
   const pullingRef = useRef(false);
 
-  const launchToWorld = (targetUrl: string, originEl?: Element | null) => {
+  const launchToWorld = useCallback((targetUrl: string, originEl?: Element | null) => {
     if (enteringRef.current) return;
     enteringRef.current = true;
 
@@ -69,17 +58,31 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
     window.setTimeout(() => {
       window.location.href = targetUrl;
     }, played ? 920 : 540);
-  };
-
-  useEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const finePointer = window.matchMedia('(pointer: fine)').matches;
-    if (!reduced && finePointer) {
-      setPlaneEnabled(true);
-    }
   }, []);
 
-  // 水晶球背后动态漩涡与星海画布：仅在传送门进入视口时逐帧绘制，避免在首屏浏览时占用帧预算
+  useEffect(() => {
+    const initial = document.documentElement.dataset.paperPlane;
+    if (initial === 'off') setPlaneEnabled(false);
+
+    const onPull = (e: Event) => {
+      const next = Boolean((e as CustomEvent<boolean>).detail);
+      pullingRef.current = next;
+      setOrbPulling(next);
+    };
+    const onWarp = (e: Event) => {
+      e.preventDefault();
+      launchToWorld(playUrl, orbRef.current);
+    };
+
+    window.addEventListener('crystal-orb-pull', onPull);
+    window.addEventListener('crystal-orb-warp', onWarp);
+    return () => {
+      window.removeEventListener('crystal-orb-pull', onPull);
+      window.removeEventListener('crystal-orb-warp', onWarp);
+    };
+  }, [launchToWorld, playUrl]);
+
+  // 水晶球背后漩涡画布：仅在传送门进入视口时运行动画并开启球体 live 实时折射
   useEffect(() => {
     const canvas = vortexCanvasRef.current;
     if (!canvas) return;
@@ -114,7 +117,6 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
-      // 多层彩色光线环带，让水晶球边缘折射出强烈色带与扭曲
       for (let ring = 0; ring < 5; ring++) {
         const baseR = 54 + ring * 46;
         const rot = t * (0.45 + ring * 0.12) * boost * (ring % 2 === 0 ? 1 : -1);
@@ -134,7 +136,6 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
         ctx.restore();
       }
 
-      // 绕球心公转的星光粒子
       for (const s of stars) {
         const a = s.angle + t * s.speed * boost;
         const pullScale = pullingRef.current ? 0.82 : 1;
@@ -148,7 +149,6 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
       }
       ctx.globalAlpha = 1;
 
-      // 彩色光线横穿中心背后，提供鲜明棱镜折射参照线
       ctx.strokeStyle = 'rgba(255,255,255,0.16)';
       ctx.lineWidth = 1;
       for (let y = 36; y < H; y += 36) {
@@ -166,6 +166,7 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
     const observer = new IntersectionObserver(
       (entries) => {
         visible = Boolean(entries[0]?.isIntersecting);
+        setPortalVisible(visible);
         if (visible && !rafId) {
           rafId = requestAnimationFrame(renderVortex);
         } else if (!visible && rafId) {
@@ -184,161 +185,13 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
     };
   }, []);
 
-  // 纸飞机物理尾随 + 引力螺旋吸入
-  useEffect(() => {
-    if (!planeEnabled) return;
-    const planeEl = planeRef.current;
-    const canvas = trailRef.current;
-    if (!planeEl || !canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const mouse = { x: window.innerWidth * 0.68, y: window.innerHeight * 0.32, active: false };
-    const pos = { x: mouse.x, y: mouse.y, vx: 0, vy: 0, angle: -25, scale: 1 };
-    const trail: TrailDot[] = [];
-    let rafId = 0;
-    let suckProgress = 0;
-
-    const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-    resize();
-
-    const onMove = (e: PointerEvent) => {
-      mouse.x = e.clientX;
-      mouse.y = e.clientY;
-      mouse.active = true;
-    };
-
-    const tick = () => {
-      if (document.visibilityState === 'visible') {
-        const orbEl = orbRef.current;
-        const orbRect = orbEl?.getBoundingClientRect();
-        let targetX = mouse.x;
-        let targetY = mouse.y;
-        let inGravity = false;
-
-        if (orbRect && orbRect.top < window.innerHeight && orbRect.bottom > 0) {
-          const orbX = orbRect.left + orbRect.width / 2;
-          const orbY = orbRect.top + orbRect.height / 2;
-          const distOrb = Math.hypot(orbX - pos.x, orbY - pos.y);
-          const distMouseOrb = Math.hypot(orbX - mouse.x, orbY - mouse.y);
-
-          if (enteringRef.current || distMouseOrb < 118) {
-            inGravity = true;
-            suckProgress = Math.min(1, suckProgress + 0.052);
-            const swirlAngle = suckProgress * Math.PI * 3.6;
-            const swirlRadius = (1 - suckProgress) * Math.min(distOrb, 108);
-            targetX = orbX + Math.cos(swirlAngle) * swirlRadius;
-            targetY = orbY + Math.sin(swirlAngle) * swirlRadius;
-            pos.scale = Math.max(0.06, 1 - suckProgress * 0.94);
-            if (suckProgress >= 0.94 && !enteringRef.current) {
-              launchToWorld(playUrl, orbEl);
-            }
-          } else {
-            suckProgress = Math.max(0, suckProgress - 0.07);
-            pos.scale += (1 - pos.scale) * 0.14;
-          }
-        } else {
-          suckProgress = 0;
-          pos.scale += (1 - pos.scale) * 0.14;
-        }
-
-        pullingRef.current = inGravity;
-        setOrbPulling((prev) => (prev === inGravity ? prev : inGravity));
-
-        const stiffness = inGravity ? 0.26 : 0.11;
-        const dx = targetX - pos.x;
-        const dy = targetY - pos.y;
-        pos.vx = pos.vx * 0.72 + dx * stiffness;
-        pos.vy = pos.vy * 0.72 + dy * stiffness;
-        pos.x += pos.vx;
-        pos.y += pos.vy;
-
-        const speed = Math.hypot(pos.vx, pos.vy);
-        if (speed > 0.35) {
-          const desired = (Math.atan2(pos.vy, pos.vx) * 180) / Math.PI;
-          let diff = desired - pos.angle;
-          while (diff > 180) diff -= 360;
-          while (diff < -180) diff += 360;
-          pos.angle += diff * 0.22;
-        }
-
-        planeEl.style.transform = `translate3d(${pos.x - 18}px, ${pos.y - 18}px, 0) rotate(${pos.angle}deg) scale(${pos.scale})`;
-        planeEl.style.opacity = mouse.active || enteringRef.current ? '1' : '0';
-
-        if (mouse.active && speed > 0.85) {
-          trail.push({ x: pos.x, y: pos.y, a: inGravity ? 0.78 : 0.45 });
-          if (trail.length > 30) trail.shift();
-        }
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        for (let i = trail.length - 1; i >= 0; i--) {
-          trail[i].a -= 0.018;
-          if (trail[i].a <= 0) {
-            trail.splice(i, 1);
-            continue;
-          }
-          ctx.beginPath();
-          ctx.arc(trail[i].x, trail[i].y, inGravity ? 2.6 : 1.9, 0, Math.PI * 2);
-          ctx.fillStyle = inGravity
-            ? `rgba(56, 189, 248, ${trail[i].a})`
-            : `rgba(14, 165, 233, ${trail[i].a})`;
-          ctx.fill();
-        }
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-
-    window.addEventListener('resize', resize, { passive: true });
-    window.addEventListener('pointermove', onMove, { passive: true });
-    rafId = requestAnimationFrame(tick);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', resize);
-      window.removeEventListener('pointermove', onMove);
-    };
-  }, [planeEnabled, playUrl]);
+  const togglePlane = (next: boolean) => {
+    setPlaneEnabled(next);
+    window.dispatchEvent(new CustomEvent<boolean>('paper-plane-toggle', { detail: next }));
+  };
 
   return (
     <>
-      {planeEnabled && (
-        <>
-          <canvas
-            ref={trailRef}
-            aria-hidden="true"
-            className="pointer-events-none fixed inset-0 z-40 print:hidden"
-          />
-          <div
-            ref={planeRef}
-            aria-hidden="true"
-            className="pointer-events-none fixed top-0 left-0 z-40 h-9 w-9 opacity-0 transition-opacity duration-300 print:hidden"
-            style={{ willChange: 'transform' }}
-          >
-            <svg
-              viewBox="0 0 36 36"
-              className="h-9 w-9 drop-shadow-[0_6px_14px_rgba(56,189,248,0.45)]"
-            >
-              <path
-                d="M3 16.5 33 5.5 21 31 15.8 20.8 3 16.5Z"
-                fill="#ffffff"
-                stroke="#0284c7"
-                strokeWidth="1.6"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M33 5.5 15.8 20.8 14.5 27.8 18.6 23.2"
-                fill="rgba(56,189,248,0.34)"
-                stroke="#0284c7"
-                strokeWidth="1.2"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
-        </>
-      )}
-
       {warping && (
         <div
           aria-live="polite"
@@ -351,7 +204,6 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
         </div>
       )}
 
-      {/* 底部沉浸式水晶球传送门舞台（显式挂载 dark 类，确保浅色系统下轨道文字与玻璃对比度清晰） */}
       <section
         id="portal"
         className="dark relative overflow-hidden rounded-[36px] border border-white/15 bg-[#04070f] px-5 py-14 text-center text-white shadow-2xl sm:px-10 sm:py-16 print:hidden"
@@ -377,8 +229,7 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
               : 'Bring the paper plane near the refracting orb for gravitational spiral warp, click the orb, drag the slide-to-confirm track, or jump straight into the CRT TV world.'}
           </p>
 
-          {/* 真实 WebGL2 clear live GlassCard 球体水晶球 */}
-          <div ref={orbRef} className="relative mt-9 flex items-center justify-center">
+          <div id="crystal-orb-portal" ref={orbRef} className="relative mt-9 flex items-center justify-center">
             <div
               aria-hidden="true"
               className={`pointer-events-none absolute h-56 w-56 rounded-full blur-3xl transition-all duration-500 ${
@@ -386,7 +237,7 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
               }`}
             />
             <GlassCard
-              live
+              live={portalVisible}
               surface="clear"
               tintColor={orbPulling ? '#38bdf855' : '#bae6fd26'}
               role="button"
@@ -431,7 +282,6 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
             </GlassCard>
           </div>
 
-          {/* 真实 GlassSlideToConfirm 滑动确认条 + GlassActionButton 直达电视世界 */}
           <div className="mt-9 flex w-full max-w-md flex-col items-center gap-4">
             <GlassSlideToConfirm
               size="lg"
@@ -473,19 +323,20 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
               </GlassActionButton>
 
               <GlassButton asChild size="lg" surface="liquid">
-                <a href={playUrl}>{lang === 'zh' ? '直接起飞跑酷' : 'Launch Parkour'}</a>
+                <a href={playUrl} data-astro-prefetch>
+                  {lang === 'zh' ? '直接起飞跑酷' : 'Launch Parkour'}
+                </a>
               </GlassButton>
             </div>
           </div>
 
-          {/* 纸飞机开关：真实液态玻璃 Switch */}
           <div className="mt-7 flex items-center justify-center rounded-full border border-white/15 bg-black/35 px-4 py-2 backdrop-blur-md">
             <Switch
               theme="dark"
               size="sm"
               color="#38bdf8"
               checked={planeEnabled}
-              onChange={setPlaneEnabled}
+              onChange={togglePlane}
               label={lang === 'zh' ? '纸飞机跟随鼠标' : 'Paper Plane Cursor'}
             />
           </div>

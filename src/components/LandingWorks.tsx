@@ -1,0 +1,377 @@
+import { useEffect, useState } from 'react';
+import type { TrackId } from '../data/resume';
+import type { Lang } from '../i18n/ui';
+import { notify } from '../lib/notify';
+import {
+  GlassAccordion,
+  GlassAccordionContent,
+  GlassAccordionItem,
+  GlassAccordionTrigger,
+} from './liquid-glass/glass-accordion';
+import { GlassButton } from './liquid-glass/glass-button';
+import { GlassCard } from './liquid-glass/glass-card';
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogTitle,
+  GlassDialogTrigger,
+} from './liquid-glass/glass-dialog';
+import { GlassSurfaceProvider, type GlassSurface } from './liquid-glass/glass-surface';
+import { GlassTabs } from './liquid-glass/glass-tabs';
+
+export interface ShowcaseWork {
+  slug: string;
+  title: string;
+  tagline: string;
+  status: string;
+  tracks: TrackId[];
+  tech: string[];
+  href: string;
+  liveUrl?: string;
+  repoUrl?: string;
+  logo?: string;
+  logoDark?: string;
+  useDarkLogo?: boolean;
+  coverGradient: string;
+  coverTag: string;
+}
+
+export interface ShowcaseArchiveWork {
+  slug: string;
+  title: string;
+  tagline: string;
+  status: string;
+  href: string;
+}
+
+export interface ShowcaseMilestone {
+  id: string;
+  date: string;
+  title: string;
+  desc: string;
+}
+
+interface Props {
+  lang: Lang;
+  email: string;
+  resumeUrl: string;
+  openResumeLabel: string;
+  ctaTitle: string;
+  ctaDesc: string;
+  identityTags: string[];
+  works: ShowcaseWork[];
+  archiveWorks: ShowcaseArchiveWork[];
+  milestones: ShowcaseMilestone[];
+}
+
+function ArrowUpRightSvgIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M7 17 17 7" />
+      <path d="M8 7h9v9" />
+    </svg>
+  );
+}
+
+/**
+ * 首页第 2、3 屏（代表作品 + 关于我与折腾足迹）按需可见水合岛（client:visible）：
+ * 滚近再拉取 GlassAccordion / GlassDialog 等代码并初始化下方 WebGL2 玻璃卡，避免首屏同时初始化 30+ 折射宿主的卡顿。
+ */
+export default function LandingWorks({
+  lang,
+  email,
+  resumeUrl,
+  openResumeLabel,
+  ctaTitle,
+  ctaDesc,
+  identityTags,
+  works,
+  archiveWorks,
+  milestones,
+}: Props) {
+  const [surface, setSurface] = useState<GlassSurface>('liquid');
+  const [track, setTrack] = useState<'all' | TrackId>('all');
+
+  useEffect(() => {
+    const initial = document.documentElement.dataset.glassSurface as GlassSurface | undefined;
+    if (initial === 'liquid' || initial === 'hybrid' || initial === 'frosted') {
+      setSurface(initial);
+    }
+    const onSurface = (e: Event) => {
+      const next = (e as CustomEvent<GlassSurface>).detail;
+      if (next) setSurface(next);
+    };
+    window.addEventListener('glass-surface-change', onSurface);
+    return () => window.removeEventListener('glass-surface-change', onSurface);
+  }, []);
+
+  const filteredWorks = track === 'all' ? works : works.filter((w) => w.tracks.includes(track));
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+      notify.success(lang === 'zh' ? '邮箱已复制' : 'Email Copied', {
+        description: email,
+      });
+    } catch {
+      window.location.href = `mailto:${email}`;
+    }
+  };
+
+  return (
+    <GlassSurfaceProvider surface={surface}>
+      {/* 第 2 屏：代表作品画廊 */}
+      <section id="works" className="relative z-10 w-full px-4 py-20 sm:px-6">
+        <div className="mx-auto max-w-6xl">
+          <div className="flex flex-col items-center justify-between gap-5 text-center sm:flex-row sm:text-left">
+            <div>
+              <p className="font-mono text-xs font-semibold tracking-widest text-accent uppercase">
+                SELECTED WORKS
+              </p>
+              <h2 className="mt-1.5 text-2xl font-bold tracking-tight sm:text-3xl">
+                {lang === 'zh' ? '我的代表作品' : 'Featured Works'}
+              </h2>
+            </div>
+
+            <GlassTabs
+              aria-label={lang === 'zh' ? '按方向筛选作品' : 'Filter Works by Track'}
+              size="md"
+              value={track}
+              onValueChange={(v) => setTrack(v as 'all' | TrackId)}
+              options={[
+                { value: 'all', label: lang === 'zh' ? '全部' : 'All' },
+                { value: 'ai', label: 'AI Agent' },
+                { value: 'fullstack', label: lang === 'zh' ? '全栈 Web' : 'Full-stack' },
+                { value: 'native', label: lang === 'zh' ? '跨端原生' : 'Native' },
+              ]}
+            />
+          </div>
+
+          <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredWorks.map((project) => (
+              <GlassCard
+                key={project.slug}
+                surface={surface === 'liquid' ? 'frosted' : surface}
+                className="group flex flex-col overflow-hidden rounded-[28px]"
+              >
+                <div
+                  className="relative flex aspect-video items-center justify-center overflow-hidden"
+                  style={{ background: project.coverGradient }}
+                >
+                  <div className="relative z-10 flex h-20 w-20 items-center justify-center rounded-2xl bg-white/90 p-3.5 shadow-lg transition-transform duration-300 group-hover:scale-105">
+                    {project.logo ? (
+                      <img
+                        src={project.useDarkLogo && project.logoDark ? project.logoDark : project.logo}
+                        alt=""
+                        width={52}
+                        height={52}
+                        className="h-full w-full object-contain"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <span className="text-lg font-bold text-slate-900">{project.title.slice(0, 2)}</span>
+                    )}
+                  </div>
+                  <span className="absolute top-3 left-3 rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
+                    {project.coverTag}
+                  </span>
+                </div>
+
+                <div className="flex flex-1 flex-col justify-between p-5">
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-base font-bold tracking-tight">{project.title}</h3>
+                      <span className="shrink-0 font-mono text-[10px] opacity-65">{project.status}</span>
+                    </div>
+                    <p className="mt-2 line-clamp-2 text-xs leading-5 opacity-80">{project.tagline}</p>
+
+                    <ul className="mt-3.5 flex flex-wrap gap-1.5">
+                      {project.tech.slice(0, 4).map((item) => (
+                        <li
+                          key={item}
+                          className="rounded-full border border-current/15 bg-current/8 px-2.5 py-0.5 font-mono text-[10px] font-medium"
+                        >
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="mt-5 flex flex-wrap items-center gap-2">
+                    <GlassButton asChild size="sm" icon={<ArrowUpRightSvgIcon />}>
+                      <a href={project.href} data-astro-prefetch>
+                        {lang === 'zh' ? '查看详情' : 'Case Study'}
+                      </a>
+                    </GlassButton>
+                    {project.liveUrl && (
+                      <GlassButton asChild size="sm" material="tinted" className="bg-sky-600 text-white">
+                        <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
+                          {lang === 'zh' ? '在线体验' : 'Live'}
+                        </a>
+                      </GlassButton>
+                    )}
+                    {!project.liveUrl && project.repoUrl && (
+                      <GlassButton asChild size="sm">
+                        <a href={project.repoUrl} target="_blank" rel="noopener noreferrer">
+                          GitHub
+                        </a>
+                      </GlassButton>
+                    )}
+                  </div>
+                </div>
+              </GlassCard>
+            ))}
+
+            <GlassCard
+              surface={surface === 'liquid' ? 'frosted' : surface}
+              className="flex flex-col items-center justify-center rounded-[28px] p-7 text-center"
+            >
+              <p className="font-mono text-[11px] tracking-widest opacity-65 uppercase">ARCHIVE</p>
+              <h3 className="mt-2 text-lg font-bold">
+                {lang === 'zh' ? '其他与实验作品' : 'More & Experiments'}
+              </h3>
+              <p className="mt-1.5 max-w-xs text-xs leading-5 opacity-75">
+                {lang === 'zh'
+                  ? `查看其余 ${archiveWorks.length} 个早期交付与开源探索项目`
+                  : `Explore ${archiveWorks.length} archived & experimental projects`}
+              </p>
+
+              <div className="mt-6">
+                <GlassDialog>
+                  <GlassDialogTrigger size="md">
+                    {lang === 'zh' ? '展开项目档案' : 'Open Archive'}
+                  </GlassDialogTrigger>
+                  <GlassDialogContent className="w-[min(34rem,calc(100vw-2rem))]">
+                    <GlassDialogTitle>
+                      {lang === 'zh' ? '其他与实验作品' : 'More & Experimental Works'}
+                    </GlassDialogTitle>
+                    <GlassDialogDescription>
+                      {lang === 'zh'
+                        ? '早期交付、发行版维护与个人探索项目合集。'
+                        : 'Early deliveries, maintained distributions and technical explorations.'}
+                    </GlassDialogDescription>
+                    <div className="mt-2 grid max-h-[48vh] min-h-0 gap-2.5 overflow-y-auto pr-1">
+                      {archiveWorks.map((work) => (
+                        <a
+                          key={work.slug}
+                          href={work.href}
+                          className="flex items-center justify-between gap-3 rounded-2xl border border-current/12 bg-current/6 px-4 py-3 text-left transition hover:bg-current/12"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold">{work.title}</p>
+                            <p className="mt-0.5 line-clamp-1 text-xs opacity-70">{work.tagline}</p>
+                          </div>
+                          <span className="shrink-0 font-mono text-[10px] opacity-65">{work.status}</span>
+                        </a>
+                      ))}
+                    </div>
+                    <GlassDialogFooter>
+                      <GlassDialogClose variant="solid">
+                        {lang === 'zh' ? '关闭' : 'Close'}
+                      </GlassDialogClose>
+                    </GlassDialogFooter>
+                  </GlassDialogContent>
+                </GlassDialog>
+              </div>
+            </GlassCard>
+          </div>
+        </div>
+      </section>
+
+      {/* 第 3 屏：关于我与折腾足迹 */}
+      <section id="about" className="relative z-10 w-full px-4 py-16 sm:px-6">
+        <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_1.15fr] lg:items-start">
+          <GlassCard
+            surface={surface === 'liquid' ? 'frosted' : surface}
+            className="rounded-[32px] p-6 sm:p-8"
+          >
+            <p className="font-mono text-xs font-semibold tracking-widest text-accent uppercase">
+              ABOUT ME
+            </p>
+            <h2 className="mt-2 text-2xl font-bold tracking-tight">
+              {lang === 'zh' ? '关于我与工程习惯' : 'About & Craft'}
+            </h2>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {identityTags.map((tag) => (
+                <li
+                  key={tag}
+                  className="rounded-full border border-current/15 bg-current/8 px-3 py-1 text-xs font-medium"
+                >
+                  {tag}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-5 space-y-3 text-sm leading-7 opacity-85">
+              {lang === 'zh' ? (
+                <>
+                  <p>我是啃啃，常驻福州的全栈与 AI 应用开发者。</p>
+                  <p>
+                    白天的重心在商业级 AI 创作平台的架构演进，业余喜欢做跨平台运维客户端和纯原生远控串流工具——比起概念堆砌，更在意模块边界清晰、首帧瞬时响应与真正顺手的体验。
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>I’m Ken, a full-stack and AI application developer based in Fuzhou, China.</p>
+                  <p>
+                    By day I architect commercial AI creative platforms; on the side I build cross-platform ops tools and pure-native GPU streaming software focused on crisp boundaries and zero-lag responsiveness.
+                  </p>
+                </>
+              )}
+            </div>
+
+            <div className="mt-6 border-t border-current/12 pt-5">
+              <h3 className="text-base font-bold">{ctaTitle}</h3>
+              <p className="mt-1 text-xs leading-5 opacity-75">{ctaDesc}</p>
+              <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                <GlassButton asChild size="md" material="tinted" className="bg-sky-600 text-white">
+                  <a href={resumeUrl} data-astro-prefetch>
+                    {openResumeLabel}
+                  </a>
+                </GlassButton>
+                <GlassButton size="md" onClick={copyEmail}>
+                  {email}
+                </GlassButton>
+              </div>
+            </div>
+          </GlassCard>
+
+          <div>
+            <div className="mb-4 px-1">
+              <p className="font-mono text-xs font-semibold tracking-widest text-accent uppercase">
+                MILESTONES
+              </p>
+              <h2 className="mt-1 text-2xl font-bold tracking-tight">
+                {lang === 'zh' ? '折腾足迹' : 'Milestones'}
+              </h2>
+            </div>
+
+            <GlassAccordion variant="tiles" defaultValue={[milestones[0]?.id ?? 'm1']}>
+              {milestones.map((item) => (
+                <GlassAccordionItem key={item.id} value={item.id}>
+                  <GlassAccordionTrigger>
+                    <span className="flex items-center gap-3 text-left">
+                      <span className="font-mono text-xs font-semibold text-accent">{item.date}</span>
+                      <span>{item.title}</span>
+                    </span>
+                  </GlassAccordionTrigger>
+                  <GlassAccordionContent>{item.desc}</GlassAccordionContent>
+                </GlassAccordionItem>
+              ))}
+            </GlassAccordion>
+          </div>
+        </div>
+      </section>
+    </GlassSurfaceProvider>
+  );
+}

@@ -1,7 +1,6 @@
 ---
-import '@fontsource/fira-code/400.css';
-import '@fontsource/fira-code/500.css';
-import '@fontsource/fira-code/700.css';
+import '@fontsource/fira-code/latin-400.css';
+import '@fontsource/fira-code/latin-700.css';
 import '../styles/global.css';
 import { resume } from '../data/resume';
 import { useTranslations } from '../i18n/utils';
@@ -9,8 +8,10 @@ import { langCode, type Lang } from '../i18n/ui';
 import CommandPalette, { type CommandItem } from '../components/CommandPalette';
 import HudDecorations from '../components/HudDecorations.astro';
 import Icon from '../components/Icon.astro';
+import LazyGlassToaster from '../components/LazyGlassToaster';
 import ScrollEnhancements from '../components/ScrollEnhancements';
-import { SiteGlassDock, SiteGlassHeader, type ActiveWorld } from '../components/SiteGlassChrome';
+import { SiteGlassHeader, type ActiveWorld } from '../components/SiteGlassChrome';
+import SiteGlassDock from '../components/SiteGlassDock';
 import { THEME_IDS, type ThemeId } from '../components/ThemeToggle';
 
 interface Props {
@@ -21,11 +22,21 @@ interface Props {
   activePage?: ActiveWorld;
   /** 介绍页与互动世界全宽布局，移除 main 的最大宽度限制 */
   fullBleed?: boolean;
+  /** 首页提前预连接必应每日壁纸域名，加速首屏背景加载 */
+  preconnectBing?: boolean;
   /** 对应语言版本的地址（给右上角语言切换和 hreflang 用） */
   altUrl?: string;
 }
 
-const { lang, title, description, activePage = 'overview', fullBleed = false, altUrl } = Astro.props;
+const {
+  lang,
+  title,
+  description,
+  activePage = 'overview',
+  fullBleed = false,
+  preconnectBing = false,
+  altUrl,
+} = Astro.props;
 const t = useTranslations(lang);
 const homeUrl = lang === 'zh' ? '/' : '/en/';
 const resumeUrl = lang === 'zh' ? '/resume/' : '/en/resume/';
@@ -197,6 +208,14 @@ const commandItems: CommandItem[] = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
+    {
+      preconnectBing && (
+        <>
+          <link rel="preconnect" href="https://bing.biturl.top" crossorigin />
+          <link rel="preconnect" href="https://www.bing.com" crossorigin />
+        </>
+      )
+    }
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
@@ -260,7 +279,7 @@ const commandItems: CommandItem[] = [
     </a>
 
     <ScrollEnhancements
-      client:load
+      client:idle
       backToTopLabel={lang === 'zh' ? '回到顶部' : 'Back to top'}
     />
     <HudDecorations />
@@ -280,9 +299,9 @@ const commandItems: CommandItem[] = [
       resumeSections={resumeSections}
     />
 
-    <!-- 全局命令面板（⌘K 与顶部玻璃搜索键触发） -->
+    <!-- 全局命令面板（⌘K 与顶部玻璃搜索键触发，空闲时水合） -->
     <CommandPalette
-      client:load
+      client:idle
       hideTrigger={true}
       items={commandItems}
       placeholder={
@@ -304,9 +323,9 @@ const commandItems: CommandItem[] = [
       <slot />
     </main>
 
-    <!-- 底部悬浮液态玻璃主导航（GlassTabBar）与全局玻璃提示（GlassToaster） -->
+    <!-- 底部悬浮液态玻璃主导航（client:idle）与按需动态加载的通知宿主 -->
     <SiteGlassDock
-      client:load
+      client:idle
       lang={lang}
       activePage={activePage}
       homeUrl={homeUrl}
@@ -319,8 +338,8 @@ const commandItems: CommandItem[] = [
         play: t('nav.play'),
         tv: t('nav.tv'),
       }}
-      live={isDarkStage}
     />
+    <LazyGlassToaster client:idle title={lang === 'zh' ? '提示' : 'Notifications'} />
 
     <footer
       class:list={[

@@ -10,6 +10,11 @@ export default defineConfig({
 
   integrations: [react()],
 
+  // 鼠标悬停导航链接时预取目标页面，切换体验近似瞬时响应
+  prefetch: {
+    defaultStrategy: 'hover',
+  },
+
   // 中英双语：中文为默认语言（根路径），英文挂在 /en/ 下
   i18n: {
     defaultLocale: 'zh',

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { GlassCard, GlassTabs } from './liquid-glass';
+import { GlassCard } from './liquid-glass/glass-card';
+import { GlassTabs } from './liquid-glass/glass-tabs';
 
 export type LensId = 'all' | 'ai' | 'fullstack' | 'native';
 export type DensityId = 'full' | 'brief';

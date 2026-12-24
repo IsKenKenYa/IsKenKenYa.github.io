@@ -1,12 +1,13 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import type { Lang } from '../i18n/ui';
+import { notify } from '../lib/notify';
 import { applyTheme, THEME_IDS, type ThemeId } from './ThemeToggle';
+import { GlassButton } from './liquid-glass/glass-button';
 import {
-  GlassButton,
   GlassButtonGroup,
   GlassButtonGroupItem,
   GlassButtonGroupSeparator,
-} from './liquid-glass';
+} from './liquid-glass/glass-button-group';
 import {
   GlassMenu,
   GlassMenuContent,
@@ -16,8 +17,6 @@ import {
   GlassMenuRadioItem,
   GlassMenuTrigger,
 } from './liquid-glass/glass-menu';
-import { GlassTabBar } from './liquid-glass/glass-tab-bar';
-import { GlassToaster, toast } from './liquid-glass/glass-toast';
 
 export type ActiveWorld = 'overview' | 'resume' | 'play' | 'tv' | 'project';
 
@@ -29,47 +28,6 @@ const ICON_SVG = {
   strokeLinecap: 'round' as const,
   strokeLinejoin: 'round' as const,
 };
-
-function HomeIcon() {
-  return (
-    <svg {...ICON_SVG}>
-      <path d="M3 10.5 12 3l9 7.5" />
-      <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
-      <path d="M9.5 21v-6.5h5V21" />
-    </svg>
-  );
-}
-
-function ResumeIcon() {
-  return (
-    <svg {...ICON_SVG}>
-      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" />
-      <path d="M14 3v5h5" />
-      <path d="M9 13h6" />
-      <path d="M9 17h4" />
-    </svg>
-  );
-}
-
-function GameIcon() {
-  return (
-    <svg {...ICON_SVG}>
-      <path d="M3 12 21 4l-7.5 17-2.8-6.2L3 12Z" />
-      <path d="M21 4 10.7 14.8" />
-    </svg>
-  );
-}
-
-function TvIcon() {
-  return (
-    <svg {...ICON_SVG}>
-      <rect x="3" y="7" width="18" height="13" rx="3" />
-      <path d="m9 3 3 4 3-4" />
-      <path d="M17 11h.01" />
-      <path d="M17 15h.01" />
-    </svg>
-  );
-}
 
 function SearchIcon() {
   return (
@@ -135,7 +93,7 @@ export interface SiteGlassHeaderProps {
 }
 
 /**
- * 顶部悬浮液态玻璃控制栏：全部采用 bilalgursen/liquid-glass 的 GlassButton、GlassButtonGroup 与 GlassMenu。
+ * 顶部悬浮液态玻璃控制栏：按单组件文件直引，不触发全量液态玻璃桶文件导入。
  */
 export function SiteGlassHeader({
   lang,
@@ -166,16 +124,15 @@ export function SiteGlassHeader({
     const next = value as ThemeId;
     applyTheme(next);
     setTheme(next);
-    toast(lang === 'zh' ? `已切换至「${themeLabels[next]}」` : `Theme: ${themeLabels[next]}`);
+    notify(lang === 'zh' ? `已切换至「${themeLabels[next]}」` : `Theme: ${themeLabels[next]}`);
   };
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-30 px-3 pt-3 sm:px-5 print:hidden">
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-2">
-        {/* 品牌主页玻璃胶囊 */}
         <div className="pointer-events-auto">
           <GlassButton asChild size="md" surface="liquid">
-            <a href={homeUrl} className="font-semibold tracking-tight">
+            <a href={homeUrl} data-astro-prefetch className="font-semibold tracking-tight">
               <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-accent text-[11px] font-bold text-white dark:text-bg">
                 {brandName.slice(0, 1)}
               </span>
@@ -184,7 +141,6 @@ export function SiteGlassHeader({
           </GlassButton>
         </div>
 
-        {/* 简历页段落快捷锚点玻璃组 */}
         {activePage === 'resume' && resumeSections && resumeSections.length > 0 && (
           <div className="pointer-events-auto hidden lg:block">
             <GlassButtonGroup size="md" surface="liquid" aria-label="Resume Sections">
@@ -197,7 +153,6 @@ export function SiteGlassHeader({
           </div>
         )}
 
-        {/* 右侧命令面板 + 主题菜单 + 语言切换 */}
         <div className="pointer-events-auto flex items-center gap-2">
           <GlassButtonGroup size="md" surface="liquid" aria-label="Quick Actions">
             <GlassButtonGroupItem
@@ -258,87 +213,5 @@ export function SiteGlassHeader({
         </div>
       </header>
     </div>
-  );
-}
-
-export interface SiteGlassDockProps {
-  lang: Lang;
-  activePage: ActiveWorld;
-  homeUrl: string;
-  resumeUrl: string;
-  playUrl: string;
-  tvUrl: string;
-  labels: {
-    overview: string;
-    resume: string;
-    play: string;
-    tv: string;
-  };
-  live?: boolean;
-}
-
-/**
- * 底部全局悬浮液态玻璃导航栏（GlassTabBar）+ 全局玻璃通知栈（GlassToaster）：
- * 按压或拖拽可抬起真实放大透镜，拖过两端产生果冻拉伸弹性回弹。
- */
-export function SiteGlassDock({
-  lang,
-  activePage,
-  homeUrl,
-  resumeUrl,
-  playUrl,
-  tvUrl,
-  labels,
-  live = false,
-}: SiteGlassDockProps) {
-  const currentTab = activePage === 'project' ? 'overview' : activePage;
-  const [tab, setTab] = useState<string>(currentTab);
-
-  const items: { value: string; label: string; icon: ReactNode }[] = [
-    { value: 'overview', label: labels.overview, icon: <HomeIcon /> },
-    { value: 'resume', label: labels.resume, icon: <ResumeIcon /> },
-    { value: 'play', label: labels.play, icon: <GameIcon /> },
-    { value: 'tv', label: labels.tv, icon: <TvIcon /> },
-  ];
-
-  const routeMap: Record<string, string> = {
-    overview: homeUrl,
-    resume: resumeUrl,
-    play: playUrl,
-    tv: tvUrl,
-  };
-
-  const handleTabChange = (next: string) => {
-    setTab(next);
-    const target = routeMap[next];
-    if (target && next !== activePage) {
-      window.setTimeout(() => {
-        window.location.href = target;
-      }, 220);
-    }
-  };
-
-  return (
-    <>
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-3 print:hidden">
-        <div className="pointer-events-auto">
-          <GlassTabBar
-            aria-label={lang === 'zh' ? '主导航' : 'Primary Navigation'}
-            value={tab}
-            onValueChange={handleTabChange}
-            surface="liquid"
-            lens="liquid"
-            live={live}
-            items={items}
-          />
-        </div>
-      </div>
-
-      <GlassToaster
-        side="top"
-        align="center"
-        title={lang === 'zh' ? '提示' : 'Notifications'}
-      />
-    </>
   );
 }

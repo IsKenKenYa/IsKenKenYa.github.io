@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { GlassButton } from './liquid-glass';
+import { GlassButton } from './liquid-glass/glass-button';
 
 interface Props {
   backToTopLabel: string;
