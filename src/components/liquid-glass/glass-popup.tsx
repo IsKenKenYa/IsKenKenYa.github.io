@@ -1469,17 +1469,57 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     el.addEventListener('pointercancel', onUp)
     el.addEventListener('pointerenter', onEnter)
     el.addEventListener('pointerleave', onLeave)
+    const checkPinnedHost = () => {
+      for (let node: HTMLElement | null = el; node && node !== document.body; node = node.parentElement) {
+        const pos = getComputedStyle(node).position
+        if (pos === 'fixed' || pos === 'sticky') return true
+      }
+      return false
+    }
+    let isPinnedHost = checkPinnedHost()
     const io = new IntersectionObserver(([entry]) => {
+      const wasVisible = view.visible
       view.visible = entry.isIntersecting
-      dirty()
+      if (!entry.isIntersecting) return
+      const stable = 'glassReady' in el.dataset && !isOpen() && !isPinnedHost && page.rigid && page.pinned.length === 0 && !page.stale
+      if (!stable) dirty()
+      else if (!wasVisible && (view.dirty || view.repaint)) e.wake()
     })
     io.observe(el)
-    const ro = new ResizeObserver(dirty)
+    const ro = new ResizeObserver(() => {
+      isPinnedHost = checkPinnedHost()
+      dirty()
+    })
     ro.observe(el)
     // A scroll changes what lies behind, never the glass: colours and sizes are not read again.
     // (When it is the page that scrolls, the glass and what is behind it go by together.)
+    let scrollSettleTimer = 0
+    let lastPinnedScrollWake = 0
     const onScroll = (ev: Event) => {
-      if (!(ev.target instanceof Element)) for (const p of [...pages, panelPage]) if (p) p.scrolled = true
+      if (!(ev.target instanceof Element)) {
+        for (const p of [...pages, panelPage]) if (p) p.scrolled = true
+        if (!isOpen() && 'glassReady' in el.dataset && !page.stale) {
+          if (!isPinnedHost && page.rigid && page.pinned.length === 0) return
+          if (isPinnedHost) {
+            const now = performance.now()
+            if (now - lastPinnedScrollWake < 32) {
+              clearTimeout(scrollSettleTimer)
+              scrollSettleTimer = window.setTimeout(() => {
+                scrollSettleTimer = 0
+                lastPinnedScrollWake = performance.now()
+                for (const p of [...pages, panelPage]) if (p) p.scrolled = true
+                if (triggerView) triggerView.repaint = true
+                if (panelView) panelView.repaint = true
+                e.wake()
+              }, 65)
+              return
+            }
+            lastPinnedScrollWake = now
+            clearTimeout(scrollSettleTimer)
+            scrollSettleTimer = 0
+          }
+        }
+      }
       if (triggerView) triggerView.repaint = true
       if (panelView) panelView.repaint = true
       e.wake()
@@ -1487,6 +1527,7 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     addEventListener('scroll', onScroll, { passive: true, capture: true })
     e.add(view)
     return () => {
+      clearTimeout(scrollSettleTimer)
       removeEventListener('keydown', onKey, { capture: true })
       removeEventListener('pointerdown', onPointer, { capture: true })
       el.removeEventListener('pointerdown', onGate, { capture: true })

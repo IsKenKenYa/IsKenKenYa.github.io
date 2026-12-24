@@ -161,6 +161,8 @@ export default function LandingWorks({
             {filteredWorks.map((project) => (
               <GlassCard
                 key={project.slug}
+                backdrop="[data-glass-backdrop]"
+                adaptive={false}
                 surface={surface === 'liquid' ? 'frosted' : surface}
                 className="group flex flex-col overflow-hidden rounded-[28px]"
               >
@@ -183,7 +185,7 @@ export default function LandingWorks({
                       <span className="text-lg font-bold text-slate-900">{project.title.slice(0, 2)}</span>
                     )}
                   </div>
-                  <span className="absolute top-3 left-3 rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
+                  <span className="absolute top-3 left-3 rounded-full bg-black/68 px-2.5 py-0.5 text-[10px] font-medium text-white">
                     {project.coverTag}
                   </span>
                 </div>
@@ -209,7 +211,13 @@ export default function LandingWorks({
                   </div>
 
                   <div className="mt-5 flex flex-wrap items-center gap-2">
-                    <GlassButton asChild size="sm" icon={<ArrowUpRightSvgIcon />}>
+                    <GlassButton
+                      asChild
+                      size="sm"
+                      material="tinted"
+                      icon={<ArrowUpRightSvgIcon />}
+                      className="bg-neutral-900/85 text-white dark:bg-white/90 dark:text-neutral-900"
+                    >
                       <a href={project.href} data-astro-prefetch>
                         {lang === 'zh' ? '查看详情' : 'Case Study'}
                       </a>
@@ -222,7 +230,12 @@ export default function LandingWorks({
                       </GlassButton>
                     )}
                     {!project.liveUrl && project.repoUrl && (
-                      <GlassButton asChild size="sm">
+                      <GlassButton
+                        asChild
+                        size="sm"
+                        material="tinted"
+                        className="bg-neutral-800/80 text-white dark:bg-white/18 dark:text-white"
+                      >
                         <a href={project.repoUrl} target="_blank" rel="noopener noreferrer">
                           GitHub
                         </a>
@@ -234,6 +247,8 @@ export default function LandingWorks({
             ))}
 
             <GlassCard
+              backdrop="[data-glass-backdrop]"
+              adaptive={false}
               surface={surface === 'liquid' ? 'frosted' : surface}
               className="flex flex-col items-center justify-center rounded-[28px] p-7 text-center"
             >
@@ -249,7 +264,11 @@ export default function LandingWorks({
 
               <div className="mt-6">
                 <GlassDialog>
-                  <GlassDialogTrigger size="md">
+                  <GlassDialogTrigger
+                    size="md"
+                    material="tinted"
+                    className="bg-neutral-900/85 text-white dark:bg-white/90 dark:text-neutral-900"
+                  >
                     {lang === 'zh' ? '展开项目档案' : 'Open Archive'}
                   </GlassDialogTrigger>
                   <GlassDialogContent className="w-[min(34rem,calc(100vw-2rem))]">
@@ -293,6 +312,8 @@ export default function LandingWorks({
       <section id="about" className="relative z-10 w-full px-4 py-16 sm:px-6">
         <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_1.15fr] lg:items-start">
           <GlassCard
+            backdrop="[data-glass-backdrop]"
+            adaptive={false}
             surface={surface === 'liquid' ? 'frosted' : surface}
             className="rounded-[32px] p-6 sm:p-8"
           >
@@ -339,7 +360,12 @@ export default function LandingWorks({
                     {openResumeLabel}
                   </a>
                 </GlassButton>
-                <GlassButton size="md" onClick={copyEmail}>
+                <GlassButton
+                  size="md"
+                  material="tinted"
+                  className="bg-neutral-900/85 text-white dark:bg-white/90 dark:text-neutral-900"
+                  onClick={copyEmail}
+                >
                   {email}
                 </GlassButton>
               </div>

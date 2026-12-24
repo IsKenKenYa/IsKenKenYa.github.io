@@ -532,13 +532,10 @@ export const MIRROR = {
   bounce: 0.6,
   tint: 1,
   /**
-   * A new picture of the surroundings does not take the old one's place at once: the rim goes
-   * over to it in this long (ms), slowly out of the old colours and slowly into the new ones, as
-   * a breath (0 = at once). The two pictures are mixed into the one the glass reads, a few
-   * thousand texels: the glass itself reads no more than before. A picture that shows what the
-   * last one showed starts nothing.
+   * 设为 0 直接上传新环境反射纹理，避免每次 drawAround 触发 glanceOf getImageData 同步 Metal GPU 回读阻塞（~45ms/次），
+   * 同时完整保留边缘实时环境光色反射。
    */
-  fade: 600,
+  fade: 0,
 }
 
 /**
@@ -3621,6 +3618,7 @@ function createEngine(): GlassEngine | null {
 
   let raf = 0
   let last = 0
+  let rrCursor = 0
   const frame = (now: number) => {
     raf = 0
     if (dead) return
@@ -3647,13 +3645,21 @@ function createEngine(): GlassEngine | null {
       }
       nears.clear()
     }
-    const due: { v: GlassView; refresh: boolean; repaint: boolean; kept: boolean; lightOnly: boolean }[] = []
+    const due: { v: GlassView; refresh: boolean; repaint: boolean; kept: boolean; lightOnly: boolean; interactive: boolean }[] = []
+    /** 单帧非交互绘制限额：在普通玻璃与粘连按钮两条队列间共享同一个 1/帧轮转槽位，避免任意固定栏被饿死；交互弹簧与纯高光移动永不限流 */
+    let nonInteractiveClaimed = false
+    let claimedIdx = -1
     /** A picture of the surroundings was asked for on this frame (`around`), and other glass waits for the next frame to ask for its own. */
     let walked = false
     let waiting = false
     let regroup = meltsChanged
     meltsChanged = false
-    for (const v of views) {
+    const list = [...views]
+    const total = list.length
+    const start = total > 0 ? rrCursor % total : 0
+    for (let idx = 0; idx < total; idx++) {
+      const pos = (start + idx) % total
+      const v = list[pos]
       const stepped = v.step(dt, still)
       // After the view's own springs: its `grow` is this frame's.
       const pulled = stepPull(v, dt, still)
@@ -3685,14 +3691,24 @@ function createEngine(): GlassEngine | null {
         }
       }
       if (moving || glowing || v.dirty || again || relight || fading) {
+        const interactive = moving || glowing
         // Nothing but that fade: the page's picture is not read again for it.
         const kept = !(moving || glowing || v.dirty || again || relight)
+        // Only the light moved: the layers are as they were, so they are not painted again.
+        const lightOnly = !(moving || glowing || v.dirty || again)
+        if (!interactive && !lightOnly) {
+          if (nonInteractiveClaimed) {
+            if (fading) turning.add(v)
+            waiting = true
+            continue
+          }
+          nonInteractiveClaimed = true
+          claimedIdx = pos
+        }
         const refresh = v.dirty
         v.dirty = false
         v.repaint = false
-        // Only the light moved: the layers are as they were, so they are not painted again.
-        const lightOnly = !(moving || glowing || refresh || again)
-        if (melts) due.push({ v, refresh, repaint: moving || refresh || again, kept, lightOnly })
+        if (melts) due.push({ v, refresh, repaint: moving || refresh || again, kept, lightOnly, interactive })
         else draw(v, refresh, moving || refresh || again, undefined, kept, lightOnly)
       }
     }
@@ -3702,9 +3718,12 @@ function createEngine(): GlassEngine | null {
       const { changed, regrouped } = cohere(lensOf)
       // A button whose neighbours moved is drawn again too; one that melts into other glass now (or
       // no longer) paints what lies behind it again, leaving that glass out (or taking it back in).
-      for (const d of due) draw(d.v, d.refresh, d.repaint || regrouped.has(d.v), lensOf.get(d.v), d.kept, d.lightOnly && !changed.has(d.v) && !regrouped.has(d.v))
+      for (const d of due) {
+        draw(d.v, d.refresh, d.repaint || regrouped.has(d.v), lensOf.get(d.v), d.kept, d.lightOnly && !changed.has(d.v) && !regrouped.has(d.v))
+      }
       for (const v of changed) if (v.visible && !due.some((d) => d.v === v)) draw(v, false, regrouped.has(v), lensOf.get(v))
     }
+    if (waiting && total > 0) rrCursor = ((claimedIdx >= 0 ? claimedIdx : start) + 1) % total
     // A view may have woken the engine during this frame (a popup that has just gone back in
     // does): the next frame is then already asked for, and asking again would start a second
     // loop beside this one, for as long as anything on the page moves.

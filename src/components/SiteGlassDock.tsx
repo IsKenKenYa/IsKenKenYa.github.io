@@ -109,7 +109,7 @@ export default function SiteGlassDock({
   };
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-3 print:hidden">
+    <div data-glass-skip="" className="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-3 print:hidden">
       <div className="pointer-events-auto">
         <GlassTabBar
           aria-label={lang === 'zh' ? '主导航' : 'Primary Navigation'}

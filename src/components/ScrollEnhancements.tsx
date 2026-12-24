@@ -1,16 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { GlassButton } from './liquid-glass/glass-button';
 
 interface Props {
   backToTopLabel: string;
 }
 
+/**
+ * 零滚动重渲染的顶部阅读进度条与回到顶部液态玻璃圆钮：
+ * - 进度条通过 ref 直接写 GPU transform: scaleX()，滚动期间零 React 重渲染、零布局回流；
+ * - 附加 data-glass-skip，不触发液态玻璃 dom-snapshot 固定层扫描。
+ */
 export default function ScrollEnhancements({ backToTopLabel }: Props) {
-  const [progress, setProgress] = useState(0);
+  const barRef = useRef<HTMLDivElement>(null);
   const [showTop, setShowTop] = useState(false);
 
   useEffect(() => {
     let ticking = false;
+    let lastShow = false;
 
     const update = () => {
       ticking = false;
@@ -19,8 +25,17 @@ export default function ScrollEnhancements({ backToTopLabel }: Props) {
         1,
         document.documentElement.scrollHeight - window.innerHeight,
       );
-      setProgress(Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100)));
-      setShowTop(scrollTop > 420);
+      const ratio = Math.min(1, Math.max(0, scrollTop / maxScroll));
+      const bar = barRef.current;
+      if (bar) {
+        bar.style.transform = `scaleX(${ratio})`;
+        bar.style.opacity = ratio > 0.02 ? '1' : '0';
+      }
+      const nextShow = scrollTop > 420;
+      if (nextShow !== lastShow) {
+        lastShow = nextShow;
+        setShowTop(nextShow);
+      }
     };
 
     const onScroll = () => {
@@ -39,27 +54,27 @@ export default function ScrollEnhancements({ backToTopLabel }: Props) {
 
   return (
     <>
-      {/* 顶部阅读进度条 */}
       <div
         aria-hidden="true"
+        data-glass-skip=""
         className="pointer-events-none fixed inset-x-0 top-0 z-40 h-0.5 bg-transparent print:hidden"
       >
         <div
-          className="h-full bg-accent transition-[width] duration-75 ease-out"
-          style={{ width: `${progress}%`, opacity: progress > 2 ? 1 : 0 }}
+          ref={barRef}
+          className="h-full origin-left bg-accent opacity-0 will-change-transform"
+          style={{ transform: 'scaleX(0)' }}
         />
       </div>
 
-      {/* 回到顶部液态玻璃圆形按钮（避开底部悬浮 GlassTabBar） */}
       {showTop && (
-        <div className="fixed right-5 bottom-24 z-30 print:hidden">
+        <div data-glass-skip="" className="fixed right-5 bottom-24 z-30 print:hidden">
           <GlassButton
             size="md"
-            surface="liquid"
+            material="tinted"
             aria-label={backToTopLabel}
             title={backToTopLabel}
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="w-10 !px-0"
+            className="w-10 bg-neutral-900/85 !px-0 text-white dark:bg-white/90 dark:text-neutral-900"
           >
             <svg
               aria-hidden="true"

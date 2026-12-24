@@ -21,8 +21,8 @@ const SHADOW = { text: 1.5, light: 0.5 }
 /** The least a reading must change to be acted on: of any of its shares, of clear glass's layer, and of its frost. */
 const STEP = { reading: 0.03, dim: 0.06, frost: 1 }
 const GRID = 16
-/** The picture is read at most this large (px a side). */
-const READ = 384
+/** The picture is read at most this large (px a side). 64px still gives 4px per 16x16 grid cell while avoiding 384x384 GPU readback stalls. */
+const READ = 64
 
 const smooth = (from: number, to: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - from) / (to - from)))

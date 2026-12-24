@@ -38,6 +38,8 @@ export type GlassCardProps = {
   blur?: number
   /** Repaint the backdrop every frame, for content that moves behind the card. It then draws while on screen. */
   live?: boolean
+  /** CSS selector for the nearest ancestor whose subtree backs the glass snapshot (defaults to document.body). */
+  backdrop?: string
   /** `liquid`: fine-tuning of the glass: tint colour, a rim line, frost mix, bend, light and shadow. Merged over the card's own. */
   optics?: GlassOptics
   className?: string
@@ -91,7 +93,7 @@ const fallback: Record<GlassMaterial, string> = {
 
 const AMOUNT = { clear: 0, default: 0.5, tinted: 1 }
 
-export function GlassCard({ children, material = 'clear', surface: ownSurface, tintAmount = 'default', tintColor, adaptive = true, tint, blur: ownBlur, live = false, optics, className = '', style, ...rest }: GlassCardProps) {
+export function GlassCard({ children, material = 'clear', surface: ownSurface, tintAmount = 'default', tintColor, adaptive = true, tint, blur: ownBlur, live = false, backdrop, optics, className = '', style, ...rest }: GlassCardProps) {
   // (A tint, a frost or optics of yours are those of `liquid`.)
   const around = useGlassSurface(ownSurface === 'clear' ? undefined : ownSurface, tint === undefined && ownBlur === undefined && !optics ? 'frosted' : 'liquid')
   const surface = ownSurface === 'clear' ? ownSurface : around
@@ -126,7 +128,7 @@ export function GlassCard({ children, material = 'clear', surface: ownSurface, t
   return (
     <div data-glass-host="" className={`${corners} ${fallback[material]} ${className}`} style={{ ...look, ...style }} {...rest}>
       {/* The glass layer must be the host's first child. */}
-      <GlassLayer material={material} surface={surface} darkSurface={surface === 'hybrid' ? 'liquid' : undefined} look={made} tint={tint ?? TINT} blur={blur} live={live} swell={false} optics={glass} />
+      <GlassLayer material={material} surface={surface} darkSurface={surface === 'hybrid' ? 'liquid' : undefined} look={made} tint={tint ?? TINT} blur={blur} live={live} backdrop={backdrop} swell={false} optics={glass} />
       {/* The drop shadow, under the glass: an outer box-shadow never paints inside its own box. (The `frosted` and `clear` faces cast their own; a `hybrid` card has that face on a light page only, and is the kit's own card on a dark one.) */}
       {((surface !== 'frosted' && surface !== 'clear') || material !== 'clear') && (
         <span

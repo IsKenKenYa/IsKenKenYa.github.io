@@ -91,26 +91,34 @@ function placeOf(position: string, freeX: number, freeY: number): [number, numbe
 
 const verdicts = new WeakMap<Drawable, { key: string; ok: boolean }>()
 
+let cleanProbe: CanvasRenderingContext2D | null | undefined
+
 /**
  * Is this source safe to draw? One image without CORS (or an SVG, in some browsers)
  * taints the whole canvas and WebGL can then no longer read it, so each source is
- * tried once on a 1×1 canvas first. `key` is whatever makes it a different picture.
+ * tried once on a shared 1×1 CPU-backed canvas first. `key` is whatever makes it a different picture.
  */
 function isClean(source: Drawable, key = '') {
+  if (source instanceof HTMLImageElement && key && isSameOrigin(key)) return true
   const known = verdicts.get(source)
   if (known && known.key === key) return known.ok
   let ok = false
   try {
-    const probe = document.createElement('canvas')
-    probe.width = probe.height = 1
-    const ctx = probe.getContext('2d', { willReadFrequently: true })
-    if (ctx) {
-      ctx.drawImage(source, 0, 0, 1, 1)
-      ctx.getImageData(0, 0, 1, 1)
+    if (cleanProbe === undefined) {
+      const probe = document.createElement('canvas')
+      probe.width = probe.height = 1
+      cleanProbe = probe.getContext('2d', { willReadFrequently: true })
+    }
+    if (cleanProbe) {
+      cleanProbe.clearRect(0, 0, 1, 1)
+      cleanProbe.drawImage(source, 0, 0, 1, 1)
+      cleanProbe.getImageData(0, 0, 1, 1)
       ok = true
     }
   } catch {
     // SecurityError: another origin without CORS. InvalidStateError: a broken image.
+    // 丢弃已污染的共享探测画布，避免后续合法来源受连带拒绝
+    cleanProbe = undefined
   }
   verdicts.set(source, { key, ok })
   return ok
@@ -183,13 +191,38 @@ function drawFitted(ctx: CanvasRenderingContext2D, source: Drawable, sw: number,
     ctx.roundRect(box.x, box.y, box.w, box.h, radius)
     ctx.clip()
   }
-  ctx.drawImage(source, box.x + ox, box.y + oy, w, h)
+  const dx = box.x + ox
+  const dy = box.y + oy
+  const m = ctx.getTransform()
+  // 大尺寸背景图仅裁剪并采样当前画布可见子矩形，像素完全一致且避免重采样整张 1920x1080 壁纸
+  if (m.b === 0 && m.c === 0 && m.a > 0 && m.d > 0 && w > 0 && h > 0) {
+    const pad = 1
+    const visL = -m.e / m.a - pad
+    const visT = -m.f / m.d - pad
+    const visR = (ctx.canvas.width - m.e) / m.a + pad
+    const visB = (ctx.canvas.height - m.f) / m.d + pad
+    const cl = Math.max(dx, visL)
+    const ct = Math.max(dy, visT)
+    const cr = Math.min(dx + w, visR)
+    const cb = Math.min(dy + h, visB)
+    if (cr > cl && cb > ct) {
+      const sx = ((cl - dx) / w) * sw
+      const sy = ((ct - dy) / h) * sh
+      const scw = ((cr - cl) / w) * sw
+      const sch = ((cb - ct) / h) * sh
+      ctx.drawImage(source, sx, sy, scw, sch, cl, ct, cr - cl, cb - ct)
+    }
+  } else {
+    ctx.drawImage(source, dx, dy, w, h)
+  }
   if (clips) ctx.restore()
 }
 
 const svgCache = new WeakMap<Element, { key: string; image: HTMLImageElement }>()
 /** Set when this browser treats an SVG image as unreadable: icons are then left out. */
 let svgTaints = false
+/** Once one data-URI SVG passes the taint check, subsequent inline SVGs share the same browser policy. */
+let svgCleanVerified = false
 
 /**
  * Draws an inline SVG as an image. Colours that come from classes are inlined first.
@@ -222,8 +255,10 @@ function drawSvg(ctx: CanvasRenderingContext2D, svg: SVGSVGElement, color: strin
     svgCache.set(svg, entry)
   }
   if (!isLoaded(entry.image, onStale)) return
-  if (isClean(entry.image)) ctx.drawImage(entry.image, box.x, box.y, box.w, box.h)
-  else svgTaints = true
+  if (svgCleanVerified || isClean(entry.image)) {
+    svgCleanVerified = true
+    ctx.drawImage(entry.image, box.x, box.y, box.w, box.h)
+  } else svgTaints = true
 }
 
 // ── Backgrounds: gradients and images ────────────────────────────────────────
@@ -873,11 +908,18 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
       if (isDeferred) found.touched = true
       else if (!found.loose) {
         // A transform from a stylesheet stays put (a centred box); one written inline is a script's, and may follow the scroll.
+        // Ignore inert CSS custom property hooks (e.g. `scale: var(--glass-bend, 1)`) whose computed transform is inactive.
         const inline = (element as HTMLElement).style as CSSStyleDeclaration | undefined
+        const hasActiveInlineTransform =
+          !!inline &&
+          ((!!inline.transform && style.transform !== 'none') ||
+            (!!inline.translate && style.translate !== 'none' && style.translate !== '0px') ||
+            (!!inline.rotate && style.rotate !== 'none' && style.rotate !== '0deg') ||
+            (!!inline.scale && style.scale !== 'none' && style.scale !== '1'))
         found.loose =
           style.animationName !== 'none' ||
           (style.backgroundImage !== 'none' && style.backgroundAttachment.includes('fixed')) ||
-          (!!inline && !!(inline.transform || inline.translate || inline.rotate || inline.scale))
+          hasActiveInlineTransform
       }
     }
     const box: Box = { x: rect.left - originX, y: rect.top - originY, w: rect.width, h: rect.height }
@@ -1009,7 +1051,8 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
       return
     }
     if (element instanceof HTMLCanvasElement) {
-      if (element.width && element.height && isClean(element)) ctx.drawImage(element, box.x, box.y, box.w, box.h)
+      const ownClean = element.hasAttribute('data-glass-clean') || !!element.parentElement?.hasAttribute('data-glass-host')
+      if (element.width && element.height && (ownClean || isClean(element))) ctx.drawImage(element, box.x, box.y, box.w, box.h)
       return
     }
     if (element instanceof HTMLImageElement) {

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { Lang } from '../i18n/ui';
 import { notify } from '../lib/notify';
-import { GlassBadge } from './liquid-glass/glass-badge';
 import { GlassButton } from './liquid-glass/glass-button';
 import {
   GlassButtonGroup,
@@ -99,7 +98,8 @@ function QrSvgIcon() {
 
 /**
  * 首页首屏独立水合岛（client:load）：
- * 仅加载首屏必需的液态玻璃按钮、指标卡与光学切换器，不引入下方作品弹窗、手风琴、传送门光波与开关，显著压缩首屏 JS 体积。
+ * - 左侧主标题与操作按钮直接悬浮在满屏必应摄影壁纸之上（避免玻璃套玻璃），所有透明液态按钮真实弯曲壁纸画面；
+ * - 右侧 4 张 Apple 桌面小组件风 GlassCard 与光学材质切换器与壁纸随屏同移，滚动期间零重拍满帧运行。
  */
 export default function LandingHero({
   lang,
@@ -136,30 +136,22 @@ export default function LandingHero({
 
   return (
     <GlassSurfaceProvider surface={surface}>
-      <section className="hero-surface relative flex min-h-dvh w-full items-center px-4 pt-24 pb-24 sm:px-6">
-        <div className="relative z-10 mx-auto grid w-full max-w-6xl gap-7 lg:grid-cols-[1.35fr_1fr] lg:items-center">
-          <GlassCard
-            surface={surface === 'liquid' ? 'frosted' : surface}
-            tintAmount="default"
-            className="relative rounded-[32px] p-6 sm:p-9"
-          >
-            <GlassBadge className="absolute -top-2.5 right-7 bg-sky-500 text-white">Live</GlassBadge>
-
-            <div className="inline-flex items-center gap-2 rounded-full border border-current/15 bg-current/8 px-3.5 py-1 text-xs font-medium">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75 motion-reduce:hidden" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-              </span>
+      <section className="hero-surface relative flex min-h-[calc(100dvh+16px)] w-full items-center px-4 pt-24 pb-24 sm:px-6">
+        <div className="relative z-10 mx-auto grid w-full max-w-6xl gap-10 lg:grid-cols-[1.28fr_1fr] lg:items-center">
+          {/* 左侧：直接悬浮于必应壁纸上的通透排版 + 真实折射玻璃按钮行（无玻璃套玻璃） */}
+          <div className="hero-copy">
+            <div className="hero-status-pill inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 px-3.5 py-1.5 text-xs font-medium">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
               <span>{openTo}</span>
             </div>
 
-            <h1 className="mt-5 text-4xl font-bold tracking-tight sm:text-5xl">
+            <h1 className="mt-5 text-4xl font-bold tracking-tight sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]">
               {lang === 'zh' ? `你好，我是${name}` : `Hi, I'm ${name}`}
             </h1>
-            <p className="mt-3 text-lg font-semibold text-accent sm:text-xl">{role}</p>
-            <p className="mt-4 max-w-xl text-sm leading-7 opacity-85 sm:text-base">{intro}</p>
+            <p className="hero-accent mt-3 text-lg font-semibold sm:text-xl">{role}</p>
+            <p className="mt-4 max-w-xl text-sm leading-7 opacity-90 sm:text-base">{intro}</p>
 
-            <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium opacity-75 sm:text-sm">
+            <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium opacity-80 sm:text-sm">
               <li>{location}</li>
               <li>·</li>
               <li>{graduation}</li>
@@ -179,11 +171,11 @@ export default function LandingHero({
                 </a>
               </GlassButton>
 
-              <GlassButton asChild size="lg" icon={<ArrowDownIcon />} iconPosition="end">
+              <GlassButton asChild size="lg" surface="liquid" icon={<ArrowDownIcon />} iconPosition="end">
                 <a href="#works">{lang === 'zh' ? '看看作品' : 'Explore Works'}</a>
               </GlassButton>
 
-              <GlassButtonGroup size="lg" aria-label={lang === 'zh' ? '快捷联系' : 'Quick Contact'}>
+              <GlassButtonGroup size="lg" surface="liquid" aria-label={lang === 'zh' ? '快捷联系' : 'Quick Contact'}>
                 <GlassButtonGroupItem asChild aria-label="GitHub">
                   <a href={githubUrl} target="_blank" rel="me noopener noreferrer">
                     <GithubSvgIcon />
@@ -235,24 +227,34 @@ export default function LandingHero({
                 </GlassPopoverContent>
               </GlassPopover>
             </div>
-          </GlassCard>
+          </div>
 
-          <div className="flex flex-col gap-4">
-            <dl className="grid grid-cols-2 gap-3.5">
-              {metrics.map((metric) => (
+          {/* 右侧：Apple 桌面小组件式 GlassCard 矩阵 + 实时光学材质切换 */}
+          <div className="relative flex flex-col gap-4">
+            <dl className="relative grid grid-cols-2 gap-3.5">
+              {metrics.map((metric, i) => (
                 <GlassCard
                   key={metric.label}
+                  backdrop="[data-glass-backdrop]"
+                  adaptive={false}
                   surface={surface === 'liquid' ? 'frosted' : surface}
-                  className="rounded-[28px] p-5"
+                  className="relative rounded-[28px] p-5"
                 >
-                  <dt className="text-xs font-medium opacity-70">{metric.label}</dt>
+                  {i === 0 && (
+                    <span className="absolute -top-2.5 right-4 rounded-full bg-sky-500 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-white shadow-sm">
+                      2026
+                    </span>
+                  )}
+                  <dt className="text-xs font-medium opacity-75">{metric.label}</dt>
                   <dd className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{metric.value}</dd>
-                  <dd className="mt-1.5 text-[11px] leading-4 opacity-70">{metric.detail}</dd>
+                  <dd className="mt-1.5 text-[11px] leading-4 opacity-75">{metric.detail}</dd>
                 </GlassCard>
               ))}
             </dl>
 
             <GlassCard
+              backdrop="[data-glass-backdrop]"
+              adaptive={false}
               surface="frosted"
               className="flex flex-col gap-3 rounded-[28px] p-4 sm:flex-row sm:items-center sm:justify-between"
             >
@@ -260,7 +262,7 @@ export default function LandingHero({
                 <p className="text-xs font-semibold">
                   {lang === 'zh' ? 'WebGL2 光学材质切换' : 'WebGL2 Glass Optics'}
                 </p>
-                <p className="text-[11px] opacity-70">
+                <p className="text-[11px] opacity-75">
                   {lang === 'zh' ? '拖拽下方透镜对比真实折射' : 'Drag the lens to switch optics'}
                 </p>
               </div>

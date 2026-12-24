@@ -7,9 +7,10 @@ interface TrailDot {
 }
 
 /**
- * 超轻量纸飞机鼠标跟随层（client:idle，零 WebGL / 零重依赖）：
- * 全页流畅尾随指针滑行，靠近底部 #crystal-orb-portal 水晶球时自动产生螺旋引力吸入，
- * 并通过自定义事件通知下方按需水合的水晶球传送门执行跃迁。
+ * 超轻量按需唤醒纸飞机鼠标跟随层（client:idle）：
+ * - 指针静止且尾迹淡出后自动停止 requestAnimationFrame，滚动页面时零后台帧占用；
+ * - 标记 data-glass-skip，避免被液态玻璃 dom-snapshot 识别为全屏固定层而破坏滚动缓存；
+ * - 仅在滚动接近页面底部传送门区域时才读取水晶球坐标，规避全页频繁 getBoundingClientRect。
  */
 export default function PaperPlaneCursor({ playUrl }: { playUrl: string }) {
   const planeRef = useRef<HTMLDivElement>(null);
@@ -54,20 +55,33 @@ export default function PaperPlaneCursor({ playUrl }: { playUrl: string }) {
     };
     resize();
 
+    const wake = () => {
+      if (!rafId && document.visibilityState === 'visible') {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
     const onMove = (e: PointerEvent) => {
       mouse.x = e.clientX;
       mouse.y = e.clientY;
       mouse.active = true;
+      wake();
     };
 
     const tick = () => {
-      if (document.visibilityState === 'visible') {
+      rafId = 0;
+      if (document.visibilityState !== 'visible') return;
+
+      let targetX = mouse.x;
+      let targetY = mouse.y;
+      let inGravity = false;
+
+      // 仅在页面滚动接近底部传送门区域时才检测水晶球引力，减少滚动中 DOM 测量
+      const nearBottom =
+        window.scrollY + window.innerHeight > document.documentElement.scrollHeight - 920;
+      if (nearBottom) {
         const orbEl = document.getElementById('crystal-orb-portal');
         const orbRect = orbEl?.getBoundingClientRect();
-        let targetX = mouse.x;
-        let targetY = mouse.y;
-        let inGravity = false;
-
         if (orbRect && orbRect.top < window.innerHeight && orbRect.bottom > 0) {
           const orbX = orbRect.left + orbRect.width / 2;
           const orbY = orbRect.top + orbRect.height / 2;
@@ -99,64 +113,88 @@ export default function PaperPlaneCursor({ playUrl }: { playUrl: string }) {
           suckProgress = 0;
           pos.scale += (1 - pos.scale) * 0.14;
         }
+      } else {
+        suckProgress = 0;
+        pos.scale += (1 - pos.scale) * 0.14;
+      }
 
-        if (inGravity !== lastPulling) {
-          lastPulling = inGravity;
-          window.dispatchEvent(new CustomEvent<boolean>('crystal-orb-pull', { detail: inGravity }));
-        }
+      if (inGravity !== lastPulling) {
+        lastPulling = inGravity;
+        window.dispatchEvent(new CustomEvent<boolean>('crystal-orb-pull', { detail: inGravity }));
+      }
 
-        const stiffness = inGravity ? 0.26 : 0.11;
-        const dx = targetX - pos.x;
-        const dy = targetY - pos.y;
-        pos.vx = pos.vx * 0.72 + dx * stiffness;
-        pos.vy = pos.vy * 0.72 + dy * stiffness;
-        pos.x += pos.vx;
-        pos.y += pos.vy;
+      const stiffness = inGravity ? 0.26 : 0.11;
+      const dx = targetX - pos.x;
+      const dy = targetY - pos.y;
+      pos.vx = pos.vx * 0.72 + dx * stiffness;
+      pos.vy = pos.vy * 0.72 + dy * stiffness;
+      pos.x += pos.vx;
+      pos.y += pos.vy;
 
-        const speed = Math.hypot(pos.vx, pos.vy);
-        if (speed > 0.35) {
-          const desired = (Math.atan2(pos.vy, pos.vx) * 180) / Math.PI;
-          let diff = desired - pos.angle;
-          while (diff > 180) diff -= 360;
-          while (diff < -180) diff += 360;
-          pos.angle += diff * 0.22;
-        }
+      const speed = Math.hypot(pos.vx, pos.vy);
+      if (speed > 0.35) {
+        const desired = (Math.atan2(pos.vy, pos.vx) * 180) / Math.PI;
+        let diff = desired - pos.angle;
+        while (diff > 180) diff -= 360;
+        while (diff < -180) diff += 360;
+        pos.angle += diff * 0.22;
+      }
 
-        planeEl.style.transform = `translate3d(${pos.x - 18}px, ${pos.y - 18}px, 0) rotate(${pos.angle}deg) scale(${pos.scale})`;
-        planeEl.style.opacity = mouse.active || warped ? '1' : '0';
+      planeEl.style.transform = `translate3d(${pos.x - 18}px, ${pos.y - 18}px, 0) rotate(${pos.angle}deg) scale(${pos.scale})`;
+      planeEl.style.opacity = mouse.active || warped ? '1' : '0';
 
-        if (mouse.active && speed > 0.85) {
-          trail.push({ x: pos.x, y: pos.y, a: inGravity ? 0.78 : 0.45 });
-          if (trail.length > 26) trail.shift();
-        }
-        if (trail.length > 0) {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          for (let i = trail.length - 1; i >= 0; i--) {
-            trail[i].a -= 0.02;
-            if (trail[i].a <= 0) {
-              trail.splice(i, 1);
-              continue;
-            }
-            ctx.beginPath();
-            ctx.arc(trail[i].x, trail[i].y, inGravity ? 2.6 : 1.9, 0, Math.PI * 2);
-            ctx.fillStyle = inGravity
-              ? `rgba(56, 189, 248, ${trail[i].a})`
-              : `rgba(14, 165, 233, ${trail[i].a})`;
-            ctx.fill();
+      if (mouse.active && speed > 0.95) {
+        trail.push({ x: pos.x, y: pos.y, a: inGravity ? 0.78 : 0.45 });
+        if (trail.length > 24) trail.shift();
+      }
+
+      if (trail.length > 0) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = trail.length - 1; i >= 0; i--) {
+          trail[i].a -= 0.022;
+          if (trail[i].a <= 0) {
+            trail.splice(i, 1);
+            continue;
           }
+          ctx.beginPath();
+          ctx.arc(trail[i].x, trail[i].y, inGravity ? 2.6 : 1.9, 0, Math.PI * 2);
+          ctx.fillStyle = inGravity
+            ? `rgba(56, 189, 248, ${trail[i].a})`
+            : `rgba(14, 165, 233, ${trail[i].a})`;
+          ctx.fill();
         }
       }
-      rafId = requestAnimationFrame(tick);
+
+      // 飞机停稳且尾迹完全消散后自动休眠，零空转 rAF
+      const settled =
+        !inGravity &&
+        !warped &&
+        speed < 0.08 &&
+        Math.hypot(dx, dy) < 0.5 &&
+        Math.abs(1 - pos.scale) < 0.01 &&
+        trail.length === 0;
+      if (!settled) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    // 鼠标静止但页面滚入底部传送门区间时唤醒一次引力检测，其余滚动区间保持零空转
+    const onScroll = () => {
+      if (!mouse.active || rafId) return;
+      if (window.scrollY + window.innerHeight > document.documentElement.scrollHeight - 920) {
+        wake();
+      }
     };
 
     window.addEventListener('resize', resize, { passive: true });
     window.addEventListener('pointermove', onMove, { passive: true });
-    rafId = requestAnimationFrame(tick);
+    window.addEventListener('scroll', onScroll, { passive: true });
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('scroll', onScroll);
     };
   }, [enabled, playUrl]);
 
@@ -167,11 +205,13 @@ export default function PaperPlaneCursor({ playUrl }: { playUrl: string }) {
       <canvas
         ref={trailRef}
         aria-hidden="true"
+        data-glass-skip=""
         className="pointer-events-none fixed inset-0 z-40 print:hidden"
       />
       <div
         ref={planeRef}
         aria-hidden="true"
+        data-glass-skip=""
         className="pointer-events-none fixed top-0 left-0 z-40 h-9 w-9 opacity-0 transition-opacity duration-300 print:hidden"
         style={{ willChange: 'transform' }}
       >

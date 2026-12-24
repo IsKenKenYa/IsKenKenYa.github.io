@@ -2,6 +2,7 @@
 @plugin '@iconify/tailwind4';
 
 /* 排除未引入的液态玻璃子组件与旧版闲置文件，避免 Tailwind 生成无用工具类增大首屏 CSS */
+@source not '../components/liquid-glass/glass-badge.tsx';
 @source not '../components/liquid-glass/glass-carousel.tsx';
 @source not '../components/liquid-glass/glass-date-reel.tsx';
 @source not '../components/liquid-glass/glass-search.tsx';
@@ -255,7 +256,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 4.5rem;
+  scroll-padding-top: 5.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -276,27 +277,24 @@ h3 {
   font-family: var(--font-heading);
 }
 
-/* 液态玻璃主题：由 bilalgursen/liquid-glass 真实 WebGL2 引擎承担折射与边缘高光 */
+/* 液态玻璃主题：移除 background-attachment: fixed 以保留 WebGL2 滚动零重绘快路径（page.rigid = true） */
 [data-theme='glass'] body {
   background-color: var(--bg);
   background-image:
-    radial-gradient(85% 65% at 15% 10%, rgba(56, 189, 248, 0.14), transparent 55%),
-    radial-gradient(70% 60% at 88% 18%, rgba(45, 212, 191, 0.12), transparent 52%),
-    radial-gradient(75% 65% at 52% 95%, rgba(14, 165, 233, 0.1), transparent 58%);
-  background-attachment: fixed;
+    radial-gradient(85% 45% at 15% 6%, rgba(56, 189, 248, 0.14), transparent 55%),
+    radial-gradient(70% 42% at 88% 12%, rgba(45, 212, 191, 0.12), transparent 52%),
+    radial-gradient(75% 45% at 52% 95%, rgba(14, 165, 233, 0.1), transparent 58%);
 }
 
 [data-theme='glass'].dark body {
   background-image:
-    radial-gradient(85% 65% at 15% 10%, rgba(14, 165, 233, 0.2), transparent 55%),
-    radial-gradient(70% 60% at 88% 18%, rgba(45, 212, 191, 0.15), transparent 52%),
-    radial-gradient(75% 65% at 52% 95%, rgba(2, 132, 199, 0.14), transparent 58%);
+    radial-gradient(85% 45% at 15% 6%, rgba(14, 165, 233, 0.2), transparent 55%),
+    radial-gradient(70% 42% at 88% 12%, rgba(45, 212, 191, 0.15), transparent 52%),
+    radial-gradient(75% 45% at 52% 95%, rgba(2, 132, 199, 0.14), transparent 58%);
 }
 
 [data-theme='glass'] .resume-card {
   background-color: var(--card);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
   border-color: var(--glass-outer-border);
   box-shadow: var(--glass-shadow);
 }
@@ -414,6 +412,40 @@ dialog::backdrop {
 
 [data-theme='glass'] .hero-surface {
   background: transparent;
+}
+
+.hero-copy {
+  color: var(--fg);
+}
+
+.hero-accent {
+  color: var(--accent);
+}
+
+/* 液态玻璃主题中首屏文案与第 2、3 屏标题直接落在摄影壁纸暗色渐变之上，固定高对比白色确保清晰可读 */
+[data-theme='glass'] .hero-copy {
+  color: #ffffff;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme='glass'] .hero-status-pill {
+  background-color: rgba(0, 0, 0, 0.36);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+[data-theme='glass'] .hero-accent {
+  color: #7dd3fc;
+}
+
+[data-theme='glass'] #works h2,
+[data-theme='glass'] #about > div > div > div h2 {
+  color: #ffffff;
+}
+
+[data-theme='glass'] #works .tracking-widest,
+[data-theme='glass'] #about > div > div > div .tracking-widest {
+  color: #7dd3fc;
 }
 
 [data-theme='code-light'] .hero-surface,

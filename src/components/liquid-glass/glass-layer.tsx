@@ -546,6 +546,9 @@ export function GlassStyles() {
   )
 }
 
+/** 最近一次文档级滚动时间戳：用于滚动期间延后 readLevels 同步 GPU 回读，停滚后自动补齐自适应对比度 */
+let lastDocScrollAt = -Infinity
+
 export function GlassLayer({
   material = 'clear',
   droplet = 'none',
@@ -758,7 +761,6 @@ export function GlassLayer({
         letGo = 0
         // (The first picture of the page: the glass appears as it should be.)
         if (covering === null) cover = text ? 1 : 0
-        if (covering !== (text ? 1 : 0) && (text || covering !== null)) view.dirty = true
         covering = text ? 1 : 0
         if (text) engine.wake()
       } else if (covering && !letGo) {
@@ -780,6 +782,11 @@ export function GlassLayer({
     const readPage = (at: { x: number; y: number; a: number; d: number }) => {
       clearTimeout(readLater)
       const now = performance.now()
+      const scrollCooldown = lastDocScrollAt + 180 - now
+      if (scrollCooldown > 0) {
+        readLater = window.setTimeout(() => readPage(at), scrollCooldown)
+        return
+      }
       const wait = readAt + READ_EVERY - now
       if (wait > 0) {
         readLater = window.setTimeout(() => readPage(at), wait)
@@ -789,7 +796,6 @@ export function GlassLayer({
       const levels = adapting && readLevels(page.canvas, { x: at.x, y: at.y, w: w * at.a, h: h * at.d }, at.a, page.fill)
       if (!levels || !adapting?.read(levels)) return
       answered = true
-      view.dirty = true
       engine.wake()
     }
     /** The tone its labels go by: what it reads (clear glass), or what a strong colour calls for. */
@@ -817,13 +823,12 @@ export function GlassLayer({
           cover += (to - cover) * Math.min(1, dt * (to ? OVER_TEXT.in : OVER_TEXT.out))
           if (still || Math.abs(to - cover) < 0.004) {
             cover = to
-            view.dirty = true
           }
         }
+        const wasAnswered = answered
         const answering = !!adapting?.step(dt, still)
-        if (adapting && (answering || answered)) {
+        if (adapting && (answering || wasAnswered)) {
           setTone()
-          view.dirty = true
         }
         answered = answering
         if (still) {
@@ -843,7 +848,7 @@ export function GlassLayer({
           view.grow = 1
           if (colorT !== 1) view.dirty = true
           colorT = 1
-          return false
+          return veiling || answering || wasAnswered
         }
         const greeting = settle > 0
         settle = Math.max(0, settle - dt)
@@ -879,7 +884,8 @@ export function GlassLayer({
         view.grow = scale.x
         const fading = 1 - colorT > 0.004
         colorT = fading ? colorT + (1 - colorT) * Math.min(1, dt * 14) : 1
-        return a || b || c || d || e || greeting || nodding || nodDue || bend > 0 || fading || veiling || answering || (clear && live && view.visible)
+        const liveActive = clear && live && view.visible && (!ready || performance.now() - lastDocScrollAt >= 120)
+        return a || b || c || d || e || greeting || nodding || nodDue || bend > 0 || fading || veiling || answering || wasAnswered || liveActive
       },
       lens: (refresh) => {
         if (refresh) {
@@ -1431,15 +1437,37 @@ export function GlassLayer({
     target.addEventListener('pointercancel', onUp)
     target.addEventListener('pointerenter', onEnter)
     target.addEventListener('pointerleave', onLeave)
-    const io = new IntersectionObserver(([entry]) => {
-      view.visible = entry.isIntersecting
+    const checkPinnedHost = () => {
+      for (let el: HTMLElement | null = host; el && el !== document.body; el = el.parentElement) {
+        const pos = getComputedStyle(el).position
+        if (pos === 'fixed' || pos === 'sticky') return true
+      }
+      return false
+    }
+    let isPinnedHost = checkPinnedHost()
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        const wasVisible = view.visible
+        view.visible = entry.isIntersecting
+        if (!entry.isIntersecting) return
+        const stable = ready && !live && !isPinnedHost && page.rigid && page.pinned.length === 0 && !page.stale
+        if (!stable) dirty()
+        else if (!wasVisible && (view.dirty || view.repaint)) engine.wake()
+      },
+      { rootMargin: '240px 0px' },
+    )
+    io.observe(host)
+    const ro = new ResizeObserver(() => {
+      isPinnedHost = checkPinnedHost()
       dirty()
     })
-    io.observe(host)
-    const ro = new ResizeObserver(dirty)
     ro.observe(host)
-    // The host's owner resized it by hand and says so (see the top of this file).
-    host.addEventListener('glass-measure', dirty)
+    // The host's owner resized it or its backdrop visual arrived (see the top of this file).
+    const onMeasure = () => {
+      page.stale = true
+      dirty()
+    }
+    host.addEventListener('glass-measure', onMeasure)
     // Content changes (label, selected state) re-check the droplet and colours.
     const mo = new MutationObserver(dirty)
     mo.observe(host, {
@@ -1455,10 +1483,43 @@ export function GlassLayer({
     // scrolls under the glass is read as the page behind still glass is, and one that scrolls
     // elsewhere on the page is nothing to the glass: it draws nothing. (What the rim mirrors of a
     // box that scrolls beside it is the engine's to take again: see `around` on GlassView.)
+    let scrollSettleTimer = 0
+    let lastPinnedScrollWake = 0
     const onScroll = (e: Event) => {
       const box = e.target instanceof Element ? e.target : null
-      if (!box) page.scrolled = true
-      else if (box.contains(host)) page.stale = true
+      if (!box) {
+        lastDocScrollAt = performance.now()
+        page.scrolled = true
+        // 动态实时玻璃（如传送门水晶球）在高速滑动的 120ms 窗口内暂停 60Hz 重拍，停滚后立刻无缝恢复实时折射
+        if (live && ready && !isPinnedHost) {
+          clearTimeout(scrollSettleTimer)
+          scrollSettleTimer = window.setTimeout(() => {
+            scrollSettleTimer = 0
+            engine.wake()
+          }, 125)
+          return
+        }
+        // 随文档同步滚动且背景刚性无固定遮挡时，当前已绘制玻璃像素保持不变，跳过滚动帧冗余 WebGL2 重绘
+        if (!live && ready && !isPinnedHost && page.rigid && page.pinned.length === 0 && !page.stale) return
+        // 固定悬浮顶栏/底栏在高速滚动期间按 ~30Hz 节流采样背景折射，停滚后 65ms 立即补齐精准画面
+        if (!live && ready && isPinnedHost && !page.stale) {
+          const now = performance.now()
+          if (now - lastPinnedScrollWake < 32) {
+            clearTimeout(scrollSettleTimer)
+            scrollSettleTimer = window.setTimeout(() => {
+              scrollSettleTimer = 0
+              lastPinnedScrollWake = performance.now()
+              page.scrolled = true
+              view.repaint = true
+              engine.wake()
+            }, 65)
+            return
+          }
+          lastPinnedScrollWake = now
+          clearTimeout(scrollSettleTimer)
+          scrollSettleTimer = 0
+        }
+      } else if (box.contains(host)) page.stale = true
       else {
         const a = box.getBoundingClientRect()
         const b = canvas.getBoundingClientRect()
@@ -1473,12 +1534,13 @@ export function GlassLayer({
     return () => {
       engine.remove(view)
       clearTimeout(page.timer)
+      clearTimeout(scrollSettleTimer)
       clearTimeout(letGo)
       clearTimeout(readLater)
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       io.disconnect()
       ro.disconnect()
-      host.removeEventListener('glass-measure', dirty)
+      host.removeEventListener('glass-measure', onMeasure)
       mo.disconnect()
       removeEventListener('scroll', onScroll, { capture: true })
       target.removeEventListener('pointerdown', onDown)

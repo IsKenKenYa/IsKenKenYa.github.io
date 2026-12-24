@@ -93,7 +93,9 @@ export interface SiteGlassHeaderProps {
 }
 
 /**
- * 顶部悬浮液态玻璃控制栏：按单组件文件直引，不触发全量液态玻璃桶文件导入。
+ * 顶部悬浮液态玻璃控制栏：
+ * - 左侧品牌采用 tinted 液态玻璃（零滚动 dom-snapshot 开销，保留完整按压膨大与拖拽弹性）；
+ * - 右侧搜索、语言与主题下拉合并进同一个 GlassButtonGroup，将固定顶栏的折射快照数从 3 路降为 1 路。
  */
 export function SiteGlassHeader({
   lang,
@@ -128,10 +130,15 @@ export function SiteGlassHeader({
   };
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-30 px-3 pt-3 sm:px-5 print:hidden">
+    <div data-glass-skip="" className="pointer-events-none fixed inset-x-0 top-0 z-30 px-3 pt-3 sm:px-5 print:hidden">
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-2">
         <div className="pointer-events-auto">
-          <GlassButton asChild size="md" surface="liquid">
+          <GlassButton
+            asChild
+            size="md"
+            material="tinted"
+            className="bg-slate-900 text-white"
+          >
             <a href={homeUrl} data-astro-prefetch className="font-semibold tracking-tight">
               <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-accent text-[11px] font-bold text-white dark:text-bg">
                 {brandName.slice(0, 1)}
@@ -153,30 +160,28 @@ export function SiteGlassHeader({
           </div>
         )}
 
-        <div className="pointer-events-auto flex items-center gap-2">
-          <GlassButtonGroup size="md" surface="liquid" aria-label="Quick Actions">
-            <GlassButtonGroupItem
-              reveal={searchLabel}
-              aria-label={searchLabel}
-              onClick={() => window.dispatchEvent(new Event('open-command-palette'))}
-            >
-              <SearchIcon />
-            </GlassButtonGroupItem>
-            {altUrl && (
-              <>
-                <GlassButtonGroupSeparator />
-                <GlassButtonGroupItem asChild>
-                  <a href={altUrl} hrefLang={lang === 'zh' ? 'en' : 'zh-CN'} aria-label={altCode}>
-                    <GlobeIcon />
-                    <span className="text-xs font-semibold">{altCode}</span>
-                  </a>
-                </GlassButtonGroupItem>
-              </>
-            )}
-          </GlassButtonGroup>
-
+        <div className="pointer-events-auto">
           <GlassMenu surface="liquid">
-            <GlassButtonGroup size="md" surface="liquid" aria-label={themeAriaLabel}>
+            <GlassButtonGroup size="md" surface="liquid" aria-label="Quick Actions">
+              <GlassButtonGroupItem
+                reveal={searchLabel}
+                aria-label={searchLabel}
+                onClick={() => window.dispatchEvent(new Event('open-command-palette'))}
+              >
+                <SearchIcon />
+              </GlassButtonGroupItem>
+              {altUrl && (
+                <>
+                  <GlassButtonGroupSeparator />
+                  <GlassButtonGroupItem asChild>
+                    <a href={altUrl} hrefLang={lang === 'zh' ? 'en' : 'zh-CN'} aria-label={altCode}>
+                      <GlobeIcon />
+                      <span className="text-xs font-semibold">{altCode}</span>
+                    </a>
+                  </GlassButtonGroupItem>
+                </>
+              )}
+              <GlassButtonGroupSeparator />
               <GlassMenuTrigger asChild>
                 <GlassButtonGroupItem aria-label={themeAriaLabel}>
                   <PaletteIcon />

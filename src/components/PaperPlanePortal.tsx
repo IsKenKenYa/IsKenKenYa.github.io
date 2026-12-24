@@ -89,28 +89,39 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const W = 960;
-    const H = 420;
+    const W = 640;
+    const H = 280;
     const cx = W / 2;
     const cy = H / 2;
-    const stars = Array.from({ length: 72 }, (_, i) => ({
+    const stars = Array.from({ length: 64 }, (_, i) => ({
       angle: (i * 2.39996) % (Math.PI * 2),
-      radius: 36 + ((i * 37) % 360),
+      radius: 24 + ((i * 29) % 240),
       speed: 0.25 + (i % 5) * 0.14,
-      size: 1.4 + (i % 3) * 0.9,
+      size: 1.2 + (i % 3) * 0.75,
       hue: i % 3 === 0 ? '#38bdf8' : i % 3 === 1 ? '#2dd4bf' : '#f59e0b',
     }));
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let rafId = 0;
     let visible = false;
+    let lastScrollAt = -Infinity;
+    let scrollResumeTimer = 0;
 
     const renderVortex = (now: number) => {
       rafId = 0;
+      if (visible && !reduced && now - lastScrollAt < 120) {
+        if (!scrollResumeTimer) {
+          scrollResumeTimer = window.setTimeout(() => {
+            scrollResumeTimer = 0;
+            if (visible && !rafId) rafId = requestAnimationFrame(renderVortex);
+          }, 125);
+        }
+        return;
+      }
       const t = now * 0.001;
       const boost = pullingRef.current ? 3.2 : 1;
 
-      const bg = ctx.createRadialGradient(cx, cy, 18, cx, cy, W * 0.56);
+      const bg = ctx.createRadialGradient(cx, cy, 12, cx, cy, W * 0.56);
       bg.addColorStop(0, pullingRef.current ? '#0c4a6e' : '#082f49');
       bg.addColorStop(0.45, '#0b162a');
       bg.addColorStop(1, '#04070f');
@@ -118,7 +129,7 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
       ctx.fillRect(0, 0, W, H);
 
       for (let ring = 0; ring < 5; ring++) {
-        const baseR = 54 + ring * 46;
+        const baseR = 36 + ring * 31;
         const rot = t * (0.45 + ring * 0.12) * boost * (ring % 2 === 0 ? 1 : -1);
         ctx.save();
         ctx.translate(cx, cy);
@@ -129,7 +140,7 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
             : ring % 3 === 1
               ? 'rgba(45, 212, 191, 0.45)'
               : 'rgba(251, 191, 36, 0.36)';
-        ctx.lineWidth = ring === 1 ? 4 : 2.2;
+        ctx.lineWidth = ring === 1 ? 3 : 1.6;
         ctx.beginPath();
         ctx.ellipse(0, 0, baseR * 1.42, baseR * 0.72, 0, 0, Math.PI * 1.65);
         ctx.stroke();
@@ -151,10 +162,10 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
 
       ctx.strokeStyle = 'rgba(255,255,255,0.16)';
       ctx.lineWidth = 1;
-      for (let y = 36; y < H; y += 36) {
+      for (let y = 28; y < H; y += 28) {
         ctx.beginPath();
-        ctx.moveTo(0, y + Math.sin(t + y * 0.02) * 8);
-        ctx.lineTo(W, y - Math.sin(t + y * 0.02) * 8);
+        ctx.moveTo(0, y + Math.sin(t + y * 0.03) * 6);
+        ctx.lineTo(W, y - Math.sin(t + y * 0.03) * 6);
         ctx.stroke();
       }
 
@@ -162,6 +173,11 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
         rafId = requestAnimationFrame(renderVortex);
       }
     };
+
+    const onScroll = () => {
+      lastScrollAt = performance.now();
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -181,6 +197,8 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
 
     return () => {
       observer.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      if (scrollResumeTimer) clearTimeout(scrollResumeTimer);
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, []);
@@ -210,8 +228,9 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
       >
         <canvas
           ref={vortexCanvasRef}
-          width={960}
-          height={420}
+          data-glass-clean=""
+          width={640}
+          height={280}
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90"
         />
@@ -232,12 +251,19 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
           <div id="crystal-orb-portal" ref={orbRef} className="relative mt-9 flex items-center justify-center">
             <div
               aria-hidden="true"
-              className={`pointer-events-none absolute h-56 w-56 rounded-full blur-3xl transition-all duration-500 ${
-                orbPulling ? 'scale-125 bg-sky-400/55' : 'scale-100 bg-sky-500/25'
+              className={`pointer-events-none absolute h-72 w-72 rounded-full transition-transform duration-500 ${
+                orbPulling ? 'scale-125' : 'scale-100'
               }`}
+              style={{
+                background: orbPulling
+                  ? 'radial-gradient(circle, rgba(56,189,248,0.52) 0%, rgba(56,189,248,0.18) 42%, transparent 72%)'
+                  : 'radial-gradient(circle, rgba(14,165,233,0.34) 0%, rgba(14,165,233,0.12) 45%, transparent 72%)',
+              }}
             />
             <GlassCard
               live={portalVisible}
+              backdrop="#portal"
+              adaptive={false}
               surface="clear"
               tintColor={orbPulling ? '#38bdf855' : '#bae6fd26'}
               role="button"
@@ -330,7 +356,7 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
             </div>
           </div>
 
-          <div className="mt-7 flex items-center justify-center rounded-full border border-white/15 bg-black/35 px-4 py-2 backdrop-blur-md">
+          <div className="mt-7 flex items-center justify-center rounded-full border border-white/15 bg-black/65 px-4 py-2">
             <Switch
               theme="dark"
               size="sm"
