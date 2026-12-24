@@ -54,6 +54,8 @@ import {
   clamp,
   cohesionSoftness,
   getGlassEngine,
+  getGlassWallpaperCanvas,
+  isLiquidGlassActive,
   lerp,
   mixRgb,
   rgbCss,
@@ -546,8 +548,27 @@ export function GlassStyles() {
   )
 }
 
+/** 订阅当前是否处于 WebGL2 液态玻璃主题；默认纯净毛玻璃模式返回 false，实现零 WebGL2 初始化开销 */
+export function useLiquidGlassEnabled() {
+  const [enabled, setEnabled] = useState(false)
+  useEffect(() => {
+    const sync = () => setEnabled(isLiquidGlassActive())
+    sync()
+    window.addEventListener('resume-theme-change', sync)
+    const mo = new MutationObserver(sync)
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => {
+      window.removeEventListener('resume-theme-change', sync)
+      mo.disconnect()
+    }
+  }, [])
+  return enabled
+}
+
 /** 最近一次文档级滚动时间戳：用于滚动期间延后 readLevels 同步 GPU 回读，停滚后自动补齐自适应对比度 */
 let lastDocScrollAt = -Infinity
+/** 悬浮栏滚动折射共享节流时间戳：避免顶栏与底栏在相邻帧交替触发整页 DOM 快照 */
+let lastSharedPinnedScrollWake = 0
 
 export function GlassLayer({
   material = 'clear',
@@ -618,14 +639,17 @@ export function GlassLayer({
     pulseRef.current?.()
   }, [pulse])
 
+  const liquidActive = useLiquidGlassEnabled()
+
   useEffect(() => {
     const canvas = canvasRef.current
     const host = canvas?.parentElement
     const ctx = canvas?.getContext('2d')
-    const engine = disabled ? null : getGlassEngine()
+    const engine = disabled || !liquidActive ? null : getGlassEngine()
     if (!canvas || !host || !ctx || !engine) return
 
     const clear = material === 'clear'
+    const wallMode = clear && backdrop === 'wallpaper'
     let w = 0
     let h = 0
     let hasDroplet = false
@@ -808,6 +832,7 @@ export function GlassLayer({
       canvas,
       ctx,
       dirty: true,
+      wallpaper: wallMode,
       visible: false,
       // What this glass is, for the light of a press (see GLOW in engine.ts): one that swells is a
       // button and takes the flash of a press; one that holds still (a card) is a surface.
@@ -1068,11 +1093,12 @@ export function GlassLayer({
         const spare = roomX > 0 && !fixedWidth ? (GROW_WIDE - ((Math.ceil(w) + 2 * padX) % GROW_WIDE)) % GROW_WIDE : 0
         const origin = `${padX + w / 2}px ${padTop + h / 2}px`
         const undo = px === 1 && py === 1 ? '' : `${(1 / px).toFixed(6)} ${(1 / py).toFixed(6)}`
-        if (undo !== unstretched || (undo && origin !== unstretchedAt)) {
+        if (!wallMode && (undo !== unstretched || (undo && origin !== unstretchedAt))) {
           canvas.style.transformOrigin = unstretchedAt = origin
           canvas.style.scale = unstretched = undo
         }
         const rect = host.getBoundingClientRect()
+        const hostScale = rect.width / Math.max(w * px, 1e-3)
         const pc = clamp(press.x)
         const unit = sh / DESIGN_HEIGHT
         const bevel = lerp(DESIGN_HEIGHT * 0.42, 62, pc)
@@ -1165,8 +1191,8 @@ export function GlassLayer({
           edgeClear: 0.2,
           cursorLight: o?.cursorLight ?? true,
           pointerLight: o?.pointerLight ?? true,
-          // What the rim of clear glass mirrors: the page around it. Tinted glass mirrors nothing.
-          reflection: !clear ? undefined : {
+          // What the rim of clear glass mirrors: the page around it. Wallpaper mode reads uWallpaper directly in the shader.
+          reflection: !clear || wallMode ? undefined : {
             height: sh,
             live,
             paint: (around, reach) => {
@@ -1281,6 +1307,16 @@ export function GlassLayer({
                     pc2.setTransform(1, 0, 0, 1, 0, 0)
                     pc2.clearRect(0, 0, page.canvas.width, page.canvas.height)
                     pc2.setTransform(at.a, at.b, at.c, at.d, at.e + ex, at.f + ey)
+                    // 首页固定必应壁纸容器带有 data-glass-skip，悬浮栏先直接铺入共享壁纸切片再叠加滚动卡片与文字
+                    const wall = root === document.body ? getGlassWallpaperCanvas() : null
+                    const hasWallSlice = Boolean(wall && wall.viewW > 0 && wall.viewH > 0)
+                    if (wall && hasWallSlice) {
+                      const sx = (reach.left / wall.viewW) * wall.canvas.width
+                      const sy = (reach.top / wall.viewH) * wall.canvas.height
+                      const sw = ((reach.right - reach.left) / wall.viewW) * wall.canvas.width
+                      const sh2 = ((reach.bottom - reach.top) / wall.viewH) * wall.canvas.height
+                      pc2.drawImage(wall.canvas, sx, sy, sw, sh2, reach.left - lx, reach.top - ly, reach.right - reach.left, reach.bottom - reach.top)
+                    }
                     const found = { pinned: [] as Element[], touched: false, loose: false, text: false, within: { left: lx, top: ly, right: lx + w, bottom: ly + h } }
                     drawDom(pc2, root, {
                       origin: { left: lx, top: ly },
@@ -1288,6 +1324,7 @@ export function GlassLayer({
                       // (What is pinned to the viewport is pictured where the glass itself is, not in the room around it.)
                       pinnedIn: region,
                       skip: (el) => el === host || el.hasAttribute('data-glass-skip') || !!view.near?.includes(el) || (!!except && el.matches(except)),
+                      skipRootBackground: hasWallSlice,
                       onStale: () => {
                         page.stale = true
                         view.dirty = true
@@ -1350,10 +1387,18 @@ export function GlassLayer({
                 bezel,
               }
             : undefined,
+          wallpaper: wallMode
+            ? {
+                left: rect.left + rect.width / 2 - (padX + w / 2) * hostScale,
+                top: rect.top + rect.height / 2 - (padTop + h / 2) * hostScale,
+                width: (w + 2 * padX + spare) * hostScale,
+                height: (h + padTop + padBottom) * hostScale,
+              }
+            : undefined,
           screenX: rect.left + rect.width / 2,
           screenY: rect.top + rect.height / 2,
           // The host's scale on screen (its own and its ancestors'), without a pull's stretch, which the canvas undoes.
-          scale: rect.width / Math.max(w * px, 1e-3),
+          scale: hostScale,
         }
       },
       drawn: () => {
@@ -1362,6 +1407,7 @@ export function GlassLayer({
         host.dataset.glassReady = ''
       },
       lost: () => {
+        ready = false
         delete host.dataset.glassReady
         view.grow = 1
       },
@@ -1445,20 +1491,34 @@ export function GlassLayer({
       return false
     }
     let isPinnedHost = checkPinnedHost()
+    view.pinned = isPinnedHost
     const io = new IntersectionObserver(
       ([entry]) => {
         const wasVisible = view.visible
         view.visible = entry.isIntersecting
-        if (!entry.isIntersecting) return
+        if (!entry.isIntersecting) {
+          if (wallMode && wasVisible) {
+            view.repaint = true
+            engine.wake()
+          }
+          return
+        }
+        if (wallMode) {
+          view.repaint = true
+          if (!ready) dirty()
+          else engine.wake()
+          return
+        }
         const stable = ready && !live && !isPinnedHost && page.rigid && page.pinned.length === 0 && !page.stale
         if (!stable) dirty()
         else if (!wasVisible && (view.dirty || view.repaint)) engine.wake()
       },
-      { rootMargin: '240px 0px' },
+      { rootMargin: wallMode ? '80px 0px' : '240px 0px' },
     )
     io.observe(host)
     const ro = new ResizeObserver(() => {
       isPinnedHost = checkPinnedHost()
+      view.pinned = isPinnedHost
       dirty()
     })
     ro.observe(host)
@@ -1485,12 +1545,20 @@ export function GlassLayer({
     // elsewhere on the page is nothing to the glass: it draws nothing. (What the rim mirrors of a
     // box that scrolls beside it is the engine's to take again: see `around` on GlassView.)
     let scrollSettleTimer = 0
-    let lastPinnedScrollWake = 0
+    let lastOwnPinnedScrollWake = -Infinity
     const onScroll = (e: Event) => {
       const box = e.target instanceof Element ? e.target : null
       if (!box) {
         lastDocScrollAt = performance.now()
         page.scrolled = true
+        // 共享固定壁纸直采模式：每帧仅更新视口坐标并采样共享 GPU 纹理，0 DOM 快照实现固定壁纸实时折射
+        if (wallMode) {
+          if (view.visible) {
+            view.repaint = true
+            engine.wake()
+          }
+          return
+        }
         // 动态实时玻璃（如传送门水晶球）在高速滑动的 120ms 窗口内暂停 60Hz 重拍，停滚后立刻无缝恢复实时折射
         if (live && ready && !isPinnedHost) {
           clearTimeout(scrollSettleTimer)
@@ -1502,28 +1570,31 @@ export function GlassLayer({
         }
         // 随文档同步滚动且背景刚性无固定遮挡时，当前已绘制玻璃像素保持不变，跳过滚动帧冗余 WebGL2 重绘
         if (!live && ready && !isPinnedHost && page.rigid && page.pinned.length === 0 && !page.stale) return
-        // 固定悬浮顶栏/底栏在高速滚动期间按 ~30Hz 节流采样背景折射，停滚后 65ms 立即补齐精准画面
+        // 固定悬浮顶栏/底栏在高速滚动期间交替错峰采样背景折射，停滚后 65ms 立即补齐精准画面
         if (!live && ready && isPinnedHost && !page.stale) {
           const now = performance.now()
-          if (now - lastPinnedScrollWake < 32) {
+          if (now - lastOwnPinnedScrollWake < 64 || now - lastSharedPinnedScrollWake < 24) {
             clearTimeout(scrollSettleTimer)
             scrollSettleTimer = window.setTimeout(() => {
               scrollSettleTimer = 0
-              lastPinnedScrollWake = performance.now()
+              const settledNow = performance.now()
+              lastOwnPinnedScrollWake = settledNow
+              lastSharedPinnedScrollWake = settledNow
               page.scrolled = true
               view.repaint = true
               engine.wake()
             }, 65)
             return
           }
-          lastPinnedScrollWake = now
+          lastOwnPinnedScrollWake = now
+          lastSharedPinnedScrollWake = now
           clearTimeout(scrollSettleTimer)
           scrollSettleTimer = 0
         }
       } else if (box.contains(host)) page.stale = true
       else {
         const a = box.getBoundingClientRect()
-        const b = canvas.getBoundingClientRect()
+        const b = (wallMode ? host : canvas).getBoundingClientRect()
         if (!(a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom)) return
       }
       view.repaint = true
@@ -1560,7 +1631,7 @@ export function GlassLayer({
       nodRef.current = null
       unlit()
     }
-  }, [material, backdrop, live, roomX, roomY, fixedWidth, except, trigger, disabled, swell, flash, pull])
+  }, [material, backdrop, live, roomX, roomY, fixedWidth, except, trigger, disabled, swell, flash, pull, liquidActive])
 
   return (
     <>

@@ -161,7 +161,7 @@ export default function LandingWorks({
             {filteredWorks.map((project) => (
               <GlassCard
                 key={project.slug}
-                backdrop="[data-glass-backdrop]"
+                backdrop="wallpaper"
                 adaptive={false}
                 surface={surface === 'liquid' ? 'frosted' : surface}
                 className="group flex flex-col overflow-hidden rounded-[28px]"
@@ -247,7 +247,7 @@ export default function LandingWorks({
             ))}
 
             <GlassCard
-              backdrop="[data-glass-backdrop]"
+              backdrop="wallpaper"
               adaptive={false}
               surface={surface === 'liquid' ? 'frosted' : surface}
               className="flex flex-col items-center justify-center rounded-[28px] p-7 text-center"
@@ -312,7 +312,7 @@ export default function LandingWorks({
       <section id="about" className="relative z-10 w-full px-4 py-16 sm:px-6">
         <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_1.15fr] lg:items-start">
           <GlassCard
-            backdrop="[data-glass-backdrop]"
+            backdrop="wallpaper"
             adaptive={false}
             surface={surface === 'liquid' ? 'frosted' : surface}
             className="rounded-[32px] p-6 sm:p-8"
@@ -382,7 +382,7 @@ export default function LandingWorks({
               </h2>
             </div>
 
-            <GlassAccordion variant="tiles" defaultValue={[milestones[0]?.id ?? 'm1']}>
+            <GlassAccordion variant="tiles" backdrop="wallpaper" defaultValue={[milestones[0]?.id ?? 'm1']}>
               {milestones.map((item) => (
                 <GlassAccordionItem key={item.id} value={item.id}>
                   <GlassAccordionTrigger>

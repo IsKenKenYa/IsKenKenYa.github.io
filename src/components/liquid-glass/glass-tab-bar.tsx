@@ -41,7 +41,7 @@ import { useEffect, useRef, type ComponentProps, type CSSProperties, type ReactN
 
 import { drawAround, drawDom } from './dom-snapshot'
 import { getGlassEngine, rgbCss, surfaceColorOf, type GlassView, type Rgb } from './engine'
-import { GlassLayer, stretchGlass, type GlassOptics } from './glass-layer'
+import { GlassLayer, stretchGlass, useLiquidGlassEnabled, type GlassOptics } from './glass-layer'
 import { paintOptions } from './glass-lens'
 import { DEFAULT_SURFACE, faceOf, useGlassSurface, type GlassSurface } from './glass-surface'
 import { TAB_BAR, createTabBarMotion, type TabBarFrame, type TabBarSize } from './glass-tab-bar-motion'
@@ -105,13 +105,14 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
   const selectRef = useRef<((i: number) => void) | null>(null)
   const liveRef = useRef(live)
   liveRef.current = live
+  const liquidActive = useLiquidGlassEnabled()
 
   useEffect(() => {
     const host = hostRef.current
     const pill = pillRef.current
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
-    const engine = getGlassEngine()
+    const engine = liquidActive ? getGlassEngine() : null
     if (!host || !pill || !canvas || !ctx || !engine) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -456,7 +457,7 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
       removeEventListener('scroll', onScroll, { capture: true })
       selectRef.current = null
     }
-  }, [hostRef, pillRef, canvasRef, count, lensGlass])
+  }, [hostRef, pillRef, canvasRef, count, lensGlass, liquidActive])
 
   useEffect(() => {
     selectRef.current?.(index)

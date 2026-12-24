@@ -41,7 +41,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Slider, SliderThumb } from '@ui-sdk/react/slider'
 
 import { drawAround, drawDom } from './dom-snapshot'
-import { GlassStyles } from './glass-layer'
+import { GlassStyles, useLiquidGlassEnabled } from './glass-layer'
 import { DEFAULT_SURFACE, FROSTED, faceOf, useGlassSurface } from './glass-surface'
 import { SPRINGS, clamp, getGlassEngine, lerp, mixRgb, smooth, stepSpring, surfaceColorOf, type GlassView, type Rgb, type Spring } from './engine'
 
@@ -285,6 +285,8 @@ export function GlassSlideToConfirm({
     const id = setTimeout(() => toIdle(false), resetAfter)
     return () => clearTimeout(id)
   }, [state, resetAfter])
+
+  const liquidActive = useLiquidGlassEnabled()
 
   useEffect(() => {
     const root = rootRef.current
@@ -1072,7 +1074,7 @@ export function GlassSlideToConfirm({
       root.style.removeProperty('--glass-slide-ink')
       controller.current = null
     }
-  }, [])
+  }, [liquidActive])
 
   const swap = touched ? { 'data-glass-in': '' } : {}
   const statusText = state === 'pending' ? (pendingLabel ?? '') : state === 'success' ? (successLabel ?? '') : ''

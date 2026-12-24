@@ -61,8 +61,8 @@
 import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 
 import { drawAround, drawDom } from './dom-snapshot'
-import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, lerp, mixRgb, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
-import { GlassStyles, whenSettled, type GlassOptics } from './glass-layer'
+import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, getGlassWallpaperCanvas, lerp, mixRgb, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
+import { GlassStyles, useLiquidGlassEnabled, whenSettled, type GlassOptics } from './glass-layer'
 import { DEFAULT_SURFACE, FROSTED, faceOf, frameOf, useGlassSurface, type GlassSurface } from './glass-surface'
 
 const DESIGN_HEIGHT = 120
@@ -973,12 +973,22 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
             page.ctx.setTransform(1, 0, 0, 1, 0, 0)
             page.ctx.clearRect(0, 0, target.width, target.height)
             page.ctx.setTransform(back.getTransform())
+            const wall = getGlassWallpaperCanvas()
+            const hasWallSlice = Boolean(wall && wall.viewW > 0 && wall.viewH > 0)
+            if (wall && hasWallSlice) {
+              const sx = (region.left / wall.viewW) * wall.canvas.width
+              const sy = (region.top / wall.viewH) * wall.canvas.height
+              const sw = ((region.right - region.left) / wall.viewW) * wall.canvas.width
+              const sh2 = ((region.bottom - region.top) / wall.viewH) * wall.canvas.height
+              page.ctx.drawImage(wall.canvas, sx, sy, sw, sh2, 0, 0, box.W, box.H)
+            }
             const at = s.a
             const found = { pinned: [] as Element[], touched: false, loose: false, text: false, within: { left: at.left, top: at.top, right: at.left + at.width, bottom: at.top + at.height } }
             drawDom(page.ctx, document.body, {
               origin: { left: box.L, top: box.T },
               region,
               skip: (el) => el === host || el === content || el.hasAttribute('data-glass-skip'),
+              skipRootBackground: hasWallSlice,
               onStale: () => {
                 page.stale = true
                 repaint()
@@ -1564,8 +1574,11 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const e = getGlassEngine()
     if (!e) {
       el.dataset.glassOff = ''
-      return () => {}
+      return () => {
+        delete el.dataset.glassOff
+      }
     }
+    delete el.dataset.glassOff
     engine = e
     content = el
     holdEl = hold
@@ -1776,7 +1789,8 @@ export function GlassPopupSurface({ popup: morph }: { popup: GlassPopup }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const holdRef = useRef<HTMLSpanElement>(null)
   const shadowRef = useRef<HTMLSpanElement>(null)
-  useEffect(() => morph.setPanel(canvasRef.current, holdRef.current, shadowRef.current), [morph])
+  const liquidActive = useLiquidGlassEnabled()
+  useEffect(() => morph.setPanel(canvasRef.current, holdRef.current, shadowRef.current), [morph, liquidActive])
   return (
     <>
       <canvas ref={canvasRef} aria-hidden style={canvasStyle} />
@@ -1789,7 +1803,8 @@ export function GlassPopupSurface({ popup: morph }: { popup: GlassPopup }) {
 /** The anchor's share of the glass: the first child of the control that opens the popup. */
 export function GlassPopupAnchor({ popup }: { popup: GlassPopup }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  useEffect(() => popup.setTrigger(canvasRef.current), [popup])
+  const liquidActive = useLiquidGlassEnabled()
+  useEffect(() => popup.setTrigger(canvasRef.current), [popup, liquidActive])
   return (
     <>
       <GlassStyles />

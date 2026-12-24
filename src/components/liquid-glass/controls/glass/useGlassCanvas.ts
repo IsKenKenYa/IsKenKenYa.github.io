@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { useLiquidGlassEnabled } from '../../glass-layer'
 import type { GlassViewHandle, GlassViewSpec, GlassViewStats } from './runtime'
 
 /**
@@ -16,19 +17,26 @@ export function useGlassCanvas(spec: GlassViewSpec) {
   const specRef = useRef(spec)
   specRef.current = spec
   const handle = useRef<GlassViewHandle | null>(null)
-  const [failed, setFailed] = useState(false)
+  const liquidActive = useLiquidGlassEnabled()
+  const [failed, setFailed] = useState(true)
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+    if (!canvas || !liquidActive) {
+      setFailed(true)
+      return
+    }
     let disposed = false
-    // The renderer loads lazily: it is the control's own chunk, fetched when one is on the page.
+    // 保持 CSS 控件可见直到异步 chunk 与 WebGL2 视图真正创建就绪，避免切换主题瞬间出现空白控件
     import('./runtime')
       .then(({ getGlassRuntime }) => getGlassRuntime())
       .then((runtime) => runtime.createView(canvas, () => specRef.current, (gone) => !disposed && setFailed(gone)))
       .then((view) => {
         if (disposed) view.dispose()
-        else handle.current = view
+        else {
+          handle.current = view
+          setFailed(false)
+        }
       })
       .catch((error) => {
         console.warn('Liquid glass renderer unavailable', error)
@@ -39,7 +47,7 @@ export function useGlassCanvas(spec: GlassViewSpec) {
       handle.current?.dispose()
       handle.current = null
     }
-  }, [])
+  }, [liquidActive])
 
   // Any React render (new props, theme, size) repaints once.
   useEffect(() => {

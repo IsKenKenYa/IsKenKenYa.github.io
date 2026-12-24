@@ -268,6 +268,8 @@ export type GlassLens = {
    * of one of its own, so the light does not stop at the seam.
    */
   lightOf?: GlassView
+  /** 共享固定壁纸 GPU 采样：传入当前画布在视口中的 CSS 矩形，跳过每帧 drawDom 与纹理上传 */
+  wallpaper?: { left: number; top: number; width: number; height: number }
   /** Lens centre on screen, for aiming the cursor light. */
   screenX: number
   screenY: number
@@ -282,6 +284,10 @@ export type GlassView = {
   canvas: HTMLCanvasElement
   ctx: CanvasRenderingContext2D
   dirty: boolean
+  /** 共享固定壁纸直采视图：零 DOM 快照开销，滚动每帧可并发实时折射 */
+  wallpaper?: boolean
+  /** 是否处于 fixed/sticky 悬浮层，避免悬浮栏按钮与滚动内容按钮错误粘连 */
+  pinned?: boolean
   /**
    * Set it (and wake the engine) when what lies behind the glass may have changed and the glass
    * itself has not, as on scroll: the layers are painted again, sizes and colours are not re-read.
@@ -1036,7 +1042,7 @@ void main() {
 // even a branch it never takes would have the compiler round the rest differently.
 const FRAGMENT = `#version 300 es
 precision highp float;
-uniform vec2 uSize, uCenter, uHalf, uLightDir, uRoom;
+uniform vec2 uSize, uOrigin, uCenter, uHalf, uLightDir, uRoom;
 uniform float uUnit, uDevicePx, uRadius, uBevel, uBodyX, uBand, uFieldRadius;
 // The body's four corners, where they differ (GlassLens.corners): top left, top right, bottom
 // right, bottom left. uCorners is their radius, uFieldCorners the radius the bend follows at each
@@ -1094,6 +1100,9 @@ uniform vec4 uFrostPass;
 // mip levels are read that many lower.
 uniform float uBackSkip;
 uniform float uCssPx;
+uniform sampler2D uWallpaper;
+uniform vec4 uWallRect;
+uniform float uWallLod;
 uniform sampler2D uAround;
 uniform vec4 uAroundBox;
 uniform float uAroundScale, uReach;
@@ -1124,12 +1133,27 @@ vec2 toUv(vec2 d) {
   return clamp(vec2(q.x / uSize.x, 1.0 - q.y / uSize.y), vec2(0.0005), vec2(0.9995));
 }
 vec3 backdrop(vec2 st, float lod) {
+  if (uWallRect.z > 0.0) {
+    float vx = uWallRect.x + st.x * uWallRect.z;
+    float vy = uWallRect.y + (1.0 - st.y) * uWallRect.w;
+    vec2 wuv = clamp(vec2(vx, 1.0 - vy), vec2(0.0005), vec2(0.9995));
+    vec4 c = textureLod(uWallpaper, wuv, max(lod + uWallLod, 0.0));
+    return c.rgb + (1.0 - c.a) * uSurface;
+  }
   vec4 c = textureLod(uBack, st, max(lod - uBackSkip, 0.0));
   return c.rgb + (1.0 - c.a) * uSurface;
 }
 // What surrounds the glass (GlassLens.reflection), at a point of the canvas in design units and
 // blurred over spread. Where the picture is empty, or there is none, it is the surface colour.
 vec3 around(vec2 d, float spread) {
+  if (uWallRect.z > 0.0) {
+    vec2 q = (d * uUnit) / uSize;
+    float vx = uWallRect.x + q.x * uWallRect.z;
+    float vy = uWallRect.y + q.y * uWallRect.w;
+    vec2 wuv = clamp(vec2(vx, 1.0 - vy), vec2(0.002), vec2(0.998));
+    vec4 c = textureLod(uWallpaper, wuv, max(log2(max(spread * uUnit, 1.0)) + uWallLod, 0.0));
+    return c.rgb + (1.0 - c.a) * uSurface;
+  }
   vec2 st = clamp((d - uAroundBox.xy) / uAroundBox.zw, vec2(0.002), vec2(0.998));
   vec4 c = textureLod(uAround, vec2(st.x, 1.0 - st.y), log2(max(spread * uAroundScale, 1.0)));
   return c.rgb + (1.0 - c.a) * uSurface;
@@ -1265,6 +1289,20 @@ vec4 tabFace(vec2 p) {
 // gathered from 32 taps on a golden-angle spiral out to 2.5 deviations. Each tap reads a
 // mip about as wide as the gap between taps, so the frost stays smooth while the backdrop moves.
 vec3 frosted(vec2 p, float sigma) {
+  if (uWallRect.z > 0.0) {
+    float lod = max(log2(sigma * 1.25 * uUnit) - 0.25, 0.0);
+    vec3 sum = vec3(0.0);
+    float total = 0.0;
+    for (int i = 0; i < 12; i++) {
+      float f = float(i) + 0.5;
+      float r = sqrt(f / 12.0) * 2.2 * sigma;
+      float a = f * 2.39996323;
+      float w = exp(-0.5 * r * r / (sigma * sigma));
+      sum += backdrop(toUv(p + r * vec2(cos(a), sin(a))), lod) * w;
+      total += w;
+    }
+    return sum / total;
+  }
   float lod = max(log2(sigma * 0.8 * uUnit) - 0.5, 0.0);
   vec3 sum = vec3(0.0);
   float total = 0.0;
@@ -1431,6 +1469,22 @@ vec2 radialBend(vec2 q, float d) {
 // Frost after the bend: every tap is bent on its own, and taps outside the glass are left
 // out (the SVG filter saw nothing beyond the card), so the rim keeps its colour.
 vec3 frostedRadial(vec2 q, float dq, float sigma) {
+  if (uWallRect.z > 0.0) {
+    float lod = max(log2(sigma * 1.25 * uUnit) - 0.25, 0.0);
+    vec3 sum = vec3(0.0);
+    float total = 0.0;
+    for (int i = 0; i < 12; i++) {
+      float f = float(i) + 0.5;
+      float r = sqrt(f / 12.0) * 2.2 * sigma;
+      float a = f * 2.39996323;
+      vec2 t = q + r * vec2(cos(a), sin(a));
+      float dt = shape(t);
+      float w = exp(-0.5 * r * r / (sigma * sigma)) * step(dt, 0.0);
+      sum += backdrop(toUv(uCenter + t + radialBend(t, dt)), lod) * w;
+      total += w;
+    }
+    return total > 1e-4 ? sum / total : backdrop(toUv(uCenter + q + radialBend(q, dq)), lod);
+  }
   float lod = max(log2(sigma * 0.8 * uUnit) - 0.5, 0.0);
   vec3 sum = vec3(0.0);
   float total = 0.0;
@@ -1456,12 +1510,26 @@ float frostDeep(float d) {
   return 1.0 - smoothstep(-band, -0.5 * band, d);
 }
 vec3 frostPicture() {
-  return texture(uFrostPic, gl_FragCoord.xy * uFrostPass.zw).rgb;
+  return texture(uFrostPic, (gl_FragCoord.xy - uOrigin) * uFrostPass.zw).rgb;
 }
 
 #ifdef FACE
 // The frost of a frosted face: as frosted, averaged as colour^gamma (uFaceBend.w).
 vec3 faceFrost(vec2 p, float sigma) {
+  if (uWallRect.z > 0.0) {
+    float lod = max(log2(sigma * 1.25 * uUnit) - 0.25, 0.0);
+    vec3 sum = vec3(0.0);
+    float total = 0.0;
+    for (int i = 0; i < 12; i++) {
+      float f = float(i) + 0.5;
+      float r = sqrt(f / 12.0) * 2.2 * sigma;
+      float a = f * 2.39996323;
+      float w = exp(-0.5 * r * r / (sigma * sigma));
+      sum += pow(max(backdrop(toUv(p + r * vec2(cos(a), sin(a))), lod), vec3(0.0)), vec3(uFaceBend.w)) * w;
+      total += w;
+    }
+    return pow(sum / total, vec3(1.0 / uFaceBend.w));
+  }
   float lod = max(log2(sigma * 0.8 * uUnit) - 0.5, 0.0);
   vec3 sum = vec3(0.0);
   float total = 0.0;
@@ -1532,7 +1600,7 @@ void main() {
   // The frost's own pass draws one texel for every uFrostPass.y pixels each way, and a little
   // past the rim, so that a pixel on the rim finds its neighbours in the picture.
   bool pre = uFrostPass.x > 0.5 && uFrostPass.x < 1.5;
-  vec2 fc = pre ? gl_FragCoord.xy * uFrostPass.y : gl_FragCoord.xy;
+  vec2 fc = pre ? gl_FragCoord.xy * uFrostPass.y : (gl_FragCoord.xy - uOrigin);
   float frostReach = pre ? 1.0 + 2.0 * uFrostPass.y * uDevicePx : 1.0;
   vec2 px = vec2(fc.x, uSize.y - fc.y);
   vec2 local = px / uUnit - uCenter;
@@ -2132,12 +2200,13 @@ void main() {
 #endif
   vec4 col = mix(outsideCol, vec4(clamp(glass, 0.0, 1.0), 1.0), mask * cover);
   // Front layer (selected labels) sits on the frosted pill and fades as the lens clears.
-  vec4 fg = texture(uFront, gl_FragCoord.xy / uSize) * mask * cover * uFrost * step(0.5, uTextured);
+  vec4 fg = texture(uFront, (gl_FragCoord.xy - uOrigin) / uSize) * mask * cover * uFrost * step(0.5, uTextured);
   outColor = fg + col * (1.0 - fg.a);
 }
 `
 
 function createEngine(): GlassEngine | null {
+  // Phase 1 专用离屏小画布：仅用于悬浮栏/弹窗/tinted 按钮的 Canvas2D 回拷，尺寸保持紧凑（~580x280）避免大画布 GPU 同步屏障
   const glCanvas = document.createElement('canvas')
   const gl = glCanvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false })
   if (!gl) return null
@@ -2449,6 +2518,278 @@ function createEngine(): GlassEngine | null {
   let ranLast = false
   // What a lens without layers samples (and ignores): a texture unit is never left empty.
   const blank = { back: texture(true), front: texture(false) }
+  // 共享固定视口壁纸离屏光栅（供直出壁纸玻璃舞台与悬浮栏 drawDom 底层共同复用；壁纸加载或窗口缩放时仅绘制一次）
+  const wallLayer = layer()
+  let wallReady = false
+  let wallScale = 1
+  let wallViewW = 0
+  let wallViewH = 0
+  let wallVersion = 0
+  let wallCanvasDirty = true
+  const syncWallpaper = () => {
+    const img = document.querySelector<HTMLImageElement>('img[data-bing-wallpaper]')
+    if (!img || !wallLayer.ctx) {
+      wallReady = false
+      sharedWall = null
+      return
+    }
+    const vw = Math.max(1, document.documentElement.clientWidth || window.innerWidth)
+    const vh = Math.max(1, document.documentElement.clientHeight || window.innerHeight)
+    const scale = Math.min(1, 1280 / Math.max(vw, vh))
+    const tw = Math.max(2, Math.round(vw * scale))
+    const th = Math.max(2, Math.round(vh * scale))
+    if (wallLayer.canvas.width !== tw || wallLayer.canvas.height !== th) {
+      wallLayer.canvas.width = tw
+      wallLayer.canvas.height = th
+    }
+    const c = wallLayer.ctx
+    c.setTransform(1, 0, 0, 1, 0, 0)
+    // 兜底渐变底色（与 LandingPage 固定壁纸容器一致）
+    const base = c.createRadialGradient(tw * 0.2, th * 0.2, 0, tw * 0.2, th * 0.2, Math.max(tw, th))
+    base.addColorStop(0, '#0284c7')
+    base.addColorStop(0.55, '#0f172a')
+    base.addColorStop(1, '#020617')
+    c.fillStyle = base
+    c.fillRect(0, 0, tw, th)
+    if (img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
+      try {
+        const k = Math.max(tw / img.naturalWidth, th / img.naturalHeight)
+        const dw = img.naturalWidth * k
+        const dh = img.naturalHeight * k
+        c.drawImage(img, (tw - dw) / 2, (th - dh) / 2, dw, dh)
+      } catch {
+        // 跨域异常时保留兜底渐变，不污染 WebGL2 上下文
+      }
+    }
+    const scrim = c.createLinearGradient(0, 0, 0, th)
+    scrim.addColorStop(0, 'rgba(6, 10, 18, 0.44)')
+    scrim.addColorStop(0.5, 'rgba(10, 15, 26, 0.30)')
+    scrim.addColorStop(1, 'rgba(6, 10, 18, 0.56)')
+    c.fillStyle = scrim
+    c.fillRect(0, 0, tw, th)
+    wallScale = tw / vw
+    wallViewW = vw
+    wallViewH = vh
+    wallReady = true
+    wallVersion++
+    wallCanvasDirty = true
+    sharedWall = { canvas: wallLayer.canvas, viewW: vw, viewH: vh }
+  }
+
+  /**
+   * Phase 2 独立视口直出壁纸玻璃舞台（仅在首页 glass 主题出现可见 wallpaper 玻璃宿主时按需创建）：
+   * - 与 Phase 1 离屏小画布完全解耦，绝不调用 drawImage(wallCanvas)，彻底消除全屏 IOSurface 同步屏障；
+   * - 在 /resume/ 等无壁纸页面或默认 clean 模式下完全不会创建此上下文。
+   */
+  type WallStage = {
+    canvas: HTMLCanvasElement
+    gl: WebGL2RenderingContext
+    plain: Drawing
+    drawing: Drawing
+    faced: { started: WebGLProgram; ready?: Drawing } | null | undefined
+    wallTex: WebGLTexture | null
+    wallW: number
+    wallH: number
+    wallUploaded: number
+    shown: boolean
+    lost: boolean
+    useProgram: (wantFace: boolean) => Drawing
+    sendFrom: (n: string[], sz: number[], vals: number[]) => void
+    uploadWall: (from: HTMLCanvasElement, ver: number) => void
+    show: () => void
+    hide: () => void
+  }
+  let wallStage: WallStage | null = null
+  const hideWallCanvas = () => wallStage?.hide()
+  const ensureWallStage = (): WallStage | null => {
+    if (wallStage && !wallStage.lost) return wallStage
+    const canvas = document.createElement('canvas')
+    canvas.setAttribute('aria-hidden', 'true')
+    canvas.setAttribute('data-glass-skip', '')
+    canvas.dataset.glassWallpaperCanvas = ''
+    canvas.style.position = 'fixed'
+    canvas.style.inset = '0px'
+    canvas.style.width = '100%'
+    canvas.style.height = '100%'
+    canvas.style.zIndex = '0'
+    canvas.style.pointerEvents = 'none'
+    canvas.style.display = 'none'
+    const wgl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false })
+    if (!wgl) return null
+    const wCompile = (type: number, src: string) => {
+      const s = wgl.createShader(type)
+      if (!s) return null
+      wgl.shaderSource(s, src)
+      wgl.compileShader(s)
+      return s
+    }
+    const wVs = wCompile(wgl.VERTEX_SHADER, VERTEX)
+    const wFs = wCompile(wgl.FRAGMENT_SHADER, FRAGMENT)
+    const wProg = wgl.createProgram()
+    if (!wVs || !wFs || !wProg) return null
+    wgl.attachShader(wProg, wVs)
+    wgl.attachShader(wProg, wFs)
+    wgl.linkProgram(wProg)
+    if (!wgl.getProgramParameter(wProg, wgl.LINK_STATUS)) return null
+    wgl.useProgram(wProg)
+    wgl.bindBuffer(wgl.ARRAY_BUFFER, wgl.createBuffer())
+    wgl.bufferData(wgl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), wgl.STATIC_DRAW)
+    const wAttr = wgl.getAttribLocation(wProg, 'a')
+    wgl.enableVertexAttribArray(wAttr)
+    wgl.vertexAttribPointer(wAttr, 2, wgl.FLOAT, false, 0, 0)
+    wgl.pixelStorei(wgl.UNPACK_FLIP_Y_WEBGL, true)
+    wgl.pixelStorei(wgl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
+    const wFilters = (mipmapped: boolean) => {
+      wgl.texParameteri(wgl.TEXTURE_2D, wgl.TEXTURE_WRAP_S, wgl.CLAMP_TO_EDGE)
+      wgl.texParameteri(wgl.TEXTURE_2D, wgl.TEXTURE_WRAP_T, wgl.CLAMP_TO_EDGE)
+      wgl.texParameteri(wgl.TEXTURE_2D, wgl.TEXTURE_MAG_FILTER, wgl.LINEAR)
+      wgl.texParameteri(wgl.TEXTURE_2D, wgl.TEXTURE_MIN_FILTER, mipmapped ? wgl.LINEAR_MIPMAP_LINEAR : wgl.LINEAR)
+    }
+    const wBlank = (mipmapped: boolean) => {
+      const tex = wgl.createTexture()
+      wgl.bindTexture(wgl.TEXTURE_2D, tex)
+      wgl.texImage2D(wgl.TEXTURE_2D, 0, wgl.RGBA, 1, 1, 0, wgl.RGBA, wgl.UNSIGNED_BYTE, new Uint8Array(4))
+      wFilters(mipmapped)
+      if (mipmapped) wgl.generateMipmap(wgl.TEXTURE_2D)
+      return tex
+    }
+    const wBlankBack = wBlank(true)
+    const wBlankFront = wBlank(false)
+    wgl.activeTexture(wgl.TEXTURE0)
+    wgl.bindTexture(wgl.TEXTURE_2D, wBlankBack)
+    wgl.activeTexture(wgl.TEXTURE1)
+    wgl.bindTexture(wgl.TEXTURE_2D, wBlankFront)
+    wgl.activeTexture(wgl.TEXTURE2)
+    wgl.bindTexture(wgl.TEXTURE_2D, wBlankBack)
+    wgl.activeTexture(wgl.TEXTURE3)
+    wgl.bindTexture(wgl.TEXTURE_2D, wBlankFront)
+    wgl.activeTexture(wgl.TEXTURE6)
+    wgl.bindTexture(wgl.TEXTURE_2D, wBlankBack)
+    const wDrawingOf = (of: WebGLProgram): Drawing => {
+      wgl.useProgram(of)
+      wgl.uniform1i(wgl.getUniformLocation(of, 'uBack'), 0)
+      wgl.uniform1i(wgl.getUniformLocation(of, 'uFront'), 1)
+      wgl.uniform1i(wgl.getUniformLocation(of, 'uAround'), 2)
+      wgl.uniform1i(wgl.getUniformLocation(of, 'uFrostPic'), 3)
+      wgl.uniform1i(wgl.getUniformLocation(of, 'uWallpaper'), 6)
+      return { program: of, at: new Map(), held: new Map(), frostPassAt: wgl.getUniformLocation(of, 'uFrostPass'), frostPassHeld: 0 }
+    }
+    const wPlain = wDrawingOf(wProg)
+    let mounted = false
+    const stage: WallStage = {
+      canvas,
+      gl: wgl,
+      plain: wPlain,
+      drawing: wPlain,
+      faced: undefined,
+      wallTex: null,
+      wallW: 0,
+      wallH: 0,
+      wallUploaded: -1,
+      shown: false,
+      lost: false,
+      useProgram: (wantFace) => {
+        let target = stage.plain
+        if (wantFace) {
+          if (stage.faced === undefined) {
+            stage.faced = null
+            const s = wCompile(wgl.FRAGMENT_SHADER, FRAGMENT.replace('\n', '\n#define FACE\n'))
+            const started = wgl.createProgram()
+            if (s && started) {
+              wgl.attachShader(started, wVs)
+              wgl.attachShader(started, s)
+              wgl.bindAttribLocation(started, wAttr, 'a')
+              wgl.linkProgram(started)
+              stage.faced = { started }
+            }
+          }
+          if (stage.faced) {
+            if (!stage.faced.ready && wgl.getProgramParameter(stage.faced.started, wgl.LINK_STATUS)) {
+              stage.faced.ready = wDrawingOf(stage.faced.started)
+            }
+            if (stage.faced.ready) target = stage.faced.ready
+          }
+        }
+        if (stage.drawing !== target) {
+          stage.drawing = target
+          wgl.useProgram(target.program)
+        }
+        return target
+      },
+      sendFrom: (n, sz, vals) => {
+        const { at, held, program: activeProg } = stage.drawing
+        for (let i = 0; i < n.length; i++) {
+          const offset = i * 4
+          const a = vals[offset]
+          const b = vals[offset + 1]
+          const c = vals[offset + 2]
+          const d = vals[offset + 3]
+          let h = held.get(n[i])
+          if (h && h[0] === a && h[1] === b && h[2] === c && h[3] === d) continue
+          if (!h) held.set(n[i], (h = [a, b, c, d]))
+          else [h[0], h[1], h[2], h[3]] = [a, b, c, d]
+          let loc = at.get(n[i])
+          if (loc === undefined) {
+            loc = wgl.getUniformLocation(activeProg, n[i])
+            at.set(n[i], loc)
+          }
+          if (sz[i] === 1) wgl.uniform1f(loc, a)
+          else if (sz[i] === 2) wgl.uniform2f(loc, a, b)
+          else if (sz[i] === 3) wgl.uniform3f(loc, a, b, c)
+          else wgl.uniform4f(loc, a, b, c, d)
+        }
+      },
+      uploadWall: (from, ver) => {
+        if (stage.wallUploaded === ver && stage.wallTex) return
+        wgl.activeTexture(wgl.TEXTURE6)
+        const tw = from.width
+        const th = from.height
+        if (!stage.wallTex || stage.wallW !== tw || stage.wallH !== th) {
+          if (stage.wallTex) wgl.deleteTexture(stage.wallTex)
+          stage.wallTex = wgl.createTexture()
+          wgl.bindTexture(wgl.TEXTURE_2D, stage.wallTex)
+          wFilters(true)
+          wgl.texStorage2D(wgl.TEXTURE_2D, Math.floor(Math.log2(Math.max(tw, th))) + 1, wgl.RGBA8, tw, th)
+          stage.wallW = tw
+          stage.wallH = th
+        } else {
+          wgl.bindTexture(wgl.TEXTURE_2D, stage.wallTex)
+        }
+        wgl.texSubImage2D(wgl.TEXTURE_2D, 0, 0, 0, wgl.RGBA, wgl.UNSIGNED_BYTE, from)
+        wgl.generateMipmap(wgl.TEXTURE_2D)
+        stage.wallUploaded = ver
+      },
+      show: () => {
+        if (!mounted) {
+          document.body.appendChild(canvas)
+          mounted = true
+        }
+        if (!stage.shown) {
+          stage.shown = true
+          canvas.style.display = 'block'
+        }
+      },
+      hide: () => {
+        if (!stage.shown) return
+        stage.shown = false
+        canvas.style.display = 'none'
+      },
+    }
+    canvas.addEventListener('webglcontextlost', () => {
+      stage.lost = true
+      stage.hide()
+      if (mounted) {
+        canvas.remove()
+        mounted = false
+      }
+      if (wallStage === stage) wallStage = null
+      for (const v of views) if (v.wallpaper) v.lost()
+    })
+    wallStage = stage
+    return stage
+  }
+  gl.activeTexture(gl.TEXTURE6)
+  gl.bindTexture(gl.TEXTURE_2D, blank.back)
   // (The frost's picture has a texture unit of its own, never left empty either.)
   gl.activeTexture(gl.TEXTURE3)
   gl.bindTexture(gl.TEXTURE_2D, blank.front)
@@ -2506,6 +2847,7 @@ function createEngine(): GlassEngine | null {
     gl.uniform1i(gl.getUniformLocation(of, 'uFront'), 1)
     gl.uniform1i(gl.getUniformLocation(of, 'uAround'), 2)
     gl.uniform1i(gl.getUniformLocation(of, 'uFrostPic'), 3)
+    gl.uniform1i(gl.getUniformLocation(of, 'uWallpaper'), 6)
     return { program: of, at: new Map(), held: new Map(), frostPassAt: gl.getUniformLocation(of, 'uFrostPass'), frostPassHeld: 0 }
   }
   /** The kit's own glass, and the one in use now (it, or the one below). */
@@ -2555,27 +2897,28 @@ function createEngine(): GlassEngine | null {
     sizes.push(b === undefined ? 1 : c === undefined ? 2 : d === undefined ? 3 : 4)
     sent.push(a, b ?? 0, c ?? 0, d ?? 0)
   }
-  const send = () => {
+  const sendFrom = (n: string[], sz: number[], vals: number[]) => {
     const { held } = drawing
-    for (let i = 0; i < names.length; i++) {
+    for (let i = 0; i < n.length; i++) {
       const at = i * 4
-      const a = sent[at]
-      const b = sent[at + 1]
-      const c = sent[at + 2]
-      const d = sent[at + 3]
-      let h = held.get(names[i])
+      const a = vals[at]
+      const b = vals[at + 1]
+      const c = vals[at + 2]
+      const d = vals[at + 3]
+      let h = held.get(n[i])
       if (h && h[0] === a && h[1] === b && h[2] === c && h[3] === d) continue
-      if (!h) held.set(names[i], (h = [a, b, c, d]))
+      if (!h) held.set(n[i], (h = [a, b, c, d]))
       else [h[0], h[1], h[2], h[3]] = [a, b, c, d]
-      const to = u(names[i])
-      if (sizes[i] === 1) gl.uniform1f(to, a)
-      else if (sizes[i] === 2) gl.uniform2f(to, a, b)
-      else if (sizes[i] === 3) gl.uniform3f(to, a, b, c)
+      const to = u(n[i])
+      if (sz[i] === 1) gl.uniform1f(to, a)
+      else if (sz[i] === 2) gl.uniform2f(to, a, b)
+      else if (sz[i] === 3) gl.uniform3f(to, a, b, c)
       else gl.uniform4f(to, a, b, c, d)
     }
   }
-  /** What a view's canvas shows now: its uniforms (empty = nothing usable) and its CSS box. */
-  const shown = new WeakMap<GlassView, { sent: number[]; box: string }>()
+  const send = () => sendFrom(names, sizes, sent)
+  /** What a view's canvas shows now: its uniforms (empty = nothing usable), its CSS box and wallpaper version. */
+  const shown = new WeakMap<GlassView, { sent: number[]; box: string; wall: number }>()
 
   const views = new Set<GlassView>()
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -3000,8 +3343,8 @@ function createEngine(): GlassEngine | null {
     for (const a of pool) {
       const found: { b: Melt; gap: number; k: number; join: number }[] = []
       for (const b of pool) {
-        // Buttons behind a dialog can share its screen coordinates, but not its glass.
-        if (b === a || a.dialog !== b.dialog || a.host.contains(b.host) || b.host.contains(a.host)) continue
+        // Buttons behind a dialog or across fixed/scrolling layers do not melt into each other.
+        if (b === a || a.dialog !== b.dialog || !!a.v.pinned !== !!b.v.pinned || a.host.contains(b.host) || b.host.contains(a.host)) continue
         const soft = cohesionSoftness(Math.min(a.rest, b.rest))
         if (soft <= 0) continue
         const gap = Math.max(Math.abs(b.x - a.x) - a.hx - b.hx, Math.abs(b.y - a.y) - a.hy - b.hy)
@@ -3127,6 +3470,189 @@ function createEngine(): GlassEngine | null {
     return (x1 - x0) * (y1 - y0) < SHOWN.most * devW * devH ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } : null
   }
 
+  /** 统一写入单个玻璃视图的全部着色器参数，供离屏 2D 画布通道与视口直出壁纸玻璃通道共用 */
+  const fillUniforms = (
+    v: GlassView,
+    m: GlassLens,
+    effDpr: number,
+    devW: number,
+    devH: number,
+    originX: number,
+    originY: number,
+    skip: number,
+    wallRect: [number, number, number, number] | null,
+    wallLod: number,
+    aroundBox: [number, number, number, number],
+    aroundScaleVal: number,
+    aroundReach: number,
+  ) => {
+    const unit = m.unit
+    const r = m.refraction
+    const clear = r ? clamp((1 - (m.face?.kitLight ?? r.frost)) / 0.4) : 0
+    const mirror = m.strength * Math.max(0, m.tune?.mirror ?? 1) * clear
+    const k = m.tune ?? {}
+    sent.length = names.length = sizes.length = 0
+    set('uAroundBox', aroundBox[0], aroundBox[1], aroundBox[2], aroundBox[3])
+    set('uAroundScale', aroundScaleVal)
+    set('uReach', aroundReach)
+    set('uTextured', r ? 1 : 0)
+    set('uRefract', r?.refract ?? 0)
+    set('uMag', r?.magnify ?? 0)
+    set('uDisp', r?.dispersion ?? 0)
+    set('uBlurCenter', r?.blurCenter ?? 0)
+    set('uBlurEdge', r?.blurEdge ?? 0)
+    set('uBlurShift', Math.log2(Math.max((unit * effDpr) / 2.27, 1e-3)))
+    set('uFrost', r?.frost ?? 0)
+    set('uBackSkip', skip)
+    if (wallRect) {
+      set('uWallRect', wallRect[0], wallRect[1], wallRect[2], wallRect[3])
+      set('uWallLod', wallLod)
+    } else {
+      set('uWallRect', 0, 0, 0, 0)
+      set('uWallLod', 0)
+    }
+    set('uFrostBlur', Math.max(0, r?.blur ?? 0) / unit)
+    set('uFrostMix', clamp(r?.blurMix ?? 1))
+    const radial = Math.max(0, r?.radial ?? 0)
+    set('uRadial', (radial * window.innerWidth) / unit, (radial * window.innerHeight) / unit)
+    const bezel = r?.bezel && r.bezel.depth > 0 ? r.bezel : undefined
+    set('uBezel', bezel ? bezel.depth / unit : 0, bezel ? bezel.bend / unit : 0, bezel ? clamp(bezel.zoom ?? 1, 0.25, 8) : 1, bezel ? Math.max(0, bezel.split ?? 0) : 0)
+    set('uBezelShine', bezel ? clamp(bezel.shine ?? 0) : 0)
+    const face = m.face
+    if (face || r?.tab || m.frame) {
+      const frame = m.frame
+      set('uFrame', frame?.shine ?? 0, frame?.sheen ?? 0, frame?.hairline ?? 0, frame?.hairlineCap ?? 0)
+      set('uFrameOn', clamp(frame?.body ?? 0), frame ? 1 : 0)
+      set('uTab', r?.tab?.lift ?? 0, r?.tab?.size ?? 0, r?.tab?.zoom ?? 1, r?.tab?.dark ? 1 : 0)
+      set('uFace', face?.lift ?? 0, face?.gain ?? 0, face?.curve ?? 0, face?.saturation ?? 0)
+      set('uFaceBend', face?.bezel ?? 0, face?.pull ?? 0, clamp(face?.dim ?? 0), face?.gamma ?? 1)
+      set('uFaceLight', face?.shine ?? 0, face?.sheen ?? 0, face?.hairline ?? 0, face?.hairlineCap ?? 0)
+      set('uFaceMore', clamp(face?.share ?? 1), Math.max(0, face?.frost ?? r?.blur ?? 0) / unit, Math.max(1, face?.spread ?? 3) / unit)
+      const dye = face?.tint
+      set('uFaceTint', dye?.color[0] ?? 0, dye?.color[1] ?? 0, dye?.color[2] ?? 0, clamp(dye?.alpha ?? 0))
+      set('uFaceMade', face?.split ?? 0, face?.squircle ? 1 : clamp(frame?.body ?? 0))
+      set('uFaceAim', face?.kitLight !== undefined ? -1 : (face?.follow ?? 0) * aimOf(m).mix)
+      set('uFaceCast', face?.shadow.y ?? 0, face?.shadow.sigma ?? 1, face?.shadow.alpha ?? 0, r?.tab?.px ?? 1)
+    }
+    set('uCssPx', 1 / unit)
+    set('uSize', devW, devH)
+    set('uOrigin', originX, originY)
+    set('uRoom', Math.max(0, m.room?.x ?? 0) * effDpr, Math.max(0, m.room?.top ?? 0) * effDpr)
+    set('uUnit', unit * effDpr)
+    set('uDevicePx', 1 / (unit * effDpr))
+    set('uCenter', m.cx / unit, m.cy / unit)
+    set('uHalf', Math.max(m.hx / unit, 0.5), Math.max(m.hy / unit, 0.5))
+    const radius = Math.max(0, Math.min(m.radius, m.hx - 0.5, m.hy - 0.5) / unit)
+    set('uRadius', radius)
+    const band = r ? (bezel ? bezel.depth / unit : (m.band ?? 0)) : 0
+    set('uBand', band)
+    const field = (corner: number) => Math.min(Math.max(corner, band), Math.max(0, (Math.min(m.hx, m.hy) - 0.5) / unit))
+    set('uFieldRadius', field(radius))
+    const [tl, tr, br, bl] = m.corners ? m.corners.map((corner) => Math.max(0, Math.min(corner, m.hx - 0.5, m.hy - 0.5) / unit)) : [radius, radius, radius, radius]
+    set('uCorners', tl, tr, br, bl)
+    set('uFieldCorners', field(tl), field(tr), field(br), field(bl))
+    set('uBodyX', m.bodyX / unit)
+    set('uDrop', (m.droplet?.x ?? 0) / unit, (m.droplet?.r ?? 0) / unit, (m.droplet?.k ?? 0) / unit)
+    const drops = m.droplets
+    const dropCount = drops ? Math.min(DROP_NAMES.length, drops.length) : 0
+    set('uDropCount', dropCount)
+    for (let i = 0; i < dropCount; i++) set(DROP_NAMES[i], drops![i].x / unit, drops![i].y / unit, drops![i].r / unit, drops![i].k / unit)
+    const blob = m.blob
+    set('uBlob', (blob?.x ?? 0) / unit, (blob?.y ?? 0) / unit, (blob?.hx ?? 0) / unit, (blob?.hy ?? 0) / unit)
+    set('uBlobShape', (blob?.r ?? 0) / unit, (blob?.k ?? 0) / unit)
+    set('uBlobNeck', (blob?.neck?.x ?? 0) / unit, (blob?.neck?.w ?? 0) / unit)
+    set('uBlobFade', blob?.fade?.amount ?? 0, blob?.fade?.reach ?? 0.5)
+    const mat = blob?.material
+    set('uBlobMat', clamp(mat?.frost ?? 0), Math.max(0, mat?.blur ?? 0) / unit, Math.max(0.05, mat?.bendCurve ?? 1.6), 0.35 * Math.max(0.05, mat?.bendDepth ?? 1))
+    set('uBlobLine', Math.max(0, mat?.borderWidth ?? 0) / unit, clamp(mat?.borderAlpha ?? 0), mat ? 1 : 0, clamp(mat?.borderShade ?? 1))
+    const look = mat?.color ?? m.color
+    set('uBlobLook', look[0], look[1], look[2], Math.max(0, mat?.saturation ?? m.tune?.saturation ?? 1))
+    set('uBevel', Math.max(m.bevel, 2))
+    set('uRim', 0.55 * m.strength * (k.rim ?? 1))
+    set('uCaustic', 0.08 * m.strength * (k.caustic ?? 1))
+    set('uInner', 0.1 * m.strength * (k.inner ?? 1))
+    set('uTopRefl', 0.3 * m.strength * (k.reflection ?? 1))
+    set('uTopBase', 0.02 * m.strength * (k.reflection ?? 1))
+    set('uRimWidth', Math.max(0.05, k.rimWidth ?? 1))
+    set('uFresnel', 0.02 * (k.fresnel ?? 1))
+    const reached = m.reflection ? clamp(m.reflection.height * MIRROR.reach, MIRROR.reachMin, Math.max(MIRROR.reachMin, MIRROR.reachMax)) : 0
+    const deep = (Math.max(0.01, MIRROR.depth) * Math.max(1, Math.min(m.hx, m.hy, reached || Infinity))) / unit
+    set('uMirror', clamp(MIRROR.line) * mirror, MIRROR.band * mirror, deep, clamp(MIRROR.dim))
+    set('uSoft', (Math.max(0, MIRROR.soft) * reached) / unit)
+    const shares = Math.max(MIRROR.near + MIRROR.mid + MIRROR.far, 1e-3)
+    set('uSeen', MIRROR.near / shares, MIRROR.mid / shares, MIRROR.far / shares, Math.max(0, MIRROR.gain))
+    set('uBounce', Math.max(0, MIRROR.bounce), clamp(MIRROR.tint) * clear)
+    set('uFall', Math.max(0.05, MIRROR.fall))
+    set('uUnder', Math.max(0, MIRROR.under), Math.max(MIRROR.under + 1e-3, MIRROR.underFull))
+    set('uBendCurve', Math.max(0.05, k.bendCurve ?? 1.6))
+    set('uEdgeBand', 0.35 * Math.max(0.05, k.bendDepth ?? 1))
+    set('uSaturation', Math.max(0, k.saturation ?? 1))
+    set('uFrostEdge', Math.max(0.05, k.frostEdge ?? 1))
+    set('uShadow', m.shadow * m.strength)
+    set('uShadowSoft', m.shadowSoftness)
+    set('uShadowOffset', m.shadowOffset)
+    set('uShadowFlush', m.shadowFlush ? 1 : 0)
+    set('uSurface', ...m.surface)
+    set('uColor', ...m.color)
+    set('uEdgeClear', m.edgeClear)
+    set('uBorder', ...(m.border ?? m.color))
+    const outlined = m.outline && m.outline.alpha > 0 ? Math.max(0, m.outline.width) : 0
+    set('uBorderWidth', m.border ? (Math.max(0, m.borderWidth ?? 1) + outlined) / unit : 0)
+    set('uOutline', ...(m.outline?.color ?? m.color), outlined ? clamp(m.outline!.alpha) : 0)
+    set('uOutlineWidth', outlined / unit)
+    set('uBorderAlpha', clamp(m.borderAlpha ?? 1))
+    const { aim, mix: lightMix } = aimOf(m)
+    set('uLightDir', Math.cos(aim), Math.sin(aim))
+    set('uLightMix', lightMix)
+    const glow = m.glow ?? flashOf(v)
+    set('uGlow', (glow?.x ?? 0) / unit, (glow?.y ?? 0) / unit, (glow?.r ?? 0) / unit, Math.max(0, glow?.amount ?? 0))
+    set('uGlowHalo', glow?.halo ? (glow.halo.around === 'blob' && blob ? 2 : 1) : 0, clamp(glow?.halo?.amount ?? 0))
+    set('uGlowBlob', clamp(glow?.blob ?? 1))
+    let lit = lights.get(v)
+    const shared = m.lightOf && m.lightOf !== v ? lights.get(m.lightOf) : undefined
+    if (shared) {
+      lit = { ...shared, x: shared.x + shared.sx - shared.bodyX - m.screenX, y: shared.y + shared.sy - m.screenY }
+    } else if (LIGHT.on && m.pointerLight !== false) {
+      if (!lit) {
+        const host = hostOf(v)
+        lit = { glow: { x: 0, v: 0 }, x: 0, y: 0, press: false, key: false, free: !!host && getComputedStyle(host).pointerEvents === 'none', sx: 0, sy: 0, hx: 0, hy: 0, bodyX: 0, blob: null, onBlob: false }
+        lights.set(v, lit)
+      }
+      lit.sx = m.screenX + m.bodyX
+      lit.sy = m.screenY
+      lit.hx = m.hx
+      lit.hy = m.hy
+      lit.bodyX = m.bodyX
+      lit.blob = blob ? { x: blob.x, y: blob.y, hx: blob.hx, hy: blob.hy } : null
+      const press = lit.press || (beam.id !== -1 && under(v, lit) && innermost(v))
+      if (press !== lit.press) {
+        relit = true
+        if (press) {
+          lit.x = beam.x - m.screenX
+          lit.y = beam.y - m.screenY
+          lit.onBlob = onBlob(lit) && (Math.abs(beam.x - lit.sx) > lit.hx || Math.abs(beam.y - lit.sy) > lit.hy)
+        }
+      }
+      lit.press = press
+    }
+    const light = lit ? shineOf(lit, m) : null
+    if (light) set('uLight', light[0] / unit, light[1] / unit, light[2] / unit, light[3])
+    else set('uLight', 0, 0, 1, 0)
+    const near = v.button === true && COHESION.on ? nears.get(v) : undefined
+    const count = near ? Math.min(NEAR, near.length / NEAR_VALUES) : 0
+    set('uNearCount', count)
+    if (count) set('uNearFade', Math.max(0.01, COHESION.lightFade))
+    for (let i = 0; i < count; i++) {
+      const nNames = NEAR_NAMES[i]
+      for (let j = 0; j < nNames.length; j++) {
+        const at = i * NEAR_VALUES + j * 4
+        set(nNames[j], near![at], near![at + 1], near![at + 2], near![at + 3])
+      }
+      set(NEAR_PAIR[i], near![i * NEAR_VALUES + NEAR_VALUES - 2], near![i * NEAR_VALUES + NEAR_VALUES - 1])
+    }
+    return { count, glow }
+  }
+
   /**
    * `kept`: nothing asked for this frame but a picture of the surroundings on its way to the next: the page's picture is kept, whatever its age.
    * `lightOnly`: only the light moved; the page's picture is kept too while the pointer is not near (POINTER_NEAR).
@@ -3134,7 +3660,7 @@ function createEngine(): GlassEngine | null {
   const draw = (v: GlassView, refresh: boolean, repaint: boolean, read?: GlassLens | null, kept = false, lightOnly = false) => {
     const m = read !== undefined ? read : v.lens(refresh)
     let on = shown.get(v)
-    if (!on) shown.set(v, (on = { sent: [], box: '' }))
+    if (!on) shown.set(v, (on = { sent: [], box: '', wall: -1 }))
     if (!m || m.width < 2 || m.height < 2) {
       v.ctx.clearRect(0, 0, v.canvas.width, v.canvas.height)
       on.sent.length = 0
@@ -3159,33 +3685,25 @@ function createEngine(): GlassEngine | null {
       on.sent.length = 0
     }
 
-    // Nothing is asked of the GPU until this frame is known to differ from the one on the canvas:
-    // the layers are painted here, on plain 2D canvases, and put into their textures at the end.
     const unit = m.unit
     const r = m.refraction
-    /** The layers are the ones this view was last drawn with. */
+    const useWall = !!r && !!m.wallpaper && wallReady && wallViewW > 0 && wallViewH > 0
     let fresh = true
     let p: Painted | undefined
-    /** The layers painted on this frame, to upload. */
     let layers: Layers | undefined
-    // A painter that takes only `back` has no front layer: none is cleared or uploaded.
-    const fronted = !!r && r.paint.length > 1
-    const skip = backSkipOf(m, dpr)
-    /** What of the page's picture the glass reads (`refraction.part`): null = all of it. */
-    const part = r?.part ? partOf(v, m, dpr, devW, devH, skip) : null
-    if (r) {
+    const fronted = !!r && !useWall && r.paint.length > 1
+    const skip = useWall ? 0 : backSkipOf(m, dpr)
+    const part = r?.part && !useWall ? partOf(v, m, dpr, devW, devH, skip) : null
+    if (r && !useWall) {
       p = painted.get(v)
       if (!p) painted.set(v, (p = { back: { tex: null, w: 0, h: 0 }, front: { tex: null, w: 0, h: 0 }, w: 0, h: 0, skip: 0, at: 0, held: null, near: -Infinity }))
       const now = performance.now()
       const sized = p.w === devW && p.h === devH && p.skip === skip
-      // (A texture that holds only a part of the picture is painted again once the glass reads past it.)
       const held = holds(p.held, part)
       if (pointer.active && Math.abs(pointer.x - m.screenX) <= m.width / 2 + POINTER_NEAR.reach && Math.abs(pointer.y - m.screenY) <= m.height / 2 + POINTER_NEAR.reach) p.near = now
       const away = lightOnly && now - p.near > POINTER_NEAR.after
       fresh = !repaint && sized && held && (kept || away || now - p.at < REPAINT_EVERY)
       if (!fresh) {
-        // The page's picture, smaller where the frost never reads it at full size (BACK_SKIP),
-        // and fitted to its canvas, so that it covers the glass's canvas exactly as before.
         const bw = skip ? Math.max(2, Math.ceil(devW / 2 ** skip)) : devW
         const bh = skip ? Math.max(2, Math.ceil(devH / 2 ** skip)) : devH
         const l = layersFor(bw, bh, fronted ? devW : 0, fronted ? devH : 0)
@@ -3198,7 +3716,6 @@ function createEngine(): GlassEngine | null {
           l.front.ctx!.clearRect(0, 0, devW, devH)
           l.front.ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
         }
-        // A painter that says nothing changed keeps the textures it already has.
         fresh = r.paint(l.back.ctx!, (l.front ?? front).ctx!) === false && sized && held
         if (!fresh) {
           layers = l
@@ -3209,39 +3726,24 @@ function createEngine(): GlassEngine | null {
         }
       }
     }
-    sent.length = names.length = sizes.length = 0
-    // The surroundings, for the reflection. The picture is taken when it is first needed, and
-    // again when sizes and colours are re-read or the canvas changes size, AROUND_EVERY apart at
-    // most (a change that comes sooner waits its turn). A scroll takes none: what surrounds the
-    // glass rides along. Until then the picture stays where it was taken, even if the canvas has
-    // moved since.
-    // Only clear glass mirrors: in full while its own colour covers it no more than a clear
-    // button's tint does (0.6), less as the cover grows, and not at all once the glass is its
-    // own colour (tinted glass, a lens frosted over at rest, a control painted in its fill).
-    // Unlit glass mirrors nothing either. Glass that mirrors nothing takes no picture.
-    // (Unlit is a strength of 1e-4, never 0: the shadow is divided by it. A mirror that faint is
-    // under a thousandth of a level on screen, and its picture was a walk of the page for nothing.)
     const clear = r ? clamp((1 - (m.face?.kitLight ?? r.frost)) / 0.4) : 0
     const mirror = m.strength * Math.max(0, m.tune?.mirror ?? 1) * clear
-    /** The face's own light reads the surroundings, further out than the kit's. */
     const faceLit = !!m.face && m.face.kitLight === undefined
-    const f = faceLit || mirror > 1e-3 ? m.reflection : undefined
+    const f = !useWall && (faceLit || mirror > 1e-3) ? m.reflection : undefined
     if (refresh && m.reflection && !f) {
       const idle = mirrored.get(v)
       if (idle) idle.due = true
     }
-    /** A picture of the surroundings taken on this frame, to upload. */
     let picture: Mirrored | undefined
-    /** That picture shows something new: the rim goes over to it from this frame on (MIRROR.fade). */
     let begun = false
-    /** The surroundings this view has, and how much of the new picture is in them on this frame (-1 = all of it, as ever). */
     let seen: Mirrored | undefined
     let share = -1
+    let aroundBox: [number, number, number, number] = [0, 0, 1, 1]
+    let aroundScaleVal = 1
+    let aroundReach = 0
     if (f) {
       let a = mirrored.get(v)
       if (!a) {
-        // What mixes two pictures is made with the first picture, as the glass comes in, and
-        // not on the frame a neighbour first changes colour.
         if (MIRROR.fade > 0) mixerOf()
         mirrored.set(
           v,
@@ -3275,10 +3777,7 @@ function createEngine(): GlassEngine | null {
       const now = performance.now()
       if (refresh || (f.live && repaint) || a.w !== aw || a.h !== ah || a.reach !== reach) a.due = true
       if (a.due && a.w && v.around === 'moving' && !f.live) {
-        // What surrounds it is still changing (see `around` on GlassView): the picture it has is
-        // kept until that rests, and the one who said so says when.
       } else if (a.due && a.w && busy && !f.live && now - a.at < AROUND_WAIT) {
-        // It waits for all to be still (see AROUND_WAIT): the picture it has is kept meanwhile.
         a.busy = true
       } else if (a.due && a.w && now - a.at < AROUND_EVERY) {
         if (!a.timer)
@@ -3303,10 +3802,6 @@ function createEngine(): GlassEngine | null {
         c.setTransform(AROUND_SCALE, 0, 0, AROUND_SCALE, reach * AROUND_SCALE, reach * AROUND_SCALE)
         f.paint(c, reach)
         picture = a
-        // A picture of the same place that shows something new does not take the old one's place
-        // at once (MIRROR.fade). One taken during a fade is where that fade now ends: the rim
-        // goes on from what it shows on this frame. `live` glass takes one picture after another,
-        // and goes from each to the next at an even pace, in the time between two.
         if (a.since && now - a.since >= a.over) settle(a)
         const over = Math.max(0, f.live ? Math.min(MIRROR.fade, AROUND_EVERY) : MIRROR.fade)
         const same = a.pic.tex !== null && a.w === aw && a.h === ah && a.reach === reach
@@ -3329,205 +3824,37 @@ function createEngine(): GlassEngine | null {
         pictured.push(a)
         fresh = false
       }
-      // On its way to a new picture: this frame is drawn, and the next one too.
       if (a.since) {
         fresh = false
         const t = (now - a.since) / a.over
         share = t >= 1 ? 1 : a.even ? t : 0.5 - 0.5 * Math.cos(Math.PI * t)
         if (t < 1) turning.add(v)
       }
-      set('uAroundBox', (a.left - m.left - a.reach) / unit, (a.top - m.top - a.reach) / unit, a.w / AROUND_SCALE / unit, a.h / AROUND_SCALE / unit)
-      set('uAroundScale', AROUND_SCALE * unit)
-      set('uReach', reach / unit)
-    } else {
-      set('uAroundBox', 0, 0, 1, 1)
-      set('uAroundScale', 1)
-      set('uReach', 0)
+      aroundBox = [(a.left - m.left - a.reach) / unit, (a.top - m.top - a.reach) / unit, a.w / AROUND_SCALE / unit, a.h / AROUND_SCALE / unit]
+      aroundScaleVal = AROUND_SCALE * unit
+      aroundReach = reach / unit
     }
-    set('uTextured', r ? 1 : 0)
-    set('uRefract', r?.refract ?? 0)
-    set('uMag', r?.magnify ?? 0)
-    set('uDisp', r?.dispersion ?? 0)
-    set('uBlurCenter', r?.blurCenter ?? 0)
-    set('uBlurEdge', r?.blurEdge ?? 0)
-    // Blur level follows screen density (reference: 2.27 device px per design unit).
-    set('uBlurShift', Math.log2(Math.max((unit * dpr) / 2.27, 1e-3)))
-    set('uFrost', r?.frost ?? 0)
-    set('uBackSkip', skip)
-    set('uFrostBlur', Math.max(0, r?.blur ?? 0) / unit)
-    set('uFrostMix', clamp(r?.blurMix ?? 1))
-    // Radial bend: a share of the viewport per axis, as the SVG card's map was.
-    const radial = Math.max(0, r?.radial ?? 0)
-    set('uRadial', (radial * window.innerWidth) / unit, (radial * window.innerHeight) / unit)
-    // Bezel bend: the bevel's width and the pull at the edge, in design units.
-    const bezel = r?.bezel && r.bezel.depth > 0 ? r.bezel : undefined
-    set('uBezel', bezel ? bezel.depth / unit : 0, bezel ? bezel.bend / unit : 0, bezel ? clamp(bezel.zoom ?? 1, 0.25, 8) : 1, bezel ? Math.max(0, bezel.split ?? 0) : 0)
-    set('uBezelShine', bezel ? clamp(bezel.shine ?? 0) : 0)
-    const face = m.face
-    if (face || r?.tab || m.frame) {
-      const frame = m.frame
-      set('uFrame', frame?.shine ?? 0, frame?.sheen ?? 0, frame?.hairline ?? 0, frame?.hairlineCap ?? 0)
-      set('uFrameOn', clamp(frame?.body ?? 0), frame ? 1 : 0)
-      set('uTab', r?.tab?.lift ?? 0, r?.tab?.size ?? 0, r?.tab?.zoom ?? 1, r?.tab?.dark ? 1 : 0)
-      set('uFace', face?.lift ?? 0, face?.gain ?? 0, face?.curve ?? 0, face?.saturation ?? 0)
-      set('uFaceBend', face?.bezel ?? 0, face?.pull ?? 0, clamp(face?.dim ?? 0), face?.gamma ?? 1)
-      set('uFaceLight', face?.shine ?? 0, face?.sheen ?? 0, face?.hairline ?? 0, face?.hairlineCap ?? 0)
-      set('uFaceMore', clamp(face?.share ?? 1), Math.max(0, face?.frost ?? r?.blur ?? 0) / unit, Math.max(1, face?.spread ?? 3) / unit)
-      const dye = face?.tint
-      set('uFaceTint', dye?.color[0] ?? 0, dye?.color[1] ?? 0, dye?.color[2] ?? 0, clamp(dye?.alpha ?? 0))
-      set('uFaceMade', face?.split ?? 0, face?.squircle ? 1 : clamp(frame?.body ?? 0))
-      set('uFaceAim', face?.kitLight !== undefined ? -1 : (face?.follow ?? 0) * aimOf(m).mix)
-      set('uFaceCast', face?.shadow.y ?? 0, face?.shadow.sigma ?? 1, face?.shadow.alpha ?? 0, r?.tab?.px ?? 1)
-    }
-    set('uCssPx', 1 / unit)
-    set('uSize', devW, devH)
-    set('uRoom', Math.max(0, m.room?.x ?? 0) * dpr, Math.max(0, m.room?.top ?? 0) * dpr)
-    set('uUnit', unit * dpr)
-    set('uDevicePx', 1 / (unit * dpr))
-    set('uCenter', m.cx / unit, m.cy / unit)
-    set('uHalf', Math.max(m.hx / unit, 0.5), Math.max(m.hy / unit, 0.5))
-    const radius = Math.max(0, Math.min(m.radius, m.hx - 0.5, m.hy - 0.5) / unit)
-    set('uRadius', radius)
-    // (A bezel turns its way in round corners at least as round as it is wide.)
-    const band = r ? (bezel ? bezel.depth / unit : (m.band ?? 0)) : 0
-    set('uBand', band)
-    const field = (corner: number) => Math.min(Math.max(corner, band), Math.max(0, (Math.min(m.hx, m.hy) - 0.5) / unit))
-    set('uFieldRadius', field(radius))
-    // Each corner's own radius, where the lens gives one; the body's radius in all four otherwise.
-    const [tl, tr, br, bl] = m.corners ? m.corners.map((corner) => Math.max(0, Math.min(corner, m.hx - 0.5, m.hy - 0.5) / unit)) : [radius, radius, radius, radius]
-    set('uCorners', tl, tr, br, bl)
-    set('uFieldCorners', field(tl), field(tr), field(br), field(bl))
-    set('uBodyX', m.bodyX / unit)
-    set('uDrop', (m.droplet?.x ?? 0) / unit, (m.droplet?.r ?? 0) / unit, (m.droplet?.k ?? 0) / unit)
-    const drops = m.droplets
-    const dropCount = drops ? Math.min(DROP_NAMES.length, drops.length) : 0
-    set('uDropCount', dropCount)
-    for (let i = 0; i < dropCount; i++) set(DROP_NAMES[i], drops![i].x / unit, drops![i].y / unit, drops![i].r / unit, drops![i].k / unit)
-    const blob = m.blob
-    set('uBlob', (blob?.x ?? 0) / unit, (blob?.y ?? 0) / unit, (blob?.hx ?? 0) / unit, (blob?.hy ?? 0) / unit)
-    set('uBlobShape', (blob?.r ?? 0) / unit, (blob?.k ?? 0) / unit)
-    set('uBlobNeck', (blob?.neck?.x ?? 0) / unit, (blob?.neck?.w ?? 0) / unit)
-    set('uBlobFade', blob?.fade?.amount ?? 0, blob?.fade?.reach ?? 0.5)
-    const mat = blob?.material
-    set('uBlobMat', clamp(mat?.frost ?? 0), Math.max(0, mat?.blur ?? 0) / unit, Math.max(0.05, mat?.bendCurve ?? 1.6), 0.35 * Math.max(0.05, mat?.bendDepth ?? 1))
-    set('uBlobLine', Math.max(0, mat?.borderWidth ?? 0) / unit, clamp(mat?.borderAlpha ?? 0), mat ? 1 : 0, clamp(mat?.borderShade ?? 1))
-    // (Without a colour or a saturation of its own, the blob's glass has the body's.)
-    const look = mat?.color ?? m.color
-    set('uBlobLook', look[0], look[1], look[2], Math.max(0, mat?.saturation ?? m.tune?.saturation ?? 1))
-    set('uBevel', Math.max(m.bevel, 2))
-    const k = m.tune ?? {}
-    set('uRim', 0.55 * m.strength * (k.rim ?? 1))
-    set('uCaustic', 0.08 * m.strength * (k.caustic ?? 1))
-    set('uInner', 0.1 * m.strength * (k.inner ?? 1))
-    set('uTopRefl', 0.3 * m.strength * (k.reflection ?? 1))
-    set('uTopBase', 0.02 * m.strength * (k.reflection ?? 1))
-    set('uRimWidth', Math.max(0.05, k.rimWidth ?? 1))
-    set('uFresnel', 0.02 * (k.fresnel ?? 1))
-    // The band is as deep as a share of the glass's shorter half, and of its reach on glass taller than that.
-    const reached = m.reflection ? clamp(m.reflection.height * MIRROR.reach, MIRROR.reachMin, Math.max(MIRROR.reachMin, MIRROR.reachMax)) : 0
-    const deep = (Math.max(0.01, MIRROR.depth) * Math.max(1, Math.min(m.hx, m.hy, reached || Infinity))) / unit
-    set('uMirror', clamp(MIRROR.line) * mirror, MIRROR.band * mirror, deep, clamp(MIRROR.dim))
-    set('uSoft', (Math.max(0, MIRROR.soft) * reached) / unit)
-    const shares = Math.max(MIRROR.near + MIRROR.mid + MIRROR.far, 1e-3)
-    set('uSeen', MIRROR.near / shares, MIRROR.mid / shares, MIRROR.far / shares, Math.max(0, MIRROR.gain))
-    // The far side of the rim light takes the surroundings' colour on clear glass only.
-    set('uBounce', Math.max(0, MIRROR.bounce), clamp(MIRROR.tint) * clear)
-    set('uFall', Math.max(0.05, MIRROR.fall))
-    set('uUnder', Math.max(0, MIRROR.under), Math.max(MIRROR.under + 1e-3, MIRROR.underFull))
-    set('uBendCurve', Math.max(0.05, k.bendCurve ?? 1.6))
-    set('uEdgeBand', 0.35 * Math.max(0.05, k.bendDepth ?? 1))
-    set('uSaturation', Math.max(0, k.saturation ?? 1))
-    set('uFrostEdge', Math.max(0.05, k.frostEdge ?? 1))
-    set('uShadow', m.shadow * m.strength)
-    set('uShadowSoft', m.shadowSoftness)
-    set('uShadowOffset', m.shadowOffset)
-    set('uShadowFlush', m.shadowFlush ? 1 : 0)
-    set('uSurface', ...m.surface)
-    set('uColor', ...m.color)
-    set('uEdgeClear', m.edgeClear)
-    set('uBorder', ...(m.border ?? m.color))
-    // Under an outline the border line is as much wider as the outline covers of it.
-    const outlined = m.outline && m.outline.alpha > 0 ? Math.max(0, m.outline.width) : 0
-    set('uBorderWidth', m.border ? (Math.max(0, m.borderWidth ?? 1) + outlined) / unit : 0)
-    set('uOutline', ...(m.outline?.color ?? m.color), outlined ? clamp(m.outline!.alpha) : 0)
-    set('uOutlineWidth', outlined / unit)
-    set('uBorderAlpha', clamp(m.borderAlpha ?? 1))
-    const { aim, mix: lightMix } = aimOf(m)
-    set('uLightDir', Math.cos(aim), Math.sin(aim))
-    set('uLightMix', lightMix)
-    const glow = m.glow ?? flashOf(v)
-    set('uGlow', (glow?.x ?? 0) / unit, (glow?.y ?? 0) / unit, (glow?.r ?? 0) / unit, Math.max(0, glow?.amount ?? 0))
-    set('uGlowHalo', glow?.halo ? (glow.halo.around === 'blob' && blob ? 2 : 1) : 0, clamp(glow?.halo?.amount ?? 0))
-    set('uGlowBlob', clamp(glow?.blob ?? 1))
-    // Pointer light: what the pointer is doing to this glass is worked out here, where the
-    // glass's place on screen is fresh; the light itself is advanced once a frame (stepLight).
-    let lit = lights.get(v)
-    // A glass that continues another takes that one's light (see `lightOf`), measured from here.
-    const shared = m.lightOf && m.lightOf !== v ? lights.get(m.lightOf) : undefined
-    if (shared) {
-      lit = { ...shared, x: shared.x + shared.sx - shared.bodyX - m.screenX, y: shared.y + shared.sy - m.screenY }
-    } else if (LIGHT.on && m.pointerLight !== false) {
-      if (!lit) {
-        const host = hostOf(v)
-        lit = { glow: { x: 0, v: 0 }, x: 0, y: 0, press: false, key: false, free: !!host && getComputedStyle(host).pointerEvents === 'none', sx: 0, sy: 0, hx: 0, hy: 0, bodyX: 0, blob: null, onBlob: false }
-        lights.set(v, lit)
-      }
-      lit.sx = m.screenX + m.bodyX
-      lit.sy = m.screenY
-      lit.hx = m.hx
-      lit.hy = m.hy
-      lit.bodyX = m.bodyX
-      lit.blob = blob ? { x: blob.x, y: blob.y, hx: blob.hx, hy: blob.hy } : null
-      // A held pointer lights the glass it is on, or comes onto (a lens arriving under it), until it lets go.
-      // The light stays at the point of the glass it began at: it does not follow the pointer.
-      const press = lit.press || (beam.id !== -1 && under(v, lit) && innermost(v))
-      if (press !== lit.press) {
-        relit = true
-        if (press) {
-          lit.x = beam.x - m.screenX
-          lit.y = beam.y - m.screenY
-          lit.onBlob = onBlob(lit) && (Math.abs(beam.x - lit.sx) > lit.hx || Math.abs(beam.y - lit.sy) > lit.hy)
-        }
-      }
-      lit.press = press
-    }
-    const light = lit ? shineOf(lit, m) : null
-    if (light) set('uLight', light[0] / unit, light[1] / unit, light[2] / unit, light[3])
-    else set('uLight', 0, 0, 1, 0)
-    // The glass it melts into (COHESION), as its shader takes them (see uNear in FRAGMENT).
-    const near = v.button === true && COHESION.on ? nears.get(v) : undefined
-    const count = near ? Math.min(NEAR, near.length / NEAR_VALUES) : 0
-    set('uNearCount', count)
-    if (count) set('uNearFade', Math.max(0.01, COHESION.lightFade))
-    for (let i = 0; i < count; i++) {
-      const names = NEAR_NAMES[i]
-      for (let j = 0; j < names.length; j++) {
-        const at = i * NEAR_VALUES + j * 4
-        set(names[j], near![at], near![at + 1], near![at + 2], near![at + 3])
-      }
-      set(NEAR_PAIR[i], near![i * NEAR_VALUES + NEAR_VALUES - 2], near![i * NEAR_VALUES + NEAR_VALUES - 1])
-    }
-    // The same layers and the same uniforms as the frame on the canvas: nothing to draw.
-    if (fresh && on.sent.length === sent.length && sent.every((value, i) => value === on.sent[i])) return
+    const wallRect: [number, number, number, number] | null =
+      useWall && m.wallpaper ? [m.wallpaper.left / wallViewW, m.wallpaper.top / wallViewH, m.wallpaper.width / wallViewW, m.wallpaper.height / wallViewH] : null
+    const wallLod = useWall ? Math.log2(Math.max(wallScale / dpr, 1e-3)) : 0
+    const { count, glow } = fillUniforms(v, m, dpr, devW, devH, 0, 0, skip, wallRect, wallLod, aroundBox, aroundScaleVal, aroundReach)
+    if (fresh && (!useWall || on.wall === wallVersion) && on.sent.length === sent.length && sent.every((value, i) => value === on.sent[i])) return
     on.sent = sent.slice()
-    // The shared GL canvas only grows; each view is drawn into its bottom-left corner.
+    on.wall = useWall ? wallVersion : -1
     if (glCanvas.width < devW || glCanvas.height < devH) {
       glCanvas.width = Math.max(glCanvas.width, devW)
       glCanvas.height = Math.max(glCanvas.height, devH)
     }
+    gl.disable(gl.BLEND)
+    gl.disable(gl.SCISSOR_TEST)
     gl.viewport(0, 0, devW, devH)
-    // What lies beneath, what rides on top and what surrounds the glass: the pictures taken on
-    // this frame are uploaded, the others are the ones this view already has.
     gl.activeTexture(gl.TEXTURE0)
     if (p && layers) p.held = upload(p.back, layers.back.canvas, true, part)
     else gl.bindTexture(gl.TEXTURE_2D, p?.back.tex ?? blank.back)
     gl.activeTexture(gl.TEXTURE1)
     if (p && layers?.front && fronted) upload(p.front, layers.front.canvas, false)
     else gl.bindTexture(gl.TEXTURE_2D, (fronted && p?.front.tex) || blank.front)
-    // A new picture of the surroundings that shows what the last one did takes its place; one
-    // that shows something new is mixed into what the glass reads, a little more on every frame.
     if (picture && begun) {
-      // What the glass read until now is where the fade starts from.
       ;[picture.pic, picture.was] = [picture.was, picture.pic]
       gl.activeTexture(gl.TEXTURE5)
       upload(picture.next, around.canvas, true)
@@ -3541,26 +3868,25 @@ function createEngine(): GlassEngine | null {
     }
     gl.activeTexture(gl.TEXTURE2)
     gl.bindTexture(gl.TEXTURE_2D, seen?.pic.tex || blank.back)
-    const wanted = face || r?.tab || m.frame ? facedOf() : plain
+    gl.activeTexture(gl.TEXTURE6)
+    gl.bindTexture(gl.TEXTURE_2D, blank.back)
+    const wanted = m.face || r?.tab || m.frame ? facedOf() : plain
     if (drawing !== wanted) {
       drawing = wanted
       gl.useProgram(wanted.program)
     }
     send()
-    // The frost's own pass (FROST_PASS): on large, softly frosted glass the frost is drawn first,
-    // into a smaller picture that the glass then reads.
-    const sigma = r && !blob?.material ? Math.max(0, r.blur ?? 0) * Math.min(1, Math.max(0.05, k.frostEdge ?? 1)) * dpr : 0
-    const texel = sigma >= FROST_PASS.sigma && 4 * m.hx * m.hy * dpr * dpr >= FROST_PASS.area ? Math.min(FROST_PASS.most, Math.floor(sigma / FROST_PASS.texel)) : 0
+    const k = m.tune ?? {}
+    const sigma = r && !m.blob?.material ? Math.max(0, r.blur ?? 0) * Math.min(1, Math.max(0.05, k.frostEdge ?? 1)) * dpr : 0
+    const texel = !useWall && sigma >= FROST_PASS.sigma && 4 * m.hx * m.hy * dpr * dpr >= FROST_PASS.area ? Math.min(FROST_PASS.most, Math.floor(sigma / FROST_PASS.texel)) : 0
     const fw = texel >= 2 ? Math.ceil(devW / texel) + 1 : 0
     const fh = texel >= 2 ? Math.ceil(devH / texel) + 1 : 0
     if (texel >= 2 && frostRoom(fw, fh)) {
       const sx = 1 / (texel * frostPic.w)
       const sy = 1 / (texel * frostPic.h)
-      // The picture is not bound while it is drawn into.
       gl.activeTexture(gl.TEXTURE3)
       gl.bindTexture(gl.TEXTURE_2D, blank.front)
       gl.bindFramebuffer(gl.FRAMEBUFFER, frostPic.fbo)
-      // Nothing of what it held is kept: a GPU that draws in tiles need not load it back.
       gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0])
       gl.viewport(0, 0, fw, fh)
       gl.uniform4f(drawing.frostPassAt, 1, texel, sx, sy)
@@ -3574,7 +3900,6 @@ function createEngine(): GlassEngine | null {
       gl.uniform4f(drawing.frostPassAt, 0, 1, 0, 0)
       drawing.frostPassHeld = 0
     }
-    // Only where this frame is anything but empty (see `shownOf`): the rest of the canvas is cleared.
     const only = shownOf(m, dpr, devW, devH, count, !!glow?.halo)
     if (only) {
       gl.enable(gl.SCISSOR_TEST)
@@ -3647,6 +3972,8 @@ function createEngine(): GlassEngine | null {
       nears.clear()
     }
     const due: { v: GlassView; refresh: boolean; repaint: boolean; kept: boolean; lightOnly: boolean; interactive: boolean }[] = []
+    const wallVisible: { v: GlassView; pos: number; refresh: boolean; wanted: boolean }[] = []
+    let wallMelts = false
     /** 主题切换或窗口缩放触发全量刷新时单帧同步重绘，避免新旧主题混屏；日常滚动维持 1/帧公平轮转限额 */
     const burst = flushAll
     flushAll = false
@@ -3674,17 +4001,25 @@ function createEngine(): GlassEngine | null {
       if (moving || glowing) running = busy = true
       const melts = melting && v.button === true
       if (melts && v.visible !== shownButtons.has(v)) regroup = true
-      // Its picture of the surroundings is on its way to the next (MIRROR.fade): it is drawn on
-      // this frame too, and puts itself back for as long as that lasts. (Glass out of sight is
-      // not drawn: its fade is over by the time it is seen again.)
       let fading = turning.delete(v)
-      if (!v.visible) continue
+      if (!v.visible) {
+        if (v.wallpaper && v.repaint) {
+          v.repaint = false
+          wallCanvasDirty = true
+        }
+        continue
+      }
       const again = v.repaint === true
-      // What surrounds it has changed (`around`): its picture of that is due, and the glass is
-      // drawn for it as for a fade, with the layers it has. Glass that mirrors nothing has none.
-      // One such picture a frame: each is a walk of the page around the glass, and the glasses
-      // told on one frame (the buttons beside one list) take theirs a frame apart, which in a
-      // fade of MIRROR.fade does not show; all on one frame made that frame late.
+      // 共享固定壁纸直出模式：统一收集至 Phase 2 独立视口舞台单遍合成，零 Canvas2D 回拷屏障
+      if (v.wallpaper && wallReady && isLiquidGlassActive()) {
+        const wanted = moving || glowing || v.dirty || again || relight || fading
+        const refresh = v.dirty
+        v.dirty = false
+        v.repaint = false
+        if (melts && (moving || glowing || refresh)) wallMelts = true
+        wallVisible.push({ v, pos, refresh, wanted })
+        continue
+      }
       if (v.around === 'changed') {
         const a = mirrored.get(v)
         if (a && walked) waiting = true
@@ -3695,11 +4030,9 @@ function createEngine(): GlassEngine | null {
       }
       if (moving || glowing || v.dirty || again || relight || fading) {
         const interactive = moving || glowing
-        // Nothing but that fade: the page's picture is not read again for it.
         const kept = !(moving || glowing || v.dirty || again || relight)
-        // Only the light moved: the layers are as they were, so they are not painted again.
         const lightOnly = !(moving || glowing || v.dirty || again)
-        if (!burst && !interactive && !lightOnly) {
+        if (!burst && !interactive && !lightOnly && !v.wallpaper) {
           if (nonInteractiveClaimed) {
             if (fading) turning.add(v)
             waiting = true
@@ -3715,16 +4048,135 @@ function createEngine(): GlassEngine | null {
         else draw(v, refresh, moving || refresh || again, undefined, kept, lightOnly)
       }
     }
-    if (melting && (due.length || regroup)) {
-      const lensOf = new Map<GlassView, GlassLens | null>()
+    const lensOf = new Map<GlassView, GlassLens | null>()
+    if (melting && (due.length || regroup || wallMelts)) {
       for (const d of due) lensOf.set(d.v, d.v.lens(d.refresh))
+      for (const wv of wallVisible) if (wv.refresh) lensOf.set(wv.v, wv.v.lens(true))
       const { changed, regrouped } = cohere(lensOf)
-      // A button whose neighbours moved is drawn again too; one that melts into other glass now (or
-      // no longer) paints what lies behind it again, leaving that glass out (or taking it back in).
       for (const d of due) {
         draw(d.v, d.refresh, d.repaint || regrouped.has(d.v), lensOf.get(d.v), d.kept, d.lightOnly && !changed.has(d.v) && !regrouped.has(d.v))
       }
-      for (const v of changed) if (v.visible && !due.some((d) => d.v === v)) draw(v, false, regrouped.has(v), lensOf.get(v))
+      for (const v of changed) {
+        if (!v.visible || due.some((d) => d.v === v)) continue
+        const wItem = wallVisible.find((item) => item.v === v)
+        if (wItem) wItem.wanted = true
+        else draw(v, false, regrouped.has(v), lensOf.get(v))
+      }
+    }
+    // Phase 2：所有可见固定壁纸玻璃宿主直接绘制至独立视口舞台（z-0），零 WebGL2 -> Canvas2D 纹理同步屏障
+    if (!isLiquidGlassActive() || !wallReady || wallVisible.length === 0) {
+      hideWallCanvas()
+      wallCanvasDirty = false
+    } else {
+      const stage = ensureWallStage()
+      if (!stage) {
+        wallCanvasDirty = false
+      } else {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2)
+        const vw = Math.max(1, document.documentElement.clientWidth || window.innerWidth)
+        const vh = Math.max(1, document.documentElement.clientHeight || window.innerHeight)
+        const vpW = Math.max(2, Math.round(vw * dpr))
+        const vpH = Math.max(2, Math.round(vh * dpr))
+        const resized = stage.canvas.width !== vpW || stage.canvas.height !== vpH
+        const anyWanted = wallCanvasDirty || resized || !stage.shown || stage.wallUploaded !== wallVersion || wallVisible.some((item) => item.wanted)
+        if (anyWanted) {
+          wallVisible.sort((a, b) => a.pos - b.pos)
+          type WallJob = {
+            v: GlassView
+            vx: number
+            vyGl: number
+            devW: number
+            devH: number
+            sx0: number
+            sy0: number
+            sx1: number
+            sy1: number
+            wantFace: boolean
+            names: string[]
+            sizes: number[]
+            sent: number[]
+          }
+          const jobs: WallJob[] = []
+          let changedAny = wallCanvasDirty || resized || !stage.shown || stage.wallUploaded !== wallVersion
+          for (const item of wallVisible) {
+            const m = lensOf.has(item.v) ? lensOf.get(item.v) : item.v.lens(item.refresh)
+            if (!m || !m.wallpaper || m.width < 2 || m.height < 2) continue
+            const sc = m.scale && m.scale > 0 ? m.scale : 1
+            const effDpr = dpr * sc
+            const vx = Math.round(m.wallpaper.left * dpr)
+            const vyTop = Math.round(m.wallpaper.top * dpr)
+            const devW = Math.max(2, Math.round(m.wallpaper.width * dpr))
+            const devH = Math.max(2, Math.round(m.wallpaper.height * dpr))
+            const vyGl = vpH - vyTop - devH
+            const wallRect: [number, number, number, number] = [vx / vpW, vyTop / vpH, devW / vpW, devH / vpH]
+            const wallLod = Math.log2(Math.max(wallScale / effDpr, 1e-3))
+            const { count, glow } = fillUniforms(item.v, m, effDpr, devW, devH, vx, vyGl, 0, wallRect, wallLod, [0, 0, 1, 1], 1, 0)
+            const only = shownOf(m, effDpr, devW, devH, count, !!glow?.halo)
+            const sx0 = Math.max(0, vx + (only ? only.x : 0))
+            const sx1 = Math.min(vpW, vx + (only ? only.x + only.w : devW))
+            const sy0 = Math.max(0, vyGl + (only ? devH - only.y - only.h : 0))
+            const sy1 = Math.min(vpH, vyGl + (only ? devH - only.y : devH))
+            if (sx1 <= sx0 || sy1 <= sy0) continue
+            let on = shown.get(item.v)
+            if (!on) shown.set(item.v, (on = { sent: [], box: '', wall: -1 }))
+            if (!changedAny && (on.wall !== wallVersion || on.sent.length !== sent.length || sent.some((val, i) => val !== on!.sent[i]))) {
+              changedAny = true
+            }
+            jobs.push({
+              v: item.v,
+              vx,
+              vyGl,
+              devW,
+              devH,
+              sx0,
+              sy0,
+              sx1,
+              sy1,
+              wantFace: !!(m.face || m.refraction?.tab || m.frame),
+              names: names.slice(),
+              sizes: sizes.slice(),
+              sent: sent.slice(),
+            })
+          }
+          if (jobs.length === 0) {
+            stage.hide()
+            wallCanvasDirty = false
+          } else if (changedAny) {
+            stage.show()
+            if (stage.canvas.width !== vpW || stage.canvas.height !== vpH) {
+              stage.canvas.width = vpW
+              stage.canvas.height = vpH
+            }
+            const wgl = stage.gl
+            stage.uploadWall(wallLayer.canvas, wallVersion)
+            wgl.disable(wgl.SCISSOR_TEST)
+            wgl.viewport(0, 0, vpW, vpH)
+            wgl.clearColor(0, 0, 0, 0)
+            wgl.clear(wgl.COLOR_BUFFER_BIT)
+            wgl.enable(wgl.BLEND)
+            wgl.blendFunc(wgl.ONE, wgl.ONE_MINUS_SRC_ALPHA)
+            wgl.enable(wgl.SCISSOR_TEST)
+            for (const job of jobs) {
+              stage.useProgram(job.wantFace)
+              stage.sendFrom(job.names, job.sizes, job.sent)
+              if (stage.drawing.frostPassHeld) {
+                wgl.uniform4f(stage.drawing.frostPassAt, 0, 1, 0, 0)
+                stage.drawing.frostPassHeld = 0
+              }
+              wgl.viewport(job.vx, job.vyGl, job.devW, job.devH)
+              wgl.scissor(job.sx0, job.sy0, job.sx1 - job.sx0, job.sy1 - job.sy0)
+              wgl.drawArrays(wgl.TRIANGLES, 0, 3)
+              const on = shown.get(job.v)!
+              on.sent = job.sent
+              on.wall = wallVersion
+              job.v.drawn?.()
+            }
+            wgl.disable(wgl.SCISSOR_TEST)
+            wgl.disable(wgl.BLEND)
+            wallCanvasDirty = false
+          }
+        }
+      }
     }
     if (waiting && total > 0) rrCursor = ((claimedIdx >= 0 ? claimedIdx : start) + 1) % total
     // A view may have woken the engine during this frame (a popup that has just gone back in
@@ -3761,6 +4213,17 @@ function createEngine(): GlassEngine | null {
     if (!raf && !dead) raf = requestAnimationFrame(frame)
   }
   const invalidateAll = () => {
+    if (!isLiquidGlassActive()) {
+      hideWallCanvas()
+      wallCanvasDirty = true
+      return
+    }
+    const vw = Math.max(1, document.documentElement.clientWidth || window.innerWidth)
+    const vh = Math.max(1, document.documentElement.clientHeight || window.innerHeight)
+    if (!wallReady || wallViewW !== vw || wallViewH !== vh) {
+      syncWallpaper()
+    }
+    wallCanvasDirty = true
     flushAll = true
     for (const v of views) v.dirty = true
     wake()
@@ -4038,10 +4501,21 @@ function createEngine(): GlassEngine | null {
   })
   new MutationObserver(invalidateAll).observe(document.body, { attributes: true, attributeFilter: ['data-theme'], subtree: true })
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', invalidateAll)
-  // A radial bend scales with the viewport.
-  window.addEventListener('resize', invalidateAll, { passive: true })
+  // A radial bend scales with the viewport; shared wallpaper texture also resizes with it.
+  syncWallpaper()
+  const onWallpaperUpdate = () => {
+    syncWallpaper()
+    invalidateAll()
+  }
+  window.addEventListener('glass-wallpaper-ready', onWallpaperUpdate)
+  window.addEventListener('resize', onWallpaperUpdate, { passive: true })
   glCanvas.addEventListener('webglcontextlost', () => {
     dead = true
+    hideWallCanvas()
+    if (wallStage) {
+      wallStage.canvas.remove()
+      wallStage = null
+    }
     for (const v of views) {
       v.lost()
       v.ctx.clearRect(0, 0, v.canvas.width, v.canvas.height)
@@ -4062,6 +4536,7 @@ function createEngine(): GlassEngine | null {
     prepare,
     add: (v) => {
       views.add(v)
+      if (v.wallpaper) wallCanvasDirty = true
       meltsChanged = true
       wake()
     },
@@ -4069,6 +4544,13 @@ function createEngine(): GlassEngine | null {
       views.delete(v)
       lights.delete(v)
       flashes.delete(v)
+      if (v.wallpaper) {
+        wallCanvasDirty = true
+        let anyWall = false
+        for (const other of views) if (other.wallpaper) { anyWall = true; break }
+        if (!anyWall) hideWallCanvas()
+        else wake()
+      }
       // The glass that melted into it lets go.
       if (v.button === true) {
         meltsChanged = true
@@ -4118,10 +4600,21 @@ function createEngine(): GlassEngine | null {
 }
 
 let engine: GlassEngine | null | undefined
+let sharedWall: { canvas: HTMLCanvasElement; viewW: number; viewH: number } | null = null
 
-/** The shared engine (created on first use, client only). `null` = no WebGL2: use the CSS look. */
+/** 仅在明确切换到液态玻璃主题（data-theme="glass"）时才启用 WebGL2 渲染引擎，其余主题零开销运行纯 CSS 毛玻璃 */
+export function isLiquidGlassActive(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.dataset.theme === 'glass'
+}
+
+/** 返回已光栅化的共享固定壁纸离屏画布，供顶部/底部悬浮栏在 drawDom 前作为底层画面复用 */
+export function getGlassWallpaperCanvas() {
+  return sharedWall
+}
+
+/** The shared engine (created on first use when liquid glass theme is active). `null` = use pure CSS frosted look. */
 export function getGlassEngine(): GlassEngine | null {
-  if (typeof window === 'undefined') return null
+  if (typeof window === 'undefined' || !isLiquidGlassActive()) return null
   if (engine === undefined) engine = createEngine()
   return engine
 }

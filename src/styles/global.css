@@ -391,11 +391,12 @@ dialog::backdrop {
     margin 0.26s ease;
 }
 
-/* 首页壁纸与顶栏透明叠加仅在液态玻璃主题生效，其它主题使用纯净的主题底色首屏 */
+/* 首页固定必应壁纸在默认纯净毛玻璃（clean）与 WebGL2 液态玻璃（glass）主题下均展示，其余主题使用各自底色 */
 .hero-wallpaper {
   display: none;
 }
 
+[data-theme='clean'] .hero-wallpaper,
 [data-theme='glass'] .hero-wallpaper {
   display: block;
 }
@@ -410,6 +411,7 @@ dialog::backdrop {
     22px 22px;
 }
 
+[data-theme='clean'] .hero-surface,
 [data-theme='glass'] .hero-surface {
   background: transparent;
 }
@@ -422,30 +424,45 @@ dialog::backdrop {
   color: var(--accent);
 }
 
-/* 液态玻璃主题中首屏文案与第 2、3 屏标题直接落在摄影壁纸暗色渐变之上，固定高对比白色确保清晰可读 */
-[data-theme='glass'] .hero-copy {
+/* 固定壁纸暗色渐变之上的高对比排版（仅作用于首页 .landing-over-wallpaper，不影响简历页） */
+:is([data-theme='clean'], [data-theme='glass']) .hero-copy {
   color: #ffffff;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.38);
 }
 
-[data-theme='glass'] .hero-status-pill {
-  background-color: rgba(0, 0, 0, 0.36);
+:is([data-theme='clean'], [data-theme='glass']) .hero-status-pill {
+  background-color: rgba(15, 23, 42, 0.38);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
   border-color: rgba(255, 255, 255, 0.24);
   color: #ffffff;
 }
 
-[data-theme='glass'] .hero-accent {
+:is([data-theme='clean'], [data-theme='glass']) .hero-accent {
   color: #7dd3fc;
 }
 
-[data-theme='glass'] #works h2,
-[data-theme='glass'] #about > div > div > div h2 {
+:is([data-theme='clean'], [data-theme='glass']) .landing-over-wallpaper #works h2,
+:is([data-theme='clean'], [data-theme='glass']) .landing-over-wallpaper #about > div > div > div h2 {
   color: #ffffff;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.32);
 }
 
-[data-theme='glass'] #works .tracking-widest,
-[data-theme='glass'] #about > div > div > div .tracking-widest {
+:is([data-theme='clean'], [data-theme='glass']) .landing-over-wallpaper #works .tracking-widest,
+:is([data-theme='clean'], [data-theme='glass']) .landing-over-wallpaper #about > div > div > div .tracking-widest {
   color: #7dd3fc;
+}
+
+/* 默认纯净毛玻璃模式（clean）：零 WebGL2 开销，纯 GPU 合成通透毛玻璃卡片悬浮于固定壁纸之上 */
+[data-theme='clean'] .landing-over-wallpaper [data-glass-host]:not([data-glass-ready]):not(.bg-sky-600):not(.bg-slate-900):not(.bg-emerald-600):not([class*='bg-neutral-']) {
+  background-color: rgba(255, 255, 255, 0.76);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  backdrop-filter: blur(20px) saturate(165%);
+  border-color: rgba(255, 255, 255, 0.68);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.88),
+    0 12px 32px -12px rgba(15, 23, 42, 0.28);
+  color: #0f172a;
 }
 
 [data-theme='code-light'] .hero-surface,
@@ -647,6 +664,8 @@ dialog::backdrop {
     break-inside: avoid;
   }
 
+  .hero-wallpaper,
+  [data-glass-wallpaper-canvas],
   .terminal-only,
   .terminal-only-inline,
   .no-print {

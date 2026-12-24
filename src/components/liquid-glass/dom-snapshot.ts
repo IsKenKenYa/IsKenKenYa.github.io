@@ -752,6 +752,8 @@ export type DomSnapshotOptions = {
   pinnedIn?: { left: number; top: number; right: number; bottom: number }
   /** Return true to leave an element and everything inside it out. */
   skip?: (element: Element) => boolean
+  /** Skip painting `root`'s own background/border when caller already painted a fixed wallpaper backdrop underneath. */
+  skipRootBackground?: boolean
   /** Called when an image or an SVG that was not ready has loaded: draw again. */
   onStale?: () => void
   /** Any string that changes when icon colours may have changed, such as the theme name. */
@@ -833,7 +835,7 @@ export function textBehind(host: Element) {
 let probe: HTMLCanvasElement | undefined
 
 export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: DomSnapshotOptions) {
-  const { origin, region, pinnedIn, skip, onStale, cacheKey = document.documentElement.className, found } = options
+  const { origin, region, pinnedIn, skip, skipRootBackground = false, onStale, cacheKey = document.documentElement.className, found } = options
   const originX = origin.left
   const originY = origin.top
   const deferred: { element: Element; opacity: number }[] = []
@@ -1023,7 +1025,9 @@ export function drawDom(ctx: CanvasRenderingContext2D, root: Element, options: D
     // `box-decoration-break: clone` each line is a whole box). `rect` is the box around all of them,
     // and holds what stands before the box on its first line and after it on its last.
     const lines = inline ? element.getClientRects() : undefined
-    if (lines && lines.length > 1) {
+    if (skipRootBackground && element === root) {
+      // 底层已预绘固定壁纸切片时跳过 document.body 自身的背景填充，避免遮盖壁纸
+    } else if (lines && lines.length > 1) {
       const whole = (style.boxDecorationBreak || style.getPropertyValue('-webkit-box-decoration-break')) === 'clone'
       const rtl = style.direction === 'rtl'
       let length = 0

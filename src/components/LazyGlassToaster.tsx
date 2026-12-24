@@ -12,7 +12,7 @@ interface Props {
  * 页面首次加载时仅挂载此微小监听器，直到真正触发通知才动态拉取 glass-toast.tsx（约 80KB）。
  */
 export default function LazyGlassToaster({ title }: Props) {
-  const [ToasterComp, setToasterComp] = useState<ComponentType<{ side?: 'top' | 'bottom'; align?: 'start' | 'center' | 'end'; title?: string }> | null>(null);
+  const [ToasterComp, setToasterComp] = useState<ComponentType<{ side?: 'top' | 'bottom'; align?: 'start' | 'center' | 'end'; title?: string; gather?: boolean }> | null>(null);
 
   useEffect(() => {
     let modPromise: Promise<GlassToastModule> | null = null;
@@ -52,5 +52,5 @@ export default function LazyGlassToaster({ title }: Props) {
   }, []);
 
   if (!ToasterComp) return null;
-  return <ToasterComp side="top" align="center" title={title} />;
+  return <ToasterComp side="top" align="center" title={title} gather={false} />;
 }

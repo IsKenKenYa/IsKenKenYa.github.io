@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Lang } from '../i18n/ui';
 import { notify } from '../lib/notify';
+import { applyTheme } from './ThemeToggle';
 import { GlassButton } from './liquid-glass/glass-button';
 import {
   GlassButtonGroup,
@@ -8,6 +9,8 @@ import {
   GlassButtonGroupSeparator,
 } from './liquid-glass/glass-button-group';
 import { GlassCard } from './liquid-glass/glass-card';
+import { getGlassEngine } from './liquid-glass/engine';
+import { useLiquidGlassEnabled } from './liquid-glass/glass-layer';
 import {
   GlassPopover,
   GlassPopoverClose,
@@ -115,12 +118,31 @@ export default function LandingHero({
   metrics,
 }: Props) {
   const [surface, setSurface] = useState<GlassSurface>('liquid');
+  const liquidActive = useLiquidGlassEnabled();
+  const [webglReady, setWebglReady] = useState(true);
 
   const handleSurfaceChange = (next: string) => {
     const val = next as GlassSurface;
     setSurface(val);
     document.documentElement.dataset.glassSurface = val;
     window.dispatchEvent(new CustomEvent<GlassSurface>('glass-surface-change', { detail: val }));
+    // 在默认纯净毛玻璃模式下点选任意光学档位时，自动按需开启 WebGL2 液态玻璃主题并核验引擎可用性
+    if (document.documentElement.dataset.theme !== 'glass') {
+      applyTheme('glass');
+      const supported = Boolean(getGlassEngine());
+      setWebglReady(supported);
+      notify(
+        supported
+          ? lang === 'zh'
+            ? '已开启 WebGL2 液态玻璃模式'
+            : 'Enabled WebGL2 Liquid Glass'
+          : lang === 'zh'
+            ? '当前环境不支持 WebGL2，继续使用纯 CSS 毛玻璃'
+            : 'WebGL2 unavailable, staying on CSS frosted glass',
+      );
+    } else {
+      setWebglReady(Boolean(getGlassEngine()));
+    }
   };
 
   const copyEmail = async () => {
@@ -171,11 +193,11 @@ export default function LandingHero({
                 </a>
               </GlassButton>
 
-              <GlassButton asChild size="lg" surface="liquid" icon={<ArrowDownIcon />} iconPosition="end">
+              <GlassButton asChild size="lg" surface="liquid" backdrop="wallpaper" icon={<ArrowDownIcon />} iconPosition="end">
                 <a href="#works">{lang === 'zh' ? '看看作品' : 'Explore Works'}</a>
               </GlassButton>
 
-              <GlassButtonGroup size="lg" surface="liquid" aria-label={lang === 'zh' ? '快捷联系' : 'Quick Contact'}>
+              <GlassButtonGroup size="lg" surface="liquid" backdrop="wallpaper" aria-label={lang === 'zh' ? '快捷联系' : 'Quick Contact'}>
                 <GlassButtonGroupItem asChild aria-label="GitHub">
                   <a href={githubUrl} target="_blank" rel="me noopener noreferrer">
                     <GithubSvgIcon />
@@ -235,7 +257,7 @@ export default function LandingHero({
               {metrics.map((metric, i) => (
                 <GlassCard
                   key={metric.label}
-                  backdrop="[data-glass-backdrop]"
+                  backdrop="wallpaper"
                   adaptive={false}
                   surface={surface === 'liquid' ? 'frosted' : surface}
                   className="relative rounded-[28px] p-5"
@@ -253,23 +275,29 @@ export default function LandingHero({
             </dl>
 
             <GlassCard
-              backdrop="[data-glass-backdrop]"
+              backdrop="wallpaper"
               adaptive={false}
               surface="frosted"
               className="flex flex-col gap-3 rounded-[28px] p-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0">
                 <p className="text-xs font-semibold">
-                  {lang === 'zh' ? 'WebGL2 光学材质切换' : 'WebGL2 Glass Optics'}
+                  {lang === 'zh' ? 'WebGL2 液态玻璃光学切换' : 'WebGL2 Liquid Glass Optics'}
                 </p>
                 <p className="text-[11px] opacity-75">
-                  {lang === 'zh' ? '拖拽下方透镜对比真实折射' : 'Drag the lens to switch optics'}
+                  {liquidActive && webglReady
+                    ? lang === 'zh'
+                      ? '固定壁纸实时折射已开启 · 切换材质对比'
+                      : 'Live fixed-wallpaper refraction active'
+                    : lang === 'zh'
+                      ? '当前纯净毛玻璃 · 点击任意材质按需启用 WebGL2 折射'
+                      : 'Pure frosted CSS now · click any mode to enable WebGL2'}
                 </p>
               </div>
               <GlassTabs
                 aria-label={lang === 'zh' ? '玻璃光学材质' : 'Glass Surface Optics'}
                 size="sm"
-                value={surface}
+                value={liquidActive && webglReady ? surface : null}
                 onValueChange={handleSurfaceChange}
                 options={[
                   { value: 'liquid', label: lang === 'zh' ? '清透' : 'Liquid' },

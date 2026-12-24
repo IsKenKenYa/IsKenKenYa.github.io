@@ -114,30 +114,36 @@ const milestones: ShowcaseMilestone[] =
   lang={lang}
   activePage="overview"
   fullBleed={true}
+  preconnectBing={true}
   altUrl={altUrl}
   title={t('site.title')}
   description={profile.intro[lang]}
 >
-  <!-- 第 1 屏包装：随屏同移的全幅必应每日壁纸（非 position: fixed，确保所有首屏玻璃组件走 rides=true 零重绘快路径） -->
-  <div data-glass-backdrop="" class="relative overflow-x-clip">
+  <!-- 全页固定必应每日壁纸（clean 纯净毛玻璃与 glass 液态玻璃主题均可见；加 data-glass-skip 避免阻塞 DOM 快照，WebGL2 模式下由引擎一次性上传为共享纹理实现满帧实时折射） -->
+  <div
+    aria-hidden="true"
+    data-glass-skip=""
+    class="hero-wallpaper pointer-events-none fixed inset-0 -z-10 overflow-hidden print:hidden"
+    style="background: radial-gradient(circle at 20% 20%, #0284c7 0%, #0f172a 55%, #020617 100%);"
+  >
+    <img
+      data-bing-wallpaper
+      data-src={bingWallpaperUrl}
+      alt=""
+      crossorigin="anonymous"
+      fetchpriority="high"
+      decoding="async"
+      class="h-full w-full object-cover opacity-0 transition-opacity duration-500"
+    />
     <div
-      aria-hidden="true"
-      class="hero-wallpaper pointer-events-none absolute inset-0 -z-10 overflow-hidden print:hidden"
-      style="background: radial-gradient(circle at 20% 20%, #0284c7 0%, #0f172a 55%, #020617 100%);"
-    >
-      <img
-        data-bing-wallpaper
-        data-src={bingWallpaperUrl}
-        alt=""
-        crossorigin="anonymous"
-        fetchpriority="high"
-        decoding="async"
-        class="h-full w-full object-cover opacity-0 transition-opacity duration-500"
-      />
-      <div class="absolute inset-0 bg-gradient-to-b from-black/48 via-black/32 to-black/62" />
-    </div>
+      class="absolute inset-0"
+      style="background: linear-gradient(180deg, rgba(6,10,18,0.44) 0%, rgba(10,15,26,0.30) 50%, rgba(6,10,18,0.56) 100%);"
+    />
+  </div>
 
-    <!-- 第 1 屏：首屏立即可交互（仅水合首屏液态玻璃按钮与 4 张指标卡） -->
+  <!-- 第 1、2、3 屏内容层：位于直出 WebGL2 壁纸玻璃画布（z-0）之上平滑滚动 -->
+  <div class="landing-over-wallpaper relative z-10 overflow-x-clip">
+    <!-- 第 1 屏：首屏立即可交互 -->
     <LandingHero
       client:load
       lang={lang}
@@ -156,30 +162,8 @@ const milestones: ShowcaseMilestone[] =
         detail: m.detail[lang],
       }))}
     />
-  </div>
 
-  <!-- 第 2、3 屏包装：复用浏览器内存缓存的必应壁纸延续层与彩光色块（同样随屏同移，滚动中 0 次 dom-snapshot 重拍） -->
-  <div data-glass-backdrop="" class="relative overflow-x-clip">
-    <div
-      aria-hidden="true"
-      class="hero-wallpaper pointer-events-none absolute inset-0 -z-10 overflow-hidden print:hidden"
-      style="background: linear-gradient(165deg, #0b1628 0%, #0f2438 45%, #081224 100%);"
-    >
-      <img
-        data-bing-wallpaper
-        data-src={bingWallpaperUrl}
-        alt=""
-        crossorigin="anonymous"
-        decoding="async"
-        class="h-full w-full object-cover opacity-0 transition-opacity duration-500"
-      />
-      <div
-        class="absolute inset-0"
-        style="background: radial-gradient(circle at 18% 22%, rgba(56,189,248,0.28), transparent 48%), radial-gradient(circle at 84% 58%, rgba(45,212,191,0.22), transparent 50%), linear-gradient(180deg, rgba(6,10,18,0.68) 0%, rgba(10,15,26,0.52) 50%, rgba(6,10,18,0.74) 100%);"
-      />
-    </div>
-
-    <!-- 第 2、3 屏：首屏渲染后空闲时预水合，杜绝下滑中途突然水合 15+ 玻璃卡造成的瞬间掉帧 -->
+    <!-- 第 2、3 屏：空闲预水合，杜绝滑屏中途突然水合造成的瞬间掉帧 -->
     <LandingWorks
       client:idle
       lang={lang}
@@ -197,46 +181,30 @@ const milestones: ShowcaseMilestone[] =
 
   <script is:inline>
     (() => {
-      const imgs = Array.from(document.querySelectorAll('img[data-bing-wallpaper]'));
-      if (!imgs.length) return;
-      const notifyBackdrop = (img) => {
-        const scope = img.closest('[data-glass-backdrop]');
-        if (!scope) return;
-        for (const host of scope.querySelectorAll('[data-glass-host]')) {
-          host.dispatchEvent(new Event('glass-measure'));
-        }
+      const img = document.querySelector('img[data-bing-wallpaper]');
+      if (!img) return;
+      const notifyReady = () => {
+        window.dispatchEvent(new Event('glass-wallpaper-ready'));
       };
-      const reveal = (img) => {
-        if (!img.classList.contains('opacity-0')) {
-          notifyBackdrop(img);
+      const reveal = () => {
+        img.classList.remove('opacity-0');
+        notifyReady();
+      };
+      const loadIfWallpaperTheme = () => {
+        const theme = document.documentElement.dataset.theme;
+        if (theme !== 'clean' && theme !== 'glass') return;
+        if (img.getAttribute('src')) {
+          if (img.complete && img.naturalWidth > 0) reveal();
           return;
         }
-        let done = false;
-        const finish = () => {
-          if (done) return;
-          done = true;
-          notifyBackdrop(img);
-        };
-        img.addEventListener('transitionend', finish, { once: true });
-        window.setTimeout(finish, 560);
-        img.classList.remove('opacity-0');
+        const url = img.getAttribute('data-src');
+        if (!url) return;
+        img.addEventListener('load', reveal, { once: true });
+        img.src = url;
+        if (img.complete && img.naturalWidth > 0) reveal();
       };
-      const loadIfGlass = () => {
-        if (document.documentElement.dataset.theme !== 'glass') return;
-        for (const img of imgs) {
-          if (img.getAttribute('src')) {
-            if (img.complete && img.naturalWidth > 0) reveal(img);
-            continue;
-          }
-          const url = img.getAttribute('data-src');
-          if (!url) continue;
-          img.addEventListener('load', () => reveal(img), { once: true });
-          img.src = url;
-          if (img.complete && img.naturalWidth > 0) reveal(img);
-        }
-      };
-      loadIfGlass();
-      window.addEventListener('resume-theme-change', loadIfGlass);
+      loadIfWallpaperTheme();
+      window.addEventListener('resume-theme-change', loadIfWallpaperTheme);
     })();
   </script>
 
