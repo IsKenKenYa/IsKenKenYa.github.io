@@ -3619,6 +3619,7 @@ function createEngine(): GlassEngine | null {
   let raf = 0
   let last = 0
   let rrCursor = 0
+  let flushAll = false
   const frame = (now: number) => {
     raf = 0
     if (dead) return
@@ -3646,7 +3647,9 @@ function createEngine(): GlassEngine | null {
       nears.clear()
     }
     const due: { v: GlassView; refresh: boolean; repaint: boolean; kept: boolean; lightOnly: boolean; interactive: boolean }[] = []
-    /** 单帧非交互绘制限额：在普通玻璃与粘连按钮两条队列间共享同一个 1/帧轮转槽位，避免任意固定栏被饿死；交互弹簧与纯高光移动永不限流 */
+    /** 主题切换或窗口缩放触发全量刷新时单帧同步重绘，避免新旧主题混屏；日常滚动维持 1/帧公平轮转限额 */
+    const burst = flushAll
+    flushAll = false
     let nonInteractiveClaimed = false
     let claimedIdx = -1
     /** A picture of the surroundings was asked for on this frame (`around`), and other glass waits for the next frame to ask for its own. */
@@ -3696,7 +3699,7 @@ function createEngine(): GlassEngine | null {
         const kept = !(moving || glowing || v.dirty || again || relight)
         // Only the light moved: the layers are as they were, so they are not painted again.
         const lightOnly = !(moving || glowing || v.dirty || again)
-        if (!interactive && !lightOnly) {
+        if (!burst && !interactive && !lightOnly) {
           if (nonInteractiveClaimed) {
             if (fading) turning.add(v)
             waiting = true
@@ -3758,6 +3761,7 @@ function createEngine(): GlassEngine | null {
     if (!raf && !dead) raf = requestAnimationFrame(frame)
   }
   const invalidateAll = () => {
+    flushAll = true
     for (const v of views) v.dirty = true
     wake()
   }

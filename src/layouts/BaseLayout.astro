@@ -203,7 +203,7 @@ const commandItems: CommandItem[] = [
 ---
 
 <!doctype html>
-<html lang={htmlLang} data-theme="glass">
+<html lang={htmlLang} data-theme="clean">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -251,7 +251,7 @@ const commandItems: CommandItem[] = [
       })}
     />
     <script is:inline define:vars={{ validThemes: THEME_IDS }}>
-      // 默认开启 WebGL2 液态玻璃主题，自动跟随系统深浅色并监听实时变化
+      // 默认使用纯净主题（clean）；切换到液态玻璃主题时自动跟随系统深浅色并监听实时变化
       (() => {
         const valid = validThemes;
         const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -260,7 +260,7 @@ const commandItems: CommandItem[] = [
           try {
             saved = localStorage.getItem('resume-theme');
           } catch {}
-          const theme = saved && valid.includes(saved) ? saved : 'glass';
+          const theme = saved && valid.includes(saved) ? saved : 'clean';
           const isDark = theme === 'dark' || theme === 'code-dark' || (theme === 'glass' && mq.matches);
           document.documentElement.dataset.theme = theme;
           document.documentElement.classList.toggle('dark', isDark);

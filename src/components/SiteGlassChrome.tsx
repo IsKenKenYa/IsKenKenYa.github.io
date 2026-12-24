@@ -70,9 +70,9 @@ const SWATCH: Record<ThemeId, [string, string]> = {
 };
 
 const MENU_THEME_ORDER: ThemeId[] = [
-  'glass',
   'clean',
   'dark',
+  'glass',
   'paper',
   'brutal',
   'code-light',
@@ -109,7 +109,7 @@ export function SiteGlassHeader({
   searchLabel,
   resumeSections,
 }: SiteGlassHeaderProps) {
-  const [theme, setTheme] = useState<ThemeId>('glass');
+  const [theme, setTheme] = useState<ThemeId>('clean');
 
   useEffect(() => {
     const sync = () => {

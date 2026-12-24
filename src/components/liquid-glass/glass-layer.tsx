@@ -1468,6 +1468,7 @@ export function GlassLayer({
       dirty()
     }
     host.addEventListener('glass-measure', onMeasure)
+    window.addEventListener('resume-theme-change', onMeasure)
     // Content changes (label, selected state) re-check the droplet and colours.
     const mo = new MutationObserver(dirty)
     mo.observe(host, {
@@ -1541,6 +1542,7 @@ export function GlassLayer({
       io.disconnect()
       ro.disconnect()
       host.removeEventListener('glass-measure', onMeasure)
+      window.removeEventListener('resume-theme-change', onMeasure)
       mo.disconnect()
       removeEventListener('scroll', onScroll, { capture: true })
       target.removeEventListener('pointerdown', onDown)
