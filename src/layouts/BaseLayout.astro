@@ -20,7 +20,7 @@ interface Props {
   title: string;
   description: string;
   /** 当前所在顶层视图，用于高亮顶栏导航胶囊 */
-  activePage?: 'overview' | 'resume' | 'project';
+  activePage?: 'overview' | 'resume' | 'play' | 'tv' | 'project';
   /** 介绍页等需要全宽分屏时开启，移除 main 的最大宽度限制 */
   fullBleed?: boolean;
   /** 对应语言版本的地址（给右上角语言切换和 hreflang 用） */
@@ -31,6 +31,9 @@ const { lang, title, description, activePage, fullBleed = false, altUrl } = Astr
 const t = useTranslations(lang);
 const homeUrl = lang === 'zh' ? '/' : '/en/';
 const resumeUrl = lang === 'zh' ? '/resume/' : '/en/resume/';
+const playUrl = lang === 'zh' ? '/play/' : '/en/play/';
+const tvUrl = lang === 'zh' ? '/tv/' : '/en/tv/';
+const isDarkStage = activePage === 'play' || activePage === 'tv';
 const htmlLang = lang === 'zh' ? 'zh-CN' : 'en';
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
 const altCanonicalUrl = altUrl ? new URL(altUrl, Astro.site) : undefined;
@@ -69,6 +72,22 @@ const commandItems: CommandItem[] = [
     subtitle: lang === 'zh' ? '标准简历（支持 HR 视角、30 秒速览与打印 PDF）' : 'Structured resume with HR lens, 30s brief & PDF',
     keywords: 'resume cv pdf hr',
     href: resumeUrl,
+  },
+  {
+    id: 'page-play',
+    group: 'World',
+    title: t('nav.play'),
+    subtitle: lang === 'zh' ? '纸飞机跑酷 + 收集 + 大富翁随机事件' : 'Paper plane parkour + collectibles + Monopoly events',
+    keywords: 'game play parkour monopoly paper plane',
+    href: playUrl,
+  },
+  {
+    id: 'page-tv',
+    group: 'World',
+    title: t('nav.tv'),
+    subtitle: lang === 'zh' ? '复古 CRT 电视墙 + 手持液态玻璃遥控器换台看作品' : 'Retro CRT television wall + handheld remote control',
+    keywords: 'tv crt video remote showcase',
+    href: tvUrl,
   },
   ...resume.projects.map((p) => ({
     id: `proj-${p.slug}`,
@@ -264,7 +283,7 @@ const commandItems: CommandItem[] = [
             <span class="terminal-only-inline font-mono text-accent">$</span>
           </a>
 
-          <!-- 介绍页与标准简历并列切换 -->
+          <!-- 介绍页、标准简历与互动世界并列切换 -->
           <nav
             aria-label="Primary"
             class="nav-pill-group flex items-center rounded-xl border border-line bg-surface/80 p-0.5 text-xs"
@@ -292,6 +311,30 @@ const commandItems: CommandItem[] = [
               ]}
             >
               {t('nav.resume')}
+            </a>
+            <a
+              href={playUrl}
+              aria-current={activePage === 'play' ? 'page' : undefined}
+              class:list={[
+                'hidden rounded-lg px-2.5 py-1 font-medium transition sm:inline-block',
+                activePage === 'play'
+                  ? 'nav-pill-active bg-card text-fg shadow-xs'
+                  : 'nav-muted text-muted hover:text-fg',
+              ]}
+            >
+              {t('nav.play')}
+            </a>
+            <a
+              href={tvUrl}
+              aria-current={activePage === 'tv' ? 'page' : undefined}
+              class:list={[
+                'hidden rounded-lg px-2.5 py-1 font-medium transition sm:inline-block',
+                activePage === 'tv'
+                  ? 'nav-pill-active bg-card text-fg shadow-xs'
+                  : 'nav-muted text-muted hover:text-fg',
+              ]}
+            >
+              {t('nav.tv')}
             </a>
           </nav>
         </div>
@@ -346,7 +389,7 @@ const commandItems: CommandItem[] = [
     </div>
 
     {
-      fullBleed && (
+      fullBleed && !isDarkStage && (
         <script is:inline>
           // 首页滚出首屏壁纸后，顶栏自动从透明深色玻璃切换为当前主题毛玻璃
           (() => {

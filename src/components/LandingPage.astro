@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from './Icon.astro';
 import OtherWorksModal, { type ArchiveWork } from './OtherWorksModal';
+import PaperPlanePortal from './PaperPlanePortal';
 import QrShareModal from './QrShareModal';
 import TechBadge from './TechBadge.astro';
 import { resume } from '../data/resume';
@@ -16,6 +17,8 @@ const { lang } = Astro.props;
 const t = useTranslations(lang);
 const altUrl = lang === 'zh' ? '/en/' : '/';
 const resumeUrl = lang === 'zh' ? '/resume/' : '/en/resume/';
+const playUrl = lang === 'zh' ? '/play/' : '/en/play/';
+const tvUrl = lang === 'zh' ? '/tv/' : '/en/tv/';
 const projectPrefix = lang === 'zh' ? '/projects/' : '/en/projects/';
 const { profile, projects } = resume;
 
@@ -401,6 +404,9 @@ const milestones =
           <QrShareModal client:load lang={lang} />
         </div>
       </div>
+
+      <!-- 纸飞机跟随鼠标 + 底部液态玻璃水晶球传送门 -->
+      <PaperPlanePortal client:load lang={lang} playUrl={playUrl} tvUrl={tvUrl} />
     </div>
   </section>
 </BaseLayout>

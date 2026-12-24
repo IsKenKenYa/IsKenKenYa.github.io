@@ -1,0 +1,32 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ResumeGameWorld from './ResumeGameWorld';
+import { useTranslations } from '../i18n/utils';
+import type { Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const homeUrl = lang === 'zh' ? '/' : '/en/';
+const resumeUrl = lang === 'zh' ? '/resume/' : '/en/resume/';
+const tvUrl = lang === 'zh' ? '/tv/' : '/en/tv/';
+const altUrl = lang === 'zh' ? '/en/play/' : '/play/';
+---
+
+<BaseLayout
+  lang={lang}
+  activePage="play"
+  fullBleed={true}
+  altUrl={altUrl}
+  title={`${t('nav.play')} · ${t('site.title')}`}
+  description={
+    lang === 'zh'
+      ? '收集技术碎片、触发大富翁事件，在跑酷小游戏里浏览啃啃的履历与项目。'
+      : 'Collect tech orbs and trigger Monopoly-style career events in an interactive parkour world.'
+  }
+>
+  <ResumeGameWorld client:load lang={lang} homeUrl={homeUrl} resumeUrl={resumeUrl} tvUrl={tvUrl} />
+</BaseLayout>

@@ -1,0 +1,81 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TvWorld, { type TvChannel } from './TvWorld';
+import { resume } from '../data/resume';
+import { useTranslations } from '../i18n/utils';
+import type { Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const homeUrl = lang === 'zh' ? '/' : '/en/';
+const playUrl = lang === 'zh' ? '/play/' : '/en/play/';
+const resumeUrl = lang === 'zh' ? '/resume/' : '/en/resume/';
+const altUrl = lang === 'zh' ? '/en/tv/' : '/tv/';
+const projectPrefix = lang === 'zh' ? '/projects/' : '/en/projects/';
+
+const accents: Record<string, string> = {
+  woowuagent: '#f59e0b',
+  visionflow: '#38bdf8',
+  kenfutwork: '#60a5fa',
+  '1panel-client': '#2dd4bf',
+  kenfutremote: '#818cf8',
+  '3d-storyboard': '#fb7185',
+};
+
+const tvProjects = resume.projects.filter((p) => p.showInResume !== false);
+const channels: TvChannel[] = [
+  ...tvProjects.map((p, i) => ({
+    num: `CH-0${i + 1}`,
+    slug: p.slug,
+    title: p.title[lang].split(' — ')[0],
+    tagline: p.tagline[lang],
+    status: p.status?.[lang] ?? '',
+    tech: p.tech ?? [],
+    detailUrl: `${projectPrefix}${p.slug}/`,
+    liveUrl: p.links?.live,
+    repoUrl: p.links?.repo,
+    videoUrl: p.media?.video,
+    posterUrl: p.media?.poster,
+    accent: accents[p.slug] ?? '#38bdf8',
+  })),
+  {
+    num: 'CH-00',
+    slug: 'signal-test',
+    title: lang === 'zh' ? '信号测试台' : 'Test Signal',
+    tagline:
+      lang === 'zh'
+        ? 'SMPTE 彩条信号 · 可随时按遥控器数字键切换作品频道，或在 resume.ts 中为项目接入真实演示视频。'
+        : 'SMPTE color bars · Use the remote to surf project channels or attach real demo videos in resume.ts.',
+    status: 'STANDBY · 1080P60',
+    tech: ['CRT', 'VHS', 'Astro'],
+    detailUrl: resumeUrl,
+    accent: '#4ade80',
+  },
+];
+---
+
+<BaseLayout
+  lang={lang}
+  activePage="tv"
+  fullBleed={true}
+  altUrl={altUrl}
+  title={`${t('nav.tv')} · ${t('site.title')}`}
+  description={
+    lang === 'zh'
+      ? '复古 CRT 电视机世界：手持液态玻璃遥控器换台浏览全部核心作品演示。'
+      : 'Retro CRT Television World: grab the liquid-glass remote and surf every project channel.'
+  }
+>
+  <TvWorld
+    client:load
+    lang={lang}
+    channels={channels}
+    homeUrl={homeUrl}
+    playUrl={playUrl}
+    resumeUrl={resumeUrl}
+  />
+</BaseLayout>
