@@ -279,6 +279,7 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
             <GlassCard
               live={portalVisible}
               surface="clear"
+              adaptive={false}
               tintColor={orbPulling ? '#38bdf855' : '#bae6fd26'}
               role="button"
               tabIndex={0}

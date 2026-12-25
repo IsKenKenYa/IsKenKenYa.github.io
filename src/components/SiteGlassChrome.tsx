@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Lang } from '../i18n/ui';
+import { hasHardwareWebGL2 } from '../lib/liquid-glass-theme';
 import { notify } from '../lib/notify';
 import { Link, type ActiveWorld } from '../lib/router';
 import { applyTheme, ensureFiraCode, THEME_IDS, type ThemeId } from './ThemeToggle';
@@ -128,6 +129,14 @@ export function SiteGlassHeader({
     const next = value as ThemeId;
     applyTheme(next);
     setTheme(next);
+    if (next === 'glass' && !hasHardwareWebGL2()) {
+      notify(
+        lang === 'zh'
+          ? '检测到软件渲染环境，已自动保持轻量毛玻璃确保流畅'
+          : 'Software rendering detected; using fast CSS frosted glass',
+      );
+      return;
+    }
     notify(lang === 'zh' ? `已切换至「${themeLabels[next]}」` : `Theme: ${themeLabels[next]}`);
   };
 

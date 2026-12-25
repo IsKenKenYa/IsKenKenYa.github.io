@@ -25,9 +25,6 @@ export default defineConfig({
           if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
             return 'react-vendor';
           }
-          if (id.includes('node_modules/@ui-sdk')) {
-            return 'ui-sdk';
-          }
           if (id.includes('/src/components/liquid-glass/engine.ts') || id.includes('/src/components/liquid-glass/dom-snapshot.ts')) {
             return 'liquid-glass-engine';
           }

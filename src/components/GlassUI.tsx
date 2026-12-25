@@ -1,47 +1,16 @@
 import {
-  Accordion,
-  AccordionHeader,
-  AccordionItem,
-  AccordionPanel,
-  AccordionTrigger,
-} from '@ui-sdk/react/accordion';
-import { Button } from '@ui-sdk/react/button';
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from '@ui-sdk/react/dialog';
-import {
-  Menu,
-  MenuContent,
-  MenuGroup,
-  MenuGroupLabel,
-  MenuItemIndicator,
-  MenuRadioGroup,
-  MenuRadioItem,
-  MenuTrigger,
-} from '@ui-sdk/react/menu';
-import {
-  Popover,
-  PopoverClose,
-  PopoverContent,
-  PopoverDescription,
-  PopoverTitle,
-  PopoverTrigger,
-} from '@ui-sdk/react/popover';
-import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-control';
-import { Tabs, TabsList, TabsTab } from '@ui-sdk/react/tabs';
-import { Toolbar, ToolbarButton, ToolbarSeparator } from '@ui-sdk/react/toolbar';
-import {
   Children,
   cloneElement,
   createContext,
+  useCallback,
   useContext,
-  type ComponentProps,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentPropsWithoutRef,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent,
   type ReactElement,
   type ReactNode,
 } from 'react';
@@ -119,23 +88,64 @@ const PlainGroupContext = createContext<{ size: GlassButtonGroupSize; vertical: 
   vertical: false,
 });
 
-export function GlassSurfaceProvider({
-  surface,
-  children,
-}: {
-  surface: GlassSurface;
-  children?: ReactNode;
-}) {
-  const kit = useLiquidGlassKit();
-  if (kit) {
-    return <kit.GlassSurfaceProvider surface={surface}>{children}</kit.GlassSurfaceProvider>;
-  }
-  return <>{children}</>;
+const PlainMenuContext = createContext<{
+  open: boolean;
+  setOpen: (next: boolean) => void;
+}>({ open: false, setOpen: () => {} });
+
+const PlainMenuRadioContext = createContext<{
+  value?: string;
+  onValueChange?: (val: string) => void;
+}>({});
+
+const PlainPopoverContext = createContext<{
+  open: boolean;
+  setOpen: (next: boolean) => void;
+}>({ open: false, setOpen: () => {} });
+
+const PlainDialogContext = createContext<{
+  open: boolean;
+  setOpen: (next: boolean) => void;
+  titleId: string;
+}>({ open: false, setOpen: () => {}, titleId: '' });
+
+const PlainAccordionContext = createContext<{
+  openValues: string[];
+  toggle: (val: string) => void;
+}>({ openValues: [], toggle: () => {} });
+
+const PlainAccordionItemContext = createContext<{ value: string; isOpen: boolean }>({
+  value: '',
+  isOpen: false,
+});
+
+function useDismissOutside(
+  ref: React.RefObject<HTMLElement | null>,
+  open: boolean,
+  onClose: () => void,
+) {
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) {
+        onClose();
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [ref, open, onClose]);
 }
 
-export function GlassCard(props: GlassCardProps) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassCard {...props} />;
+/* ==================== Plain (Zero-WebGL2, Zero-@ui-sdk) Fallbacks ==================== */
+
+function PlainGlassCard(props: GlassCardProps) {
   const {
     children,
     material = 'clear',
@@ -159,9 +169,7 @@ export function GlassCard(props: GlassCardProps) {
   );
 }
 
-export function GlassButton(props: GlassButtonProps) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassButton {...props} />;
+function PlainGlassButton(props: GlassButtonProps) {
   const {
     children,
     material = 'clear',
@@ -205,15 +213,17 @@ export function GlassButton(props: GlassButtonProps) {
     );
   }
   return (
-    <Button type={type} className={`${classes} ${className}`} {...rest}>
+    <button
+      type={type}
+      className={`${classes} ${className}`}
+      {...(rest as ComponentPropsWithoutRef<'button'>)}
+    >
       {content(children)}
-    </Button>
+    </button>
   );
 }
 
-export function GlassButtonGroup(props: GlassButtonGroupProps) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassButtonGroup {...props} />;
+function PlainGlassButtonGroup(props: GlassButtonGroupProps) {
   const {
     children,
     orientation = 'horizontal',
@@ -221,8 +231,8 @@ export function GlassButtonGroup(props: GlassButtonGroupProps) {
     material: ownMaterial,
     surface: _s,
     tint: _t,
-    disabled,
-    loop,
+    disabled: _d,
+    loop: _l,
     tempo: _tm,
     className = '',
     ...rest
@@ -237,66 +247,63 @@ export function GlassButtonGroup(props: GlassButtonGroupProps) {
       : 'rounded-full';
   const look = material === 'clear' ? 'plain-glass-control' : '';
   return (
-    <Toolbar
-      orientation={orientation}
-      disabled={disabled}
-      loop={loop}
+    <div
+      role="toolbar"
+      aria-orientation={orientation}
       className={`inline-flex shrink-0 ${vertical ? 'flex-col items-stretch' : 'items-center'} ${corners} ${GROUP_BODIES[size].pad} font-semibold whitespace-nowrap select-none ${look} ${className}`}
-      {...rest}
+      {...(rest as ComponentPropsWithoutRef<'div'>)}
     >
       <PlainGroupContext.Provider value={{ size, vertical }}>
         {children}
       </PlainGroupContext.Provider>
-    </Toolbar>
+    </div>
   );
 }
 
-export function GlassButtonGroupItem(props: GlassButtonGroupItemProps) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassButtonGroupItem {...props} />;
+function PlainGlassButtonGroupItem(props: GlassButtonGroupItemProps) {
   const { children, asChild = false, reveal, className = '', type = 'button', ...rest } = props;
   const { size } = useContext(PlainGroupContext);
   const classes = `inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full ${GROUP_ITEMS[size]} outline-none transition hover:bg-current/8 focus-visible:ring-2 focus-visible:ring-[#3291FF] disabled:pointer-events-none disabled:opacity-40 [&_svg]:shrink-0 ${className}`;
+  if (asChild) {
+    const child = Children.only(children) as ReactElement<{ className?: string }>;
+    return cloneElement(child, {
+      ...rest,
+      'aria-label': rest['aria-label'] ?? reveal,
+      title: rest.title ?? reveal,
+      className: `${classes} ${child.props.className ?? ''}`,
+    } as Record<string, unknown>);
+  }
   return (
-    <ToolbarButton
-      render={asChild ? (Children.only(children) as ReactElement) : undefined}
+    <button
       type={type}
       aria-label={rest['aria-label'] ?? reveal}
       title={rest.title ?? reveal}
       className={classes}
-      {...rest}
+      {...(rest as ComponentPropsWithoutRef<'button'>)}
     >
-      {asChild ? undefined : children}
-    </ToolbarButton>
+      {children}
+    </button>
   );
 }
 
-export function GlassButtonGroupSeparator({ className = '' }: { className?: string }) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassButtonGroupSeparator className={className} />;
+function PlainGlassButtonGroupSeparator({ className = '' }: { className?: string }) {
   const { size, vertical } = useContext(PlainGroupContext);
   return (
-    <ToolbarSeparator
-      render={
-        <span
-          role="separator"
-          aria-orientation={vertical ? 'horizontal' : 'vertical'}
-          className={`shrink-0 bg-current opacity-20 ${vertical ? 'mx-2.5 my-0.5 h-px' : `mx-0.5 ${GROUP_RULES[size]} w-px`} ${className}`}
-        />
-      }
+    <span
+      role="separator"
+      aria-orientation={vertical ? 'horizontal' : 'vertical'}
+      className={`shrink-0 bg-current opacity-20 ${vertical ? 'mx-2.5 my-0.5 h-px' : `mx-0.5 ${GROUP_RULES[size]} w-px`} ${className}`}
     />
   );
 }
 
-export function GlassTabs<T extends string>(props: GlassTabsProps<T>) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassTabs {...props} />;
+function PlainGlassTabs<T extends string>(props: GlassTabsProps<T>) {
   const {
     options,
     value,
     onValueChange,
     orientation = 'horizontal',
-    name,
+    name: _n,
     size = 'md',
     surface: _s,
     highlightClassName: _h,
@@ -304,40 +311,59 @@ export function GlassTabs<T extends string>(props: GlassTabsProps<T>) {
     ...aria
   } = props;
   const vertical = orientation === 'vertical';
+  const hasSelection = options.some((o) => o.value === value);
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>, idx: number) => {
+    const prevKey = vertical ? 'ArrowUp' : 'ArrowLeft';
+    const nextKey = vertical ? 'ArrowDown' : 'ArrowRight';
+    let targetIdx = -1;
+    if (e.key === nextKey || e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+      targetIdx = (idx + 1) % options.length;
+    } else if (e.key === prevKey || e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+      targetIdx = (idx - 1 + options.length) % options.length;
+    } else if (e.key === 'Home') {
+      targetIdx = 0;
+    } else if (e.key === 'End') {
+      targetIdx = options.length - 1;
+    }
+    if (targetIdx < 0) return;
+    e.preventDefault();
+    onValueChange(options[targetIdx].value);
+    const parent = e.currentTarget.parentElement;
+    parent?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[targetIdx]?.focus();
+  };
   return (
-    <SegmentedControl<T>
+    <div
+      role="radiogroup"
       aria-label={aria['aria-label']}
-      value={value}
-      onValueChange={(next) => {
-        if (next !== null) onValueChange(next);
-      }}
-      orientation={orientation}
-      name={name}
+      aria-orientation={orientation}
       className={`plain-glass-tabs inline-flex ${vertical ? 'flex-col items-stretch' : 'items-center'} gap-1 rounded-full p-1 ${className}`}
     >
-      {options.map((o) => {
+      {options.map((o, idx) => {
         const selected = o.value === value;
         return (
-          <SegmentedControlItem
+          <button
             key={o.value}
-            value={o.value}
+            type="button"
+            role="radio"
+            aria-checked={selected}
             aria-label={o['aria-label']}
+            tabIndex={selected || (!hasSelection && idx === 0) ? 0 : -1}
+            onClick={() => onValueChange(o.value)}
+            onKeyDown={(e) => handleKeyDown(e, idx)}
             className={`relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0 ${TAB_SIZES[size]} ${
               selected ? 'plain-glass-tab-active' : 'opacity-75 hover:opacity-100'
             }`}
           >
             {o.icon && <span className="flex">{o.icon}</span>}
             {o.label !== undefined && o.label !== null && o.label !== '' && <span>{o.label}</span>}
-          </SegmentedControlItem>
+          </button>
         );
       })}
-    </SegmentedControl>
+    </div>
   );
 }
 
-export function GlassTabBar<T extends string>(props: GlassTabBarProps<T>) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassTabBar {...props} />;
+function PlainGlassTabBar<T extends string>(props: GlassTabBarProps<T>) {
   const {
     items,
     value,
@@ -348,232 +374,324 @@ export function GlassTabBar<T extends string>(props: GlassTabBarProps<T>) {
     style,
     children,
   } = props;
+  const [internal, setInternal] = useState<T | undefined>(() => defaultValue ?? items[0]?.value);
+  const chosen = value ?? internal;
+
+  const select = (next: T) => {
+    if (value === undefined) setInternal(next);
+    onValueChange?.(next);
+  };
+
   return (
-    <Tabs<T>
-      value={value}
-      defaultValue={defaultValue ?? items[0]?.value}
-      onValueChange={(next) => {
-        if (next !== null) onValueChange?.(next);
-      }}
-      className="contents"
-    >
-      {({ value: chosen }) => (
-        <>
-          {children}
-          <div
-            className={`max-w-full ${className}`}
-            style={{ width: items.length * 86 + 16, ...style }}
-          >
-            <TabsList
-              aria-label={ariaLabel}
-              className="plain-glass-control relative flex h-[62px] w-full items-center rounded-full px-2 py-1 select-none"
-            >
-              {items.map((item) => {
-                const selected = item.value === chosen;
-                return (
-                  <TabsTab
-                    key={item.value}
-                    value={item.value}
-                    disabled={item.disabled}
-                    className={`relative flex h-full min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-px rounded-full px-0.5 text-[10px] leading-3 font-semibold tracking-[.01em] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] data-disabled:opacity-40 ${
-                      selected
-                        ? 'bg-current/10 text-[color:var(--tab-bar-accent,#0055b3)] dark:text-[color:var(--tab-bar-accent-dark,#7ac0ff)]'
-                        : 'opacity-80 hover:opacity-100'
-                    }`}
-                  >
-                    <span
-                      aria-hidden
-                      className="grid size-7 shrink-0 place-items-center [&>*]:size-full"
-                    >
-                      {item.icon}
-                    </span>
-                    <span className="max-w-full truncate">{item.label}</span>
-                  </TabsTab>
-                );
-              })}
-            </TabsList>
-          </div>
-        </>
-      )}
-    </Tabs>
+    <>
+      {children}
+      <div
+        className={`max-w-full ${className}`}
+        style={{ width: items.length * 86 + 16, ...style }}
+      >
+        <nav
+          role="tablist"
+          aria-label={ariaLabel}
+          className="plain-glass-control relative flex h-[62px] w-full items-center rounded-full px-2 py-1 select-none"
+        >
+          {items.map((item) => {
+            const selected = item.value === chosen;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                disabled={item.disabled}
+                onClick={() => select(item.value)}
+                className={`relative flex h-full min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-px rounded-full px-0.5 text-[10px] leading-3 font-semibold tracking-[.01em] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] disabled:opacity-40 ${
+                  selected
+                    ? 'bg-current/10 text-[color:var(--tab-bar-accent,#0055b3)] dark:text-[color:var(--tab-bar-accent-dark,#7ac0ff)]'
+                    : 'opacity-80 hover:opacity-100'
+                }`}
+              >
+                <span
+                  aria-hidden
+                  className="grid size-7 shrink-0 place-items-center [&>*]:size-full"
+                >
+                  {item.icon}
+                </span>
+                <span className="max-w-full truncate">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+    </>
   );
 }
 
-export function GlassMenu(props: GlassMenuProps) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassMenu {...props} />;
-  const { tempo: _t, surface: _s, ...rest } = props;
-  return <Menu {...rest} />;
+function PlainGlassMenu(props: GlassMenuProps) {
+  const { children, open: controlledOpen, defaultOpen = false, onOpenChange } = props;
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (controlledOpen === undefined) setUncontrolledOpen(next);
+      onOpenChange?.(next, undefined as never);
+    },
+    [controlledOpen, onOpenChange],
+  );
+
+  useDismissOutside(containerRef, open, useCallback(() => setOpen(false), [setOpen]));
+
+  return (
+    <PlainMenuContext.Provider value={{ open, setOpen }}>
+      <div ref={containerRef} className="relative inline-block">
+        {children}
+      </div>
+    </PlainMenuContext.Provider>
+  );
 }
 
-export function GlassMenuTrigger(props: GlassMenuTriggerProps) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassMenuTrigger {...props} />;
-  const { children, asChild = false, className = '', ...rest } = props;
+function PlainGlassMenuTrigger(props: GlassMenuTriggerProps) {
+  const { children, asChild = false, className = '', onClick, ...rest } = props;
+  const { open, setOpen } = useContext(PlainMenuContext);
+  const toggle = (e: MouseEvent<HTMLElement>) => {
+    (onClick as ((ev: MouseEvent<HTMLElement>) => void) | undefined)?.(e);
+    if (!e.defaultPrevented) setOpen(!open);
+  };
   if (asChild) {
-    return <MenuTrigger render={Children.only(children) as ReactElement} {...rest} />;
+    const child = Children.only(children) as ReactElement<{
+      onClick?: (ev: MouseEvent<HTMLElement>) => void;
+    }>;
+    return cloneElement(child, {
+      ...rest,
+      'aria-haspopup': 'menu',
+      'aria-expanded': open,
+      onClick: (e: MouseEvent<HTMLElement>) => {
+        child.props.onClick?.(e);
+        toggle(e);
+      },
+    } as Record<string, unknown>);
   }
   return (
-    <MenuTrigger
+    <button
+      type="button"
+      aria-haspopup="menu"
+      aria-expanded={open}
+      onClick={toggle}
       className={`plain-glass-control inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold ${className}`}
-      {...rest}
+      {...(rest as ComponentPropsWithoutRef<'button'>)}
     >
       {children}
-    </MenuTrigger>
+    </button>
   );
 }
 
-export function GlassMenuContent(props: GlassMenuContentProps) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassMenuContent {...props} />;
-  const { children, className = '', side = 'bottom', align = 'start', sideOffset = 8, ...rest } = props;
+function PlainGlassMenuContent(props: GlassMenuContentProps) {
+  const { open, setOpen } = useContext(PlainMenuContext);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open || !menuRef.current) return;
+    const target =
+      menuRef.current.querySelector<HTMLElement>('[role="menuitemradio"][aria-checked="true"]') ??
+      menuRef.current.querySelector<HTMLElement>('[role="menuitemradio"]');
+    target?.focus();
+  }, [open]);
+
+  if (!open) return null;
+  const {
+    children,
+    className = '',
+    side = 'bottom',
+    align = 'start',
+    sideOffset: _so,
+    ...rest
+  } = props;
+  const posY = side === 'top' ? 'bottom-full mb-2' : 'top-full mt-2';
+  const posX = align === 'end' ? 'right-0' : align === 'center' ? 'left-1/2 -translate-x-1/2' : 'left-0';
+
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!menuRef.current) return;
+    const items = Array.from(
+      menuRef.current.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
+    );
+    if (items.length === 0) return;
+    const current = items.indexOf(document.activeElement as HTMLElement);
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      items[(current + 1) % items.length]?.focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      items[(current - 1 + items.length) % items.length]?.focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      items[0]?.focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      items[items.length - 1]?.focus();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      setOpen(false);
+    }
+  };
+
   return (
-    <MenuContent
-      side={side}
-      align={align}
-      sideOffset={sideOffset}
-      className={`plain-glass-popup z-50 min-w-44 rounded-3xl p-1.5 text-[15px] shadow-xl outline-none ${className}`}
-      {...rest}
+    <div
+      ref={menuRef}
+      role="menu"
+      onKeyDown={onKeyDown}
+      className={`plain-glass-popup absolute z-50 min-w-44 rounded-3xl p-1.5 text-[15px] shadow-xl outline-none ${posY} ${posX} ${className}`}
+      {...(rest as ComponentPropsWithoutRef<'div'>)}
     >
       {children}
-    </MenuContent>
+    </div>
   );
 }
 
-export function GlassMenuGroup(
-  props: { className?: string } & Omit<ComponentProps<typeof MenuGroup>, 'className' | 'render'>,
-) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassMenuGroup {...props} />;
-  return <MenuGroup {...props} />;
-}
-
-export function GlassMenuLabel({
-  className = '',
-  ...rest
-}: { className?: string } & Omit<ComponentProps<typeof MenuGroupLabel>, 'className' | 'render'>) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassMenuLabel className={className} {...rest} />;
+function PlainGlassMenuRadioItem(props: GlassMenuRadioItemProps) {
+  const { children, value, className = '', ...rest } = props;
+  const { value: current, onValueChange } = useContext(PlainMenuRadioContext);
+  const { setOpen } = useContext(PlainMenuContext);
+  const checked = current === value;
   return (
-    <MenuGroupLabel
-      className={`px-3.5 pt-2 pb-1 text-xs font-medium opacity-65 select-none ${className}`}
-      {...rest}
-    />
-  );
-}
-
-export function GlassMenuRadioGroup(
-  props: { className?: string } & Omit<ComponentProps<typeof MenuRadioGroup>, 'className' | 'render'>,
-) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassMenuRadioGroup {...props} />;
-  return <MenuRadioGroup {...props} />;
-}
-
-export function GlassMenuRadioItem(props: GlassMenuRadioItemProps) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassMenuRadioItem {...props} />;
-  const { children, className = '', ...rest } = props;
-  return (
-    <MenuRadioItem
-      className={`flex h-10 cursor-pointer items-center gap-2.5 rounded-2xl px-3.5 font-medium whitespace-nowrap outline-none select-none data-[checked]:bg-current/8 data-[highlighted]:bg-current/12 [&_svg]:size-4 [&_svg]:shrink-0 ${className}`}
-      {...rest}
+    <button
+      type="button"
+      role="menuitemradio"
+      aria-checked={checked}
+      data-checked={checked ? '' : undefined}
+      onClick={() => {
+        onValueChange?.(value);
+        setOpen(false);
+      }}
+      className={`flex h-10 w-full cursor-pointer items-center gap-2.5 rounded-2xl px-3.5 text-left font-medium whitespace-nowrap outline-none select-none hover:bg-current/10 data-[checked]:bg-current/8 [&_svg]:size-4 [&_svg]:shrink-0 ${className}`}
+      {...(rest as ComponentPropsWithoutRef<'button'>)}
     >
       {children}
-      <MenuItemIndicator className="ml-auto pl-4">
-        <span aria-hidden className="block size-2 rounded-full bg-current" />
-      </MenuItemIndicator>
-    </MenuRadioItem>
+      {checked && (
+        <span className="ml-auto pl-4">
+          <span aria-hidden className="block size-2 rounded-full bg-current" />
+        </span>
+      )}
+    </button>
   );
 }
 
-export function GlassPopover(props: GlassPopoverProps) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassPopover {...props} />;
-  const { from: _f, tempo: _t, surface: _s, ...rest } = props;
-  return <Popover {...rest} />;
+function PlainGlassPopover(props: GlassPopoverProps) {
+  const { children, open: controlledOpen, defaultOpen = false, onOpenChange } = props;
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (controlledOpen === undefined) setUncontrolledOpen(next);
+      onOpenChange?.(next, undefined as never);
+    },
+    [controlledOpen, onOpenChange],
+  );
+
+  useDismissOutside(containerRef, open, useCallback(() => setOpen(false), [setOpen]));
+
+  return (
+    <PlainPopoverContext.Provider value={{ open, setOpen }}>
+      <div ref={containerRef} className="relative inline-block">
+        {children}
+      </div>
+    </PlainPopoverContext.Provider>
+  );
 }
 
-export function GlassPopoverTrigger(props: GlassPopoverTriggerProps) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassPopoverTrigger {...props} />;
-  const { children, className = '', ...rest } = props;
+function PlainGlassPopoverTrigger(props: GlassPopoverTriggerProps) {
+  const { children, className = '', onClick, ...rest } = props;
+  const { open, setOpen } = useContext(PlainPopoverContext);
   return (
-    <PopoverTrigger
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={(e) => {
+        (onClick as ((ev: MouseEvent<HTMLButtonElement>) => void) | undefined)?.(e);
+        if (!e.defaultPrevented) setOpen(!open);
+      }}
       className={`plain-glass-control inline-flex h-12 cursor-pointer items-center justify-center rounded-full px-5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:size-[18px] ${className}`}
-      {...rest}
+      {...(rest as ComponentPropsWithoutRef<'button'>)}
     >
       {children}
-    </PopoverTrigger>
+    </button>
   );
 }
 
-export function GlassPopoverContent(props: GlassPopoverContentProps) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassPopoverContent {...props} />;
-  const { children, className = '', over: _o, side = 'top', align = 'center', sideOffset = 10, ...rest } = props;
+function PlainGlassPopoverContent(props: GlassPopoverContentProps) {
+  const { open } = useContext(PlainPopoverContext);
+  if (!open) return null;
+  const {
+    children,
+    className = '',
+    over: _o,
+    side = 'top',
+    align = 'center',
+    sideOffset: _so,
+    ...rest
+  } = props;
+  const desktopY = side === 'top' ? 'sm:bottom-full sm:mb-2.5 sm:top-auto' : 'sm:top-full sm:mt-2.5 sm:bottom-auto';
+  const desktopX =
+    align === 'end'
+      ? 'sm:right-0 sm:left-auto sm:translate-x-0'
+      : align === 'start'
+        ? 'sm:left-0 sm:right-auto sm:translate-x-0'
+        : 'sm:left-1/2 sm:right-auto sm:-translate-x-1/2';
   return (
-    <PopoverContent
-      side={side}
-      align={align}
-      sideOffset={sideOffset}
-      className={`plain-glass-popup z-50 w-72 max-w-[calc(100vw-1rem)] rounded-[26px] p-4 text-[15px] shadow-xl outline-none ${className}`}
-      {...rest}
+    <div
+      role="dialog"
+      className={`plain-glass-popup fixed inset-x-4 bottom-24 z-50 mx-auto w-72 max-w-[calc(100vw-2rem)] rounded-[26px] p-4 text-[15px] shadow-xl outline-none sm:absolute sm:inset-auto sm:mx-0 ${desktopY} ${desktopX} ${className}`}
+      {...(rest as ComponentPropsWithoutRef<'div'>)}
     >
       {children}
-    </PopoverContent>
+    </div>
   );
 }
 
-export function GlassPopoverTitle({
-  className = '',
-  ...rest
-}: { className?: string } & Omit<ComponentProps<typeof PopoverTitle>, 'className' | 'render'>) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassPopoverTitle className={className} {...rest} />;
-  return <PopoverTitle className={`text-[15px] font-semibold ${className}`} {...rest} />;
-}
-
-export function GlassPopoverDescription({
-  className = '',
-  ...rest
-}: { className?: string } & Omit<ComponentProps<typeof PopoverDescription>, 'className' | 'render'>) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassPopoverDescription className={className} {...rest} />;
-  return (
-    <PopoverDescription
-      className={`mt-1 text-[13px] leading-snug opacity-70 ${className}`}
-      {...rest}
-    />
-  );
-}
-
-export function GlassPopoverClose(props: GlassPopoverCloseProps) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassPopoverClose {...props} />;
-  const { variant = 'quiet', className = '', ...rest } = props;
+function PlainGlassPopoverClose(props: GlassPopoverCloseProps) {
+  const { variant = 'quiet', className = '', onClick, ...rest } = props;
+  const { setOpen } = useContext(PlainPopoverContext);
   const look =
     variant === 'solid'
       ? 'bg-accent text-white dark:text-bg hover:opacity-90'
       : 'bg-current/10 hover:bg-current/15';
   return (
-    <PopoverClose
+    <button
+      type="button"
+      onClick={(e) => {
+        (onClick as ((ev: MouseEvent<HTMLButtonElement>) => void) | undefined)?.(e);
+        setOpen(false);
+      }}
       className={`inline-flex h-10 cursor-pointer items-center justify-center rounded-full px-4 text-sm font-semibold transition ${look} ${className}`}
-      {...rest}
+      {...(rest as ComponentPropsWithoutRef<'button'>)}
     />
   );
 }
 
-export function GlassDialog(props: GlassDialogProps) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassDialog {...props} />;
-  const { alert: _a, ...rest } = props as ComponentProps<typeof Dialog> & { alert?: boolean };
-  return <Dialog {...rest} />;
+function PlainGlassDialog(props: GlassDialogProps) {
+  const { children, open: controlledOpen, defaultOpen = false, onOpenChange } = props;
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
+  const open = controlledOpen ?? uncontrolledOpen;
+  const titleId = useId();
+
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (controlledOpen === undefined) setUncontrolledOpen(next);
+      onOpenChange?.(next, undefined as never);
+    },
+    [controlledOpen, onOpenChange],
+  );
+
+  return (
+    <PlainDialogContext.Provider value={{ open, setOpen, titleId }}>
+      {children}
+    </PlainDialogContext.Provider>
+  );
 }
 
-export function GlassDialogTrigger(props: GlassDialogTriggerProps) {
-  const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassDialogTrigger {...props} />;
+function PlainGlassDialogTrigger(props: GlassDialogTriggerProps) {
   const {
     children,
     asChild = false,
@@ -584,62 +702,429 @@ export function GlassDialogTrigger(props: GlassDialogTriggerProps) {
     tint: _t,
     pull: _p,
     className = '',
+    onClick,
     ...rest
   } = props;
+  const { setOpen } = useContext(PlainDialogContext);
+  const openDialog = (e: MouseEvent<HTMLElement>) => {
+    (onClick as ((ev: MouseEvent<HTMLElement>) => void) | undefined)?.(e);
+    if (!e.defaultPrevented) setOpen(true);
+  };
   if (asChild) {
-    return <DialogTrigger render={Children.only(children) as ReactElement} {...rest} />;
+    const child = Children.only(children) as ReactElement<{
+      onClick?: (ev: MouseEvent<HTMLElement>) => void;
+    }>;
+    return cloneElement(child, {
+      ...rest,
+      onClick: (e: MouseEvent<HTMLElement>) => {
+        child.props.onClick?.(e);
+        openDialog(e);
+      },
+    } as Record<string, unknown>);
   }
   return (
-    <DialogTrigger
-      render={
-        <GlassButton
-          material={material}
-          size={size}
-          icon={icon}
-          iconPosition={iconPosition}
-          className={className}
-        >
-          {children}
-        </GlassButton>
-      }
-      {...rest}
+    <PlainGlassButton
+      material={material}
+      size={size}
+      icon={icon}
+      iconPosition={iconPosition}
+      className={className}
+      onClick={openDialog}
+    >
+      {children}
+    </PlainGlassButton>
+  );
+}
+
+function PlainGlassDialogContent(props: GlassDialogContentProps) {
+  const { open, setOpen, titleId } = useContext(PlainDialogContext);
+  const { children, className = '' } = props;
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const el = dialogRef.current;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    if (el && !el.open) {
+      el.showModal();
+    }
+    return () => {
+      if (el?.open) el.close();
+      previouslyFocused?.focus?.();
+    };
+  }, [open]);
+
+  if (!open) return null;
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      onCancel={(e) => {
+        e.preventDefault();
+        setOpen(false);
+      }}
+      onClick={(e) => {
+        if (e.target === dialogRef.current) setOpen(false);
+      }}
+      className="fixed inset-0 z-50 m-0 flex h-dvh max-h-none w-screen max-w-none items-center justify-center bg-transparent p-4 backdrop:bg-black/45 backdrop:backdrop-blur-xs"
+    >
+      <div
+        className={`plain-glass-dialog relative flex max-h-[85dvh] w-[min(28rem,calc(100vw-2rem))] flex-col gap-3 rounded-[28px] p-5 shadow-2xl outline-none ${className}`}
+      >
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+function PlainGlassDialogTitle({
+  className = '',
+  children,
+  ...rest
+}: { className?: string; children?: ReactNode } & ComponentPropsWithoutRef<'h2'>) {
+  const { titleId } = useContext(PlainDialogContext);
+  return (
+    <h2 id={titleId} className={`text-[17px] font-bold tracking-tight ${className}`} {...rest}>
+      {children}
+    </h2>
+  );
+}
+
+function PlainGlassDialogClose(props: GlassDialogCloseProps) {
+  const { variant = 'quiet', className = '', onClick, ...rest } = props;
+  const { setOpen } = useContext(PlainDialogContext);
+  const look =
+    variant === 'solid'
+      ? 'bg-accent text-white dark:text-bg hover:opacity-90'
+      : variant === 'destructive'
+        ? 'bg-red-500/12 text-red-600 dark:text-red-400 hover:bg-red-500/20'
+        : 'bg-current/10 hover:bg-current/15';
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        (onClick as ((ev: MouseEvent<HTMLButtonElement>) => void) | undefined)?.(e);
+        setOpen(false);
+      }}
+      className={`inline-flex h-11 cursor-pointer items-center justify-center rounded-full px-5 text-sm font-semibold transition ${look} ${className}`}
+      {...(rest as ComponentPropsWithoutRef<'button'>)}
     />
   );
 }
 
+function PlainGlassAccordion(props: GlassAccordionProps) {
+  const {
+    children,
+    className = '',
+    value: controlled,
+    defaultValue = [],
+    onValueChange,
+    multiple = false,
+  } = props;
+  const [uncontrolled, setUncontrolled] = useState<string[]>(() =>
+    Array.isArray(defaultValue) ? defaultValue.map(String) : [],
+  );
+  const openValues = controlled ? controlled.map(String) : uncontrolled;
+
+  const toggle = useCallback(
+    (val: string) => {
+      const exists = openValues.includes(val);
+      const next = exists
+        ? openValues.filter((v) => v !== val)
+        : multiple
+          ? [...openValues, val]
+          : [val];
+      if (!controlled) setUncontrolled(next);
+      onValueChange?.(next, undefined as never);
+    },
+    [controlled, multiple, onValueChange, openValues],
+  );
+
+  return (
+    <PlainAccordionContext.Provider value={{ openValues, toggle }}>
+      <div className={`flex flex-col gap-2.5 ${className}`}>{children}</div>
+    </PlainAccordionContext.Provider>
+  );
+}
+
+function PlainGlassAccordionItem(props: GlassAccordionItemProps) {
+  const { children, value, className = '' } = props;
+  const { openValues } = useContext(PlainAccordionContext);
+  const key = String(value ?? '');
+  const isOpen = openValues.includes(key);
+  return (
+    <PlainAccordionItemContext.Provider value={{ value: key, isOpen }}>
+      <div className={`plain-glass-card overflow-hidden rounded-3xl ${className}`}>{children}</div>
+    </PlainAccordionItemContext.Provider>
+  );
+}
+
+function PlainGlassAccordionTrigger(props: GlassAccordionTriggerProps) {
+  const { children, className = '' } = props;
+  const { toggle } = useContext(PlainAccordionContext);
+  const { value, isOpen } = useContext(PlainAccordionItemContext);
+  return (
+    <h3 className="flex">
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        onClick={() => toggle(value)}
+        className={`flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left text-sm font-semibold outline-none ${className}`}
+      >
+        <span>{children}</span>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={`size-4 shrink-0 opacity-65 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+    </h3>
+  );
+}
+
+function PlainGlassAccordionContent(props: GlassAccordionContentProps) {
+  const { children, className = '' } = props;
+  const { isOpen } = useContext(PlainAccordionItemContext);
+  if (!isOpen) return null;
+  return <div className={`px-5 pb-4 text-sm leading-6 opacity-85 ${className}`}>{children}</div>;
+}
+
+/* ==================== Public Theme-Boundary Exports (Single Hook Each) ==================== */
+
+export function GlassSurfaceProvider({
+  surface,
+  children,
+}: {
+  surface: GlassSurface;
+  children?: ReactNode;
+}) {
+  const kit = useLiquidGlassKit();
+  if (kit) {
+    return <kit.GlassSurfaceProvider surface={surface}>{children}</kit.GlassSurfaceProvider>;
+  }
+  return <>{children}</>;
+}
+
+export function GlassCard(props: GlassCardProps) {
+  const kit = useLiquidGlassKit();
+  return kit ? <kit.GlassCard {...props} /> : <PlainGlassCard {...props} />;
+}
+
+export function GlassButton(props: GlassButtonProps) {
+  const kit = useLiquidGlassKit();
+  return kit ? <kit.GlassButton {...props} /> : <PlainGlassButton {...props} />;
+}
+
+export function GlassButtonGroup(props: GlassButtonGroupProps) {
+  const kit = useLiquidGlassKit();
+  return kit ? <kit.GlassButtonGroup {...props} /> : <PlainGlassButtonGroup {...props} />;
+}
+
+export function GlassButtonGroupItem(props: GlassButtonGroupItemProps) {
+  const kit = useLiquidGlassKit();
+  return kit ? <kit.GlassButtonGroupItem {...props} /> : <PlainGlassButtonGroupItem {...props} />;
+}
+
+export function GlassButtonGroupSeparator(props: { className?: string }) {
+  const kit = useLiquidGlassKit();
+  return kit ? (
+    <kit.GlassButtonGroupSeparator {...props} />
+  ) : (
+    <PlainGlassButtonGroupSeparator {...props} />
+  );
+}
+
+export function GlassTabs<T extends string>(props: GlassTabsProps<T>) {
+  const kit = useLiquidGlassKit();
+  return kit ? <kit.GlassTabs {...props} /> : <PlainGlassTabs {...props} />;
+}
+
+export function GlassTabBar<T extends string>(props: GlassTabBarProps<T>) {
+  const kit = useLiquidGlassKit();
+  return kit ? <kit.GlassTabBar {...props} /> : <PlainGlassTabBar {...props} />;
+}
+
+export function GlassMenu(props: GlassMenuProps) {
+  const kit = useLiquidGlassKit();
+  return kit ? <kit.GlassMenu {...props} /> : <PlainGlassMenu {...props} />;
+}
+
+export function GlassMenuTrigger(props: GlassMenuTriggerProps) {
+  const kit = useLiquidGlassKit();
+  return kit ? <kit.GlassMenuTrigger {...props} /> : <PlainGlassMenuTrigger {...props} />;
+}
+
+export function GlassMenuContent(props: GlassMenuContentProps) {
+  const kit = useLiquidGlassKit();
+  return kit ? <kit.GlassMenuContent {...props} /> : <PlainGlassMenuContent {...props} />;
+}
+
+export function GlassMenuGroup({
+  className = '',
+  children,
+  ...rest
+}: { className?: string; children?: ReactNode } & ComponentPropsWithoutRef<'div'>) {
+  const kit = useLiquidGlassKit();
+  if (kit) return <kit.GlassMenuGroup className={className}>{children}</kit.GlassMenuGroup>;
+  return (
+    <div role="group" className={className} {...rest}>
+      {children}
+    </div>
+  );
+}
+
+export function GlassMenuLabel({
+  className = '',
+  children,
+  ...rest
+}: { className?: string; children?: ReactNode } & ComponentPropsWithoutRef<'div'>) {
+  const kit = useLiquidGlassKit();
+  if (kit) return <kit.GlassMenuLabel className={className}>{children}</kit.GlassMenuLabel>;
+  return (
+    <div className={`px-3.5 pt-2 pb-1 text-xs font-medium opacity-65 select-none ${className}`} {...rest}>
+      {children}
+    </div>
+  );
+}
+
+export function GlassMenuRadioGroup({
+  value,
+  onValueChange,
+  children,
+  className = '',
+}: {
+  value?: string;
+  onValueChange?: (val: string) => void;
+  children?: ReactNode;
+  className?: string;
+}) {
+  const kit = useLiquidGlassKit();
+  if (kit) {
+    return (
+      <kit.GlassMenuRadioGroup value={value} onValueChange={onValueChange} className={className}>
+        {children}
+      </kit.GlassMenuRadioGroup>
+    );
+  }
+  return (
+    <PlainMenuRadioContext.Provider value={{ value, onValueChange }}>
+      <div role="radiogroup" className={className}>
+        {children}
+      </div>
+    </PlainMenuRadioContext.Provider>
+  );
+}
+
+export function GlassMenuRadioItem(props: GlassMenuRadioItemProps) {
+  const kit = useLiquidGlassKit();
+  return kit ? <kit.GlassMenuRadioItem {...props} /> : <PlainGlassMenuRadioItem {...props} />;
+}
+
+export function GlassPopover(props: GlassPopoverProps) {
+  const kit = useLiquidGlassKit();
+  return kit ? <kit.GlassPopover {...props} /> : <PlainGlassPopover {...props} />;
+}
+
+export function GlassPopoverTrigger(props: GlassPopoverTriggerProps) {
+  const kit = useLiquidGlassKit();
+  return kit ? <kit.GlassPopoverTrigger {...props} /> : <PlainGlassPopoverTrigger {...props} />;
+}
+
+export function GlassPopoverContent(props: GlassPopoverContentProps) {
+  const kit = useLiquidGlassKit();
+  return kit ? <kit.GlassPopoverContent {...props} /> : <PlainGlassPopoverContent {...props} />;
+}
+
+export function GlassPopoverTitle({
+  className = '',
+  children,
+  ...rest
+}: { className?: string; children?: ReactNode } & ComponentPropsWithoutRef<'h3'>) {
+  const kit = useLiquidGlassKit();
+  if (kit) return <kit.GlassPopoverTitle className={className}>{children}</kit.GlassPopoverTitle>;
+  return (
+    <h3 className={`text-[15px] font-semibold ${className}`} {...rest}>
+      {children}
+    </h3>
+  );
+}
+
+export function GlassPopoverDescription({
+  className = '',
+  children,
+  ...rest
+}: { className?: string; children?: ReactNode } & ComponentPropsWithoutRef<'p'>) {
+  const kit = useLiquidGlassKit();
+  if (kit) {
+    return (
+      <kit.GlassPopoverDescription className={className}>{children}</kit.GlassPopoverDescription>
+    );
+  }
+  return (
+    <p className={`mt-1 text-[13px] leading-snug opacity-70 ${className}`} {...rest}>
+      {children}
+    </p>
+  );
+}
+
+export function GlassPopoverClose(props: GlassPopoverCloseProps) {
+  const kit = useLiquidGlassKit();
+  return kit ? <kit.GlassPopoverClose {...props} /> : <PlainGlassPopoverClose {...props} />;
+}
+
+export function GlassDialog(props: GlassDialogProps) {
+  const kit = useLiquidGlassKit();
+  return kit ? <kit.GlassDialog {...props} /> : <PlainGlassDialog {...props} />;
+}
+
+export function GlassDialogTrigger(props: GlassDialogTriggerProps) {
+  const kit = useLiquidGlassKit();
+  return kit ? <kit.GlassDialogTrigger {...props} /> : <PlainGlassDialogTrigger {...props} />;
+}
+
 export function GlassDialogContent(props: GlassDialogContentProps) {
   const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassDialogContent {...props} />;
-  const { children, className = '', dim: _d, tint: _t, blur: _b, optics: _o, ...rest } = props;
-  return (
-    <>
-      <DialogBackdrop className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs" />
-      <DialogContent
-        className={`plain-glass-dialog fixed top-1/2 left-1/2 z-50 flex max-h-[85dvh] w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-[28px] p-5 shadow-2xl outline-none ${className}`}
-        {...rest}
-      >
-        {children}
-      </DialogContent>
-    </>
-  );
+  return kit ? <kit.GlassDialogContent {...props} /> : <PlainGlassDialogContent {...props} />;
 }
 
 export function GlassDialogTitle({
   className = '',
+  children,
   ...rest
-}: { className?: string } & Omit<ComponentProps<typeof DialogTitle>, 'className' | 'render'>) {
+}: { className?: string; children?: ReactNode } & ComponentPropsWithoutRef<'h2'>) {
   const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassDialogTitle className={className} {...rest} />;
-  return <DialogTitle className={`text-[17px] font-bold tracking-tight ${className}`} {...rest} />;
+  if (kit) return <kit.GlassDialogTitle className={className}>{children}</kit.GlassDialogTitle>;
+  return (
+    <PlainGlassDialogTitle className={className} {...rest}>
+      {children}
+    </PlainGlassDialogTitle>
+  );
 }
 
 export function GlassDialogDescription({
   className = '',
+  children,
   ...rest
-}: { className?: string } & Omit<ComponentProps<typeof DialogDescription>, 'className' | 'render'>) {
+}: { className?: string; children?: ReactNode } & ComponentPropsWithoutRef<'p'>) {
   const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassDialogDescription className={className} {...rest} />;
-  return <DialogDescription className={`text-sm leading-relaxed opacity-75 ${className}`} {...rest} />;
+  if (kit) {
+    return (
+      <kit.GlassDialogDescription className={className}>{children}</kit.GlassDialogDescription>
+    );
+  }
+  return (
+    <p className={`text-sm leading-relaxed opacity-75 ${className}`} {...rest}>
+      {children}
+    </p>
+  );
 }
 
 export function GlassDialogFooter({
@@ -670,95 +1155,25 @@ export function GlassDialogFooter({
 
 export function GlassDialogClose(props: GlassDialogCloseProps) {
   const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassDialogClose {...props} />;
-  const { variant = 'quiet', className = '', ...rest } = props;
-  const look =
-    variant === 'solid'
-      ? 'bg-accent text-white dark:text-bg hover:opacity-90'
-      : variant === 'destructive'
-        ? 'bg-red-500/12 text-red-600 dark:text-red-400 hover:bg-red-500/20'
-        : 'bg-current/10 hover:bg-current/15';
-  return (
-    <DialogClose
-      className={`inline-flex h-11 cursor-pointer items-center justify-center rounded-full px-5 text-sm font-semibold transition ${look} ${className}`}
-      {...rest}
-    />
-  );
+  return kit ? <kit.GlassDialogClose {...props} /> : <PlainGlassDialogClose {...props} />;
 }
 
 export function GlassAccordion(props: GlassAccordionProps) {
   const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassAccordion {...props} />;
-  const {
-    children,
-    className = '',
-    variant: _v,
-    bounce: _b,
-    tint: _t,
-    blur: _bl,
-    optics: _o,
-    tempo: _tm,
-    ...rest
-  } = props;
-  return (
-    <Accordion className={`flex flex-col gap-2.5 ${className}`} {...rest}>
-      {children}
-    </Accordion>
-  );
+  return kit ? <kit.GlassAccordion {...props} /> : <PlainGlassAccordion {...props} />;
 }
 
 export function GlassAccordionItem(props: GlassAccordionItemProps) {
   const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassAccordionItem {...props} />;
-  const { children, className = '', ...rest } = props;
-  return (
-    <AccordionItem
-      className={`plain-glass-card overflow-hidden rounded-3xl ${className}`}
-      {...rest}
-    >
-      {children}
-    </AccordionItem>
-  );
+  return kit ? <kit.GlassAccordionItem {...props} /> : <PlainGlassAccordionItem {...props} />;
 }
 
 export function GlassAccordionTrigger(props: GlassAccordionTriggerProps) {
   const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassAccordionTrigger {...props} />;
-  const { children, className = '', ...rest } = props;
-  return (
-    <AccordionHeader className="flex">
-      <AccordionTrigger
-        className={`flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left text-sm font-semibold outline-none ${className}`}
-        {...rest}
-      >
-        <span>{children}</span>
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="size-4 shrink-0 opacity-65 transition-transform [[aria-expanded=true]>&]:rotate-180"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </AccordionTrigger>
-    </AccordionHeader>
-  );
+  return kit ? <kit.GlassAccordionTrigger {...props} /> : <PlainGlassAccordionTrigger {...props} />;
 }
 
 export function GlassAccordionContent(props: GlassAccordionContentProps) {
   const kit = useLiquidGlassKit();
-  if (kit) return <kit.GlassAccordionContent {...props} />;
-  const { children, className = '', ...rest } = props;
-  return (
-    <AccordionPanel
-      className={`px-5 pb-4 text-sm leading-6 opacity-85 ${className}`}
-      {...rest}
-    >
-      {children}
-    </AccordionPanel>
-  );
+  return kit ? <kit.GlassAccordionContent {...props} /> : <PlainGlassAccordionContent {...props} />;
 }

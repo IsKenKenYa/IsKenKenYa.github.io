@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { resume } from '../data/resume';
+import wallpaperMeta from '../data/wallpaper.generated.json';
 import type { Lang } from '../i18n/ui';
 import { useTranslations } from '../i18n/utils';
 import LandingHero from './LandingHero';
@@ -55,27 +56,58 @@ export default function LandingView({
 }: LandingViewProps) {
   const t = useTranslations(lang);
   const { profile, projects } = resume;
-  const [deferredReady, setDeferredReady] = useState(false);
+  const worksAnchorRef = useRef<HTMLDivElement>(null);
+  const portalAnchorRef = useRef<HTMLDivElement>(null);
+  const [worksReady, setWorksReady] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return ['#works', '#about', '#portal'].includes(window.location.hash);
+  });
+  const [portalReady, setPortalReady] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.location.hash === '#portal';
+  });
 
-  // 首屏先渲染 Hero，空闲后再挂载底部传送门与纸飞机（首屏省去 104KB 非首屏块下载）
+  // 视口临近挂载：首屏只渲染 Hero（大幅削减首屏 DOM 与 WebGL 画布数），滚近或点击锚点时即时挂载下方模块
   useEffect(() => {
-    let cancelled = false;
-    const enable = () => {
-      if (!cancelled) setDeferredReady(true);
+    const onHash = () => {
+      if (['#works', '#about', '#portal'].includes(window.location.hash)) setWorksReady(true);
+      if (window.location.hash === '#portal') setPortalReady(true);
     };
-    const id =
-      typeof window.requestIdleCallback === 'function'
-        ? window.requestIdleCallback(enable, { timeout: 900 })
-        : window.setTimeout(enable, 450);
+    window.addEventListener('hashchange', onHash);
+
+    const observers: IntersectionObserver[] = [];
+    if (!worksReady && worksAnchorRef.current) {
+      const io = new IntersectionObserver(
+        ([entry]) => {
+          if (entry?.isIntersecting) {
+            setWorksReady(true);
+            io.disconnect();
+          }
+        },
+        { rootMargin: '0px' },
+      );
+      io.observe(worksAnchorRef.current);
+      observers.push(io);
+    }
+    if (!portalReady && portalAnchorRef.current) {
+      const io = new IntersectionObserver(
+        ([entry]) => {
+          if (entry?.isIntersecting) {
+            setPortalReady(true);
+            io.disconnect();
+          }
+        },
+        { rootMargin: '80px 0px' },
+      );
+      io.observe(portalAnchorRef.current);
+      observers.push(io);
+    }
+
     return () => {
-      cancelled = true;
-      if (typeof window.cancelIdleCallback === 'function' && typeof id === 'number') {
-        window.cancelIdleCallback(id);
-      } else {
-        window.clearTimeout(id);
-      }
+      window.removeEventListener('hashchange', onHash);
+      for (const io of observers) io.disconnect();
     };
-  }, []);
+  }, [worksReady, portalReady]);
 
   const identityTags = useMemo(
     () =>
@@ -147,6 +179,43 @@ export default function LandingView({
 
   return (
     <div className="landing-over-wallpaper relative overflow-x-clip">
+      {/* 默认纯净毛玻璃（clean）专用 GPU 合成固定壁纸层：规避 background-attachment: fixed 触发 Chromium 软件滚屏重绘 */}
+      <div
+        aria-hidden="true"
+        data-glass-skip=""
+        className="clean-fixed-wallpaper pointer-events-none fixed inset-0 z-0 overflow-hidden print:hidden"
+        style={{
+          backgroundColor: '#0f172a',
+          backgroundImage: `url("${wallpaperMeta.lqip}")`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+        }}
+      >
+        <picture>
+          <source
+            type="image/webp"
+            srcSet="/wallpaper/today-1280.webp 1280w, /wallpaper/today-1920.webp 1920w"
+            sizes="100vw"
+          />
+          <img
+            src="/wallpaper/today-1280.webp"
+            alt=""
+            width={1920}
+            height={1080}
+            fetchPriority="high"
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
+        </picture>
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(15, 23, 42, 0.32) 0%, rgba(15, 23, 42, 0.14) 44%, rgba(15, 23, 42, 0.32) 100%)',
+          }}
+        />
+      </div>
+
       <LandingHero
         lang={lang}
         name={profile.name[lang]}
@@ -158,6 +227,7 @@ export default function LandingView({
         email={profile.contacts.email}
         githubUrl={profile.contacts.github}
         resumeUrl={resumeUrl}
+        onExploreWorks={() => setWorksReady(true)}
         metrics={profile.metrics.map((m) => ({
           value: m.value[lang],
           label: m.label[lang],
@@ -165,24 +235,28 @@ export default function LandingView({
         }))}
       />
 
-      <Suspense fallback={<div className="min-h-[60vh]" />}>
-        <LandingWorks
-          lang={lang}
-          email={profile.contacts.email}
-          resumeUrl={resumeUrl}
-          openResumeLabel={t('landing.openResume')}
-          ctaTitle={t('landing.ctaTitle')}
-          ctaDesc={t('landing.ctaDesc')}
-          identityTags={identityTags}
-          works={works}
-          archiveWorks={archiveWorks}
-          milestones={milestones}
-        />
-      </Suspense>
+      <div ref={worksAnchorRef} id="works" className="relative z-10 min-h-[960px]">
+        {worksReady && (
+          <Suspense fallback={<div className="min-h-[60vh]" />}>
+            <LandingWorks
+              lang={lang}
+              email={profile.contacts.email}
+              resumeUrl={resumeUrl}
+              openResumeLabel={t('landing.openResume')}
+              ctaTitle={t('landing.ctaTitle')}
+              ctaDesc={t('landing.ctaDesc')}
+              identityTags={identityTags}
+              works={works}
+              archiveWorks={archiveWorks}
+              milestones={milestones}
+            />
+          </Suspense>
+        )}
+      </div>
 
-      {/* 第 4 屏：空闲挂载水晶球传送门与纸飞机跟随层 */}
-      <div className="relative z-10 mx-auto max-w-6xl px-4 pt-6 pb-20 sm:px-6">
-        {deferredReady ? (
+      {/* 第 4 屏：滚近再挂载水晶球传送门与纸飞机互动层 */}
+      <div ref={portalAnchorRef} className="relative z-10 mx-auto max-w-6xl px-4 pt-6 pb-20 sm:px-6">
+        {portalReady ? (
           <Suspense fallback={<div className="h-[460px]" />}>
             <PaperPlanePortal lang={lang} playUrl={playUrl} tvUrl={tvUrl} />
           </Suspense>
@@ -191,7 +265,7 @@ export default function LandingView({
         )}
       </div>
 
-      {deferredReady && (
+      {portalReady && (
         <Suspense fallback={null}>
           <PaperPlaneCursor playUrl={playUrl} />
         </Suspense>

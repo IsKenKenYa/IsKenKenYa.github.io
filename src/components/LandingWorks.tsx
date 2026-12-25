@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { TrackId } from '../data/resume';
 import type { Lang } from '../i18n/ui';
 import { notify } from '../lib/notify';
@@ -8,7 +8,6 @@ import {
   GlassAccordionContent,
   GlassAccordionItem,
   GlassAccordionTrigger,
-  GlassButton,
   GlassCard,
   GlassDialog,
   GlassDialogClose,
@@ -103,6 +102,26 @@ export default function LandingWorks({
   const [openMilestones, setOpenMilestones] = useState<string[]>(() =>
     milestones[0]?.id ? [milestones[0].id] : [],
   );
+  const aboutAnchorRef = useRef<HTMLDivElement>(null);
+  const [aboutReady, setAboutReady] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.location.hash === '#about' || window.location.hash === '#portal';
+  });
+
+  useEffect(() => {
+    if (aboutReady || !aboutAnchorRef.current) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setAboutReady(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '120px 0px' },
+    );
+    io.observe(aboutAnchorRef.current);
+    return () => io.disconnect();
+  }, [aboutReady]);
 
   useEffect(() => {
     const initial = document.documentElement.dataset.glassSurface as LandingCardSurface | undefined;
@@ -132,8 +151,8 @@ export default function LandingWorks({
 
   return (
     <>
-      {/* 第 2 屏：代表作品画廊 */}
-      <section id="works" className="relative z-10 w-full px-4 py-20 sm:px-6">
+      {/* 第 2 屏：代表作品画廊（外层容器持久持有 #works 锚点，Suspense 加载期间不断链） */}
+      <section className="relative z-10 w-full px-4 py-20 sm:px-6">
         <div className="mx-auto max-w-6xl">
           <div className="flex flex-col items-center justify-between gap-5 text-center sm:flex-row sm:text-left">
             <div>
@@ -164,7 +183,7 @@ export default function LandingWorks({
               <GlassCard
                 key={project.slug}
                 surface={cardSurface}
-                adaptive={cardSurface !== 'clear'}
+                adaptive={false}
                 className="group flex flex-col overflow-hidden"
               >
                 <div
@@ -218,35 +237,32 @@ export default function LandingWorks({
                   </div>
 
                   <div className="mt-5 flex flex-wrap items-center gap-2 [text-shadow:none]">
-                    <GlassButton
-                      asChild
-                      size="sm"
-                      material="tinted"
-                      icon={<ArrowUpRightSvgIcon />}
-                      className="bg-neutral-900/85 text-white dark:bg-white/90 dark:text-neutral-900 [[data-glass-tone=dark]_&]:bg-white/90 [[data-glass-tone=dark]_&]:text-neutral-900"
+                    <Link
+                      href={project.href}
+                      className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-neutral-900/90 px-4 text-[13px] font-semibold whitespace-nowrap text-white transition hover:brightness-110 active:scale-[0.98] dark:bg-white/92 dark:text-neutral-900 [[data-glass-tone=dark]_&]:bg-white/92 [[data-glass-tone=dark]_&]:text-neutral-900 [&_svg]:size-3.5"
                     >
-                      <Link href={project.href}>
-                        {lang === 'zh' ? '查看详情' : 'Case Study'}
-                      </Link>
-                    </GlassButton>
+                      <span>{lang === 'zh' ? '查看详情' : 'Case Study'}</span>
+                      <ArrowUpRightSvgIcon />
+                    </Link>
                     {project.liveUrl && (
-                      <GlassButton asChild size="sm" material="tinted" className="bg-sky-600 text-white">
-                        <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
-                          {lang === 'zh' ? '在线体验' : 'Live'}
-                        </a>
-                      </GlassButton>
+                      <a
+                        href={project.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-sky-600 px-4 text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-sky-500 active:scale-[0.98]"
+                      >
+                        {lang === 'zh' ? '在线体验' : 'Live'}
+                      </a>
                     )}
                     {!project.liveUrl && project.repoUrl && (
-                      <GlassButton
-                        asChild
-                        size="sm"
-                        material="tinted"
-                        className="bg-slate-800 text-white dark:bg-slate-700 dark:text-white"
+                      <a
+                        href={project.repoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-slate-800 px-4 text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-slate-700 active:scale-[0.98] dark:bg-slate-700"
                       >
-                        <a href={project.repoUrl} target="_blank" rel="noopener noreferrer">
-                          GitHub
-                        </a>
-                      </GlassButton>
+                        GitHub
+                      </a>
                     )}
                   </div>
                 </div>
@@ -255,7 +271,7 @@ export default function LandingWorks({
 
             <GlassCard
               surface={cardSurface}
-              adaptive={cardSurface !== 'clear'}
+              adaptive={false}
               className="flex flex-col items-center justify-center p-7 text-center"
             >
               <div
@@ -278,12 +294,13 @@ export default function LandingWorks({
 
               <div className="mt-6 [text-shadow:none]">
                 <GlassDialog>
-                  <GlassDialogTrigger
-                    size="md"
-                    material="tinted"
-                    className="bg-neutral-900/85 text-white dark:bg-white/90 dark:text-neutral-900 [[data-glass-tone=dark]_&]:bg-white/90 [[data-glass-tone=dark]_&]:text-neutral-900"
-                  >
-                    {lang === 'zh' ? '展开项目档案' : 'Open Archive'}
+                  <GlassDialogTrigger asChild>
+                    <button
+                      type="button"
+                      className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-900/90 px-5 text-sm font-semibold whitespace-nowrap text-white transition hover:brightness-110 active:scale-[0.98] dark:bg-white/92 dark:text-neutral-900 [[data-glass-tone=dark]_&]:bg-white/92 [[data-glass-tone=dark]_&]:text-neutral-900"
+                    >
+                      {lang === 'zh' ? '展开项目档案' : 'Open Archive'}
+                    </button>
                   </GlassDialogTrigger>
                   <GlassDialogContent className="w-[min(34rem,calc(100vw-2rem))]">
                     <GlassDialogTitle>
@@ -322,12 +339,14 @@ export default function LandingWorks({
         </div>
       </section>
 
-      {/* 第 3 屏：关于我与折腾足迹 */}
-      <section id="about" className="relative z-10 w-full px-4 py-16 sm:px-6">
+      {/* 第 3 屏：关于我与折腾足迹（继续滚近再挂载，外层容器持久持有 #about 锚点） */}
+      <div ref={aboutAnchorRef} id="about" className="relative z-10 min-h-[520px] w-full">
+      {aboutReady && (
+      <section className="relative z-10 w-full px-4 py-16 sm:px-6">
         <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_1.15fr] lg:items-start">
           <GlassCard
             surface={cardSurface}
-            adaptive={cardSurface !== 'clear'}
+            adaptive={false}
             className="rounded-[32px] p-6 sm:p-8"
           >
             <div
@@ -375,19 +394,19 @@ export default function LandingWorks({
                 <h3 className="text-base font-bold">{ctaTitle}</h3>
                 <p className="mt-1 text-xs leading-5 opacity-85">{ctaDesc}</p>
                 <div className="mt-4 flex flex-wrap items-center gap-2.5 [text-shadow:none]">
-                  <GlassButton asChild size="md" material="tinted" className="bg-sky-600 text-white">
-                    <Link href={resumeUrl}>
-                      {openResumeLabel}
-                    </Link>
-                  </GlassButton>
-                  <GlassButton
-                    size="md"
-                    material="tinted"
-                    className="bg-neutral-900/85 text-white dark:bg-white/90 dark:text-neutral-900 [[data-glass-tone=dark]_&]:bg-white/90 [[data-glass-tone=dark]_&]:text-neutral-900"
+                  <Link
+                    href={resumeUrl}
+                    className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-sky-600 px-5 text-sm font-semibold whitespace-nowrap text-white transition hover:bg-sky-500 active:scale-[0.98]"
+                  >
+                    {openResumeLabel}
+                  </Link>
+                  <button
+                    type="button"
                     onClick={copyEmail}
+                    className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-900/90 px-5 text-sm font-semibold whitespace-nowrap text-white transition hover:brightness-110 active:scale-[0.98] dark:bg-white/92 dark:text-neutral-900 [[data-glass-tone=dark]_&]:bg-white/92 [[data-glass-tone=dark]_&]:text-neutral-900"
                   >
                     {email}
-                  </GlassButton>
+                  </button>
                 </div>
               </div>
             </div>
@@ -423,6 +442,8 @@ export default function LandingWorks({
           </div>
         </div>
       </section>
+      )}
+      </div>
     </>
   );
 }

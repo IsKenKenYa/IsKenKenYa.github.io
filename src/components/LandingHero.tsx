@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Lang } from '../i18n/ui';
-import { loadLiquidGlassKit, useIsLiquidGlassTheme } from '../lib/liquid-glass-theme';
+import { hasHardwareWebGL2, loadLiquidGlassKit, useIsLiquidGlassTheme } from '../lib/liquid-glass-theme';
 import { notify } from '../lib/notify';
 import { Link } from '../lib/router';
 import {
@@ -38,6 +38,7 @@ interface Props {
   email: string;
   githubUrl: string;
   resumeUrl: string;
+  onExploreWorks?: () => void;
   metrics: ShowcaseMetric[];
 }
 
@@ -109,6 +110,7 @@ export default function LandingHero({
   email,
   githubUrl,
   resumeUrl,
+  onExploreWorks,
   metrics,
 }: Props) {
   const [cardSurface, setCardSurface] = useState<LandingCardSurface>('frosted');
@@ -122,8 +124,17 @@ export default function LandingHero({
     window.dispatchEvent(
       new CustomEvent<LandingCardSurface>('glass-surface-change', { detail: val }),
     );
-    // 在默认纯净毛玻璃模式下点选任意材质档位时，按需开启 WebGL2 液态玻璃主题并加载官方原版组件
+    // 在默认纯净毛玻璃模式下点选任意材质档位时，先核验硬件加速 WebGL2 可用性，避免软件渲染环境卡顿
     if (document.documentElement.dataset.theme !== 'glass') {
+      if (!hasHardwareWebGL2()) {
+        setWebglReady(false);
+        notify(
+          lang === 'zh'
+            ? '当前设备为软件渲染或未开启硬件加速，已自动保持轻量毛玻璃确保流畅'
+            : 'Hardware WebGL2 unavailable; keeping fast CSS frosted glass',
+        );
+        return;
+      }
       applyTheme('glass');
       void loadLiquidGlassKit().then((kit) => {
         const supported = Boolean(kit.getGlassEngine());
@@ -138,6 +149,8 @@ export default function LandingHero({
               : 'WebGL2 unavailable, staying on CSS frosted glass',
         );
       });
+    } else if (!hasHardwareWebGL2()) {
+      setWebglReady(false);
     } else {
       void loadLiquidGlassKit().then((kit) => {
         setWebglReady(Boolean(kit.getGlassEngine()));
@@ -193,7 +206,9 @@ export default function LandingHero({
             </GlassButton>
 
             <GlassButton asChild size="lg" icon={<ArrowDownIcon />} iconPosition="end">
-              <a href="#works">{lang === 'zh' ? '看看作品' : 'Explore Works'}</a>
+              <a href="#works" onClick={onExploreWorks}>
+                {lang === 'zh' ? '看看作品' : 'Explore Works'}
+              </a>
             </GlassButton>
 
             <GlassButtonGroup size="lg" aria-label={lang === 'zh' ? '快捷联系' : 'Quick Contact'}>
@@ -257,7 +272,7 @@ export default function LandingHero({
               <GlassCard
                 key={metric.label}
                 surface={cardSurface}
-                adaptive={cardSurface !== 'clear'}
+                adaptive={false}
                 className="relative p-5"
               >
                 {i === 0 && (
@@ -282,7 +297,7 @@ export default function LandingHero({
 
           <GlassCard
             surface={cardSurface}
-            adaptive={cardSurface !== 'clear'}
+            adaptive={false}
             className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
           >
             <div

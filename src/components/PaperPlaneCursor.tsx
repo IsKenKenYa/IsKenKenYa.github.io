@@ -57,6 +57,20 @@ export default function PaperPlaneCursor({ playUrl }: { playUrl: string }) {
     };
     resize();
 
+    const isPointerInPortal = (clientX: number, clientY: number) => {
+      const portalEl = document.getElementById('portal');
+      if (!portalEl) return false;
+      const r = portalEl.getBoundingClientRect();
+      return (
+        r.bottom > 0 &&
+        r.top < window.innerHeight &&
+        clientX >= r.left - 32 &&
+        clientX <= r.right + 32 &&
+        clientY >= r.top - 48 &&
+        clientY <= r.bottom + 48
+      );
+    };
+
     const wake = () => {
       if (!rafId && document.visibilityState === 'visible') {
         rafId = requestAnimationFrame(tick);
@@ -66,8 +80,19 @@ export default function PaperPlaneCursor({ playUrl }: { playUrl: string }) {
     const onMove = (e: PointerEvent) => {
       mouse.x = e.clientX;
       mouse.y = e.clientY;
-      mouse.active = true;
-      wake();
+      // 仅当指针真正进入底部水晶球传送门区域内时才显示纸飞机，全站其余位置保持单一系统指针
+      const wasActive = mouse.active;
+      const activeHere = warped || isPointerInPortal(e.clientX, e.clientY);
+      mouse.active = activeHere;
+      if (!wasActive && activeHere) {
+        pos.x = e.clientX;
+        pos.y = e.clientY;
+        pos.vx = 0;
+        pos.vy = 0;
+      }
+      if (activeHere || trail.length > 0 || planeEl.style.opacity === '1') {
+        wake();
+      }
     };
 
     const tick = () => {
@@ -78,10 +103,11 @@ export default function PaperPlaneCursor({ playUrl }: { playUrl: string }) {
       let targetY = mouse.y;
       let inGravity = false;
 
-      // 仅在页面滚动接近底部传送门区域时才检测水晶球引力，减少滚动中 DOM 测量
-      const nearBottom =
-        window.scrollY + window.innerHeight > document.documentElement.scrollHeight - 920;
-      if (nearBottom) {
+      const nearPortal = warped || isPointerInPortal(mouse.x, mouse.y);
+      if (!nearPortal) {
+        mouse.active = false;
+      }
+      if (nearPortal) {
         const orbEl = document.getElementById('crystal-orb-portal');
         const orbRect = orbEl?.getBoundingClientRect();
         if (orbRect && orbRect.top < window.innerHeight && orbRect.bottom > 0) {
@@ -165,25 +191,25 @@ export default function PaperPlaneCursor({ playUrl }: { playUrl: string }) {
             : `rgba(14, 165, 233, ${trail[i].a})`;
           ctx.fill();
         }
+        if (trail.length === 0) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
       }
 
-      // 飞机停稳且尾迹完全消散后自动休眠，零空转 rAF
+      // 飞机离开传送门或停稳且尾迹完全消散后自动休眠，零空转 rAF
       const settled =
         !inGravity &&
         !warped &&
-        speed < 0.08 &&
-        Math.hypot(dx, dy) < 0.5 &&
-        Math.abs(1 - pos.scale) < 0.01 &&
+        (!mouse.active || (speed < 0.08 && Math.hypot(dx, dy) < 0.5 && Math.abs(1 - pos.scale) < 0.01)) &&
         trail.length === 0;
       if (!settled) {
         rafId = requestAnimationFrame(tick);
       }
     };
 
-    // 鼠标静止但页面滚入底部传送门区间时唤醒一次引力检测，其余滚动区间保持零空转
     const onScroll = () => {
-      if (!mouse.active || rafId) return;
-      if (window.scrollY + window.innerHeight > document.documentElement.scrollHeight - 920) {
+      if (rafId) return;
+      if (planeEl.style.opacity === '1' || trail.length > 0) {
         wake();
       }
     };

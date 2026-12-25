@@ -52,6 +52,7 @@ export default function ViewControls({ labels }: Props) {
     <div data-glass-skip="" className="z-10 mb-8 sm:sticky sm:top-[4.75rem] print:hidden">
       <GlassCard
         surface="frosted"
+        adaptive={false}
         className="flex flex-col gap-3 rounded-3xl p-3 sm:flex-row sm:items-center sm:justify-between"
       >
         <div className="flex flex-wrap items-center gap-2.5">
