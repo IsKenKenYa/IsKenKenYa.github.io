@@ -92,9 +92,9 @@ const DIM = 0.3
  * and is a little heavier at the rim, a bend that stays close to the edge, in the frame of a
  * frosted Card (`frame`): the light on its rim, the dark line outside it, and its corners.
  */
-const TINT = 0.6
-const BLUR = 10.25
-const PANE: GlassOptics = { frame: true, borderColor: '#000000', borderAlpha: 0, frostMix: 0.89, frostEdge: 1.15, bendDepth: 0.7, bendCurve: 12 }
+const TINT = 0.5
+const BLUR = 10.5
+const PANE: GlassOptics = { frame: true, borderColor: '#000000', borderAlpha: 0, frostMix: 0.86, frostEdge: 1.15, bendDepth: 0.7, bendCurve: 12 }
 const PANE_DARK = { tintColor: '#000000', borderColor: '#ffffff', borderAlpha: 0 }
 /**
  * The pane's way in and out. It only fades and grows about its own middle, so the page the glass

@@ -67,15 +67,12 @@ import { DEFAULT_SURFACE, FROSTED, faceOf, frameOf, useGlassSurface, type GlassS
 
 const DESIGN_HEIGHT = 120
 /** The control is GlassButton's glass: its tint, no frost, its light and shadow. */
-const TINT = 0.6
+const TINT = 0.3
 /**
  * The surface wears the glass of everything that opens over the page (a dialog's pane has the same
- * values, glass-dialog.tsx), from the moment it leaves the control. It is tuned over a page of
- * text: a 60% tint, white on a light page and black on a dark one, a 10.25 px frost that lets
- * 11% of the sharp page through and is a little heavier at the rim, what shows through 1.5 times
- * as vivid, and a bend that stays close to the edge.
+ * values, glass-dialog.tsx), from the moment it leaves the control.
  */
-const CARD = { tint: 0.6, darkTint: 0.6, dark: [0, 0, 0] as Rgb, blur: 10.25, frostMix: 0.89, frostEdge: 1.15, saturation: 1.5, bendCurve: 12, bendDepth: 0.7 }
+const CARD = { tint: 0.42, darkTint: 0.42, dark: [0, 0, 0] as Rgb, blur: 8, frostMix: 0.8, frostEdge: 1.15, saturation: 1.5, bendCurve: 12, bendDepth: 0.7 }
 /** Under a control painted in its own colour, the surface's tint covers this much. */
 const FILLED = 0.92
 /** How far a control's face fades out over the surface coming out of it (CSS px). */

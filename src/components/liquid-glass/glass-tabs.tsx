@@ -35,6 +35,12 @@ export type GlassTabsProps<T extends string> = {
   name?: string
   /** Which glass: the kit's own `liquid`, the milky `frosted`, or `hybrid`, frosted with a brighter rim whose light follows the pointer (see glass-surface.tsx). Default: the nearest GlassSurfaceProvider's, else `hybrid` (`liquid` where you tint or tune the glass yourself). */
   surface?: GlassSurface
+  /** Optional clear glass tint (0–1) to render a translucent liquid glass track directly. */
+  tint?: number
+  /** Optional blur (px) when `tint` is set on the track. */
+  blur?: number
+  /** Optional backdrop scope (`"wallpaper"` samples the shared fixed GPU wallpaper texture). */
+  backdrop?: string
   size?: 'sm' | 'md' | 'lg'
   /** Classes of the selected (resting) pill; its background colour is the lens colour. */
   highlightClassName?: string
@@ -69,18 +75,21 @@ export function GlassTabs<T extends string>({
   name,
   size = 'md',
   surface,
+  tint,
+  blur,
+  backdrop,
   highlightClassName,
   className = '',
   ...aria
 }: GlassTabsProps<T>) {
   // Frosted or hybrid, the track is glass too, and the lens over it bends it.
-  const glass = useGlassSurface(surface, highlightClassName || /(^|\s)!?bg-/.test(className) ? 'liquid' : DEFAULT_SURFACE) // (A track or a highlight in a colour of yours is that of `liquid`.)
-  const frosted = glass !== 'liquid'
+  const glass = useGlassSurface(surface, highlightClassName || tint !== undefined || /(^|\s)!?bg-/.test(className) ? 'liquid' : DEFAULT_SURFACE) // (A track or a highlight in a colour of yours is that of `liquid`.)
+  const glassTrack = glass !== 'liquid' || tint !== undefined
   const highlight =
     highlightClassName ??
-    (frosted
+    (glassTrack
       ? 'bg-black/[0.08] dark:bg-white/[0.16] group-data-[glass-tone=dark]/tabs:bg-white/[0.16] group-data-[glass-tone=light]/tabs:bg-black/[0.08]'
-      : 'bg-white shadow-xs dark:bg-neutral-700')
+      : 'bg-white shadow-xs dark:bg-neutral-700 [[data-glass-tone=dark]_&]:bg-white/22 [[data-glass-tone=dark]_&]:shadow-none')
   const vertical = orientation === 'vertical'
   const corners = /(^|\s)!?rounded-/.test(className) ? '' : vertical ? stacked[size] : 'rounded-full'
   return (
@@ -93,10 +102,20 @@ export function GlassTabs<T extends string>({
       orientation={orientation}
       name={name}
       data-glass-host=""
-      className={`group/tabs relative isolate inline-flex ${vertical ? 'flex-col items-stretch' : 'items-center'} gap-1 ${corners} ${frosted ? 'bg-white/75 backdrop-blur-md dark:bg-neutral-900/75' : `bg-black/[0.08] dark:bg-black/[0.28] ${/(^|\s)!?bg-/.test(className) ? '' : COVERED}`} p-1 ${className}`}
+      className={`group/tabs relative isolate inline-flex ${vertical ? 'flex-col items-stretch' : 'items-center'} gap-1 ${corners} ${glassTrack ? 'bg-white/75 backdrop-blur-md dark:bg-neutral-900/75' : `bg-black/[0.08] dark:bg-black/[0.28] [[data-glass-tone=dark]_&]:bg-black/30 ${/(^|\s)!?bg-/.test(className) ? '' : COVERED}`} p-1 ${className}`}
     >
       {/* The glass layer must be the host's first child. */}
-      {frosted && <GlassLayer surface={glass} swell={false} optics={TRACK} />}
+      {glassTrack && (
+        <GlassLayer
+          surface={tint !== undefined ? 'liquid' : glass}
+          tint={tint}
+          blur={tint !== undefined ? (blur ?? 2.5) : undefined}
+          backdrop={backdrop}
+          look={tint === undefined && glass !== 'liquid' ? { amount: 0.18 } : undefined}
+          swell={false}
+          optics={TRACK}
+        />
+      )}
       <GlassLens value={value} orientation={orientation} surface={glass} />
       {options.map((o) => {
         const selected = o.value === value
@@ -106,11 +125,11 @@ export function GlassTabs<T extends string>({
             value={o.value}
             aria-label={o['aria-label']}
             className={`relative inline-flex cursor-pointer items-center justify-center rounded-full font-semibold whitespace-nowrap transition-colors duration-200 outline-none [[data-glass-moving]_&]:transition-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] [&_svg]:shrink-0 ${sizes[size]} ${
-              frosted
+              glassTrack
                 ? 'text-neutral-900 dark:text-white group-data-[glass-tone=dark]/tabs:text-white group-data-[glass-tone=light]/tabs:text-neutral-900'
                 : selected
-                ? 'text-neutral-900 dark:text-white [[data-glass-traveling]_&]:text-neutral-700 dark:[[data-glass-traveling]_&]:text-white/85'
-                : `text-neutral-700 hover:text-neutral-950 dark:text-white/85 dark:hover:text-white ${LABEL_OVER_TEXT}`
+                ? 'text-neutral-900 dark:text-white [[data-glass-tone=dark]_&]:text-white [[data-glass-traveling]_&]:text-neutral-700 dark:[[data-glass-traveling]_&]:text-white/85'
+                : `text-neutral-700 hover:text-neutral-950 dark:text-white/85 dark:hover:text-white [[data-glass-tone=dark]_&]:text-white/85 [[data-glass-tone=dark]_&]:hover:text-white ${LABEL_OVER_TEXT}`
             }`}
           >
             {selected && (

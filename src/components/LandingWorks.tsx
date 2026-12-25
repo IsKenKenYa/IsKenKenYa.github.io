@@ -3,6 +3,7 @@ import type { TrackId } from '../data/resume';
 import type { Lang } from '../i18n/ui';
 import { notify } from '../lib/notify';
 import { Link } from '../lib/router';
+import { getWallpaperCardProps } from './LandingHero';
 import {
   GlassAccordion,
   GlassAccordionContent,
@@ -117,6 +118,7 @@ export default function LandingWorks({
   }, []);
 
   const filteredWorks = track === 'all' ? works : works.filter((w) => w.tracks.includes(track));
+  const cardProps = getWallpaperCardProps(surface);
 
   const copyEmail = async () => {
     try {
@@ -147,7 +149,10 @@ export default function LandingWorks({
             <GlassTabs
               aria-label={lang === 'zh' ? '按方向筛选作品' : 'Filter Works by Track'}
               size="md"
-              surface={surface === 'liquid' ? 'frosted' : surface}
+              surface={surface}
+              tint={surface === 'liquid' ? 0.3 : undefined}
+              blur={2.5}
+              backdrop="wallpaper"
               value={track}
               onValueChange={(v) => setTrack(v as 'all' | TrackId)}
               options={[
@@ -165,7 +170,7 @@ export default function LandingWorks({
                 key={project.slug}
                 backdrop="wallpaper"
                 adaptive={false}
-                surface={surface === 'liquid' ? 'frosted' : surface}
+                {...cardProps}
                 className="group flex flex-col overflow-hidden rounded-[28px]"
               >
                 <div
@@ -196,9 +201,9 @@ export default function LandingWorks({
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="text-base font-bold tracking-tight">{project.title}</h3>
-                      <span className="shrink-0 font-mono text-[10px] opacity-65">{project.status}</span>
+                      <span className="shrink-0 font-mono text-[10px] opacity-80">{project.status}</span>
                     </div>
-                    <p className="mt-2 line-clamp-2 text-xs leading-5 opacity-80">{project.tagline}</p>
+                    <p className="mt-2 line-clamp-2 text-xs leading-5 opacity-85">{project.tagline}</p>
 
                     <ul className="mt-3.5 flex flex-wrap gap-1.5">
                       {project.tech.slice(0, 4).map((item) => (
@@ -218,7 +223,7 @@ export default function LandingWorks({
                       size="sm"
                       material="tinted"
                       icon={<ArrowUpRightSvgIcon />}
-                      className="bg-neutral-900/85 text-white dark:bg-white/90 dark:text-neutral-900"
+                      className="bg-neutral-900/85 text-white dark:bg-white/90 dark:text-neutral-900 [[data-glass-tone=dark]_&]:bg-white/90 [[data-glass-tone=dark]_&]:text-neutral-900"
                     >
                       <Link href={project.href}>
                         {lang === 'zh' ? '查看详情' : 'Case Study'}
@@ -236,7 +241,7 @@ export default function LandingWorks({
                         asChild
                         size="sm"
                         material="tinted"
-                        className="bg-neutral-800/80 text-white dark:bg-white/18 dark:text-white"
+                        className="bg-neutral-800/80 text-white dark:bg-white/18 dark:text-white [[data-glass-tone=dark]_&]:bg-white/18 [[data-glass-tone=dark]_&]:text-white"
                       >
                         <a href={project.repoUrl} target="_blank" rel="noopener noreferrer">
                           GitHub
@@ -251,14 +256,14 @@ export default function LandingWorks({
             <GlassCard
               backdrop="wallpaper"
               adaptive={false}
-              surface={surface === 'liquid' ? 'frosted' : surface}
+              {...cardProps}
               className="flex flex-col items-center justify-center rounded-[28px] p-7 text-center"
             >
-              <p className="font-mono text-[11px] tracking-widest opacity-65 uppercase">ARCHIVE</p>
+              <p className="font-mono text-[11px] tracking-widest opacity-80 uppercase">ARCHIVE</p>
               <h3 className="mt-2 text-lg font-bold">
                 {lang === 'zh' ? '其他与实验作品' : 'More & Experiments'}
               </h3>
-              <p className="mt-1.5 max-w-xs text-xs leading-5 opacity-75">
+              <p className="mt-1.5 max-w-xs text-xs leading-5 opacity-85">
                 {lang === 'zh'
                   ? `查看其余 ${archiveWorks.length} 个早期交付与开源探索项目`
                   : `Explore ${archiveWorks.length} archived & experimental projects`}
@@ -269,7 +274,7 @@ export default function LandingWorks({
                   <GlassDialogTrigger
                     size="md"
                     material="tinted"
-                    className="bg-neutral-900/85 text-white dark:bg-white/90 dark:text-neutral-900"
+                    className="bg-neutral-900/85 text-white dark:bg-white/90 dark:text-neutral-900 [[data-glass-tone=dark]_&]:bg-white/90 [[data-glass-tone=dark]_&]:text-neutral-900"
                   >
                     {lang === 'zh' ? '展开项目档案' : 'Open Archive'}
                   </GlassDialogTrigger>
@@ -316,7 +321,7 @@ export default function LandingWorks({
           <GlassCard
             backdrop="wallpaper"
             adaptive={false}
-            surface={surface === 'liquid' ? 'frosted' : surface}
+            {...cardProps}
             className="rounded-[32px] p-6 sm:p-8"
           >
             <p className="font-mono text-xs font-semibold tracking-widest text-accent uppercase">
@@ -353,9 +358,9 @@ export default function LandingWorks({
               )}
             </div>
 
-            <div className="mt-6 border-t border-current/12 pt-5">
+            <div className="mt-6 border-t border-current/15 pt-5">
               <h3 className="text-base font-bold">{ctaTitle}</h3>
-              <p className="mt-1 text-xs leading-5 opacity-75">{ctaDesc}</p>
+              <p className="mt-1 text-xs leading-5 opacity-85">{ctaDesc}</p>
               <div className="mt-4 flex flex-wrap items-center gap-2.5">
                 <GlassButton asChild size="md" material="tinted" className="bg-sky-600 text-white">
                   <Link href={resumeUrl}>
@@ -365,7 +370,7 @@ export default function LandingWorks({
                 <GlassButton
                   size="md"
                   material="tinted"
-                  className="bg-neutral-900/85 text-white dark:bg-white/90 dark:text-neutral-900"
+                  className="bg-neutral-900/85 text-white dark:bg-white/90 dark:text-neutral-900 [[data-glass-tone=dark]_&]:bg-white/90 [[data-glass-tone=dark]_&]:text-neutral-900"
                   onClick={copyEmail}
                 >
                   {email}
@@ -384,7 +389,7 @@ export default function LandingWorks({
               </h2>
             </div>
 
-            <GlassAccordion variant="tiles" backdrop="wallpaper" defaultValue={[milestones[0]?.id ?? 'm1']}>
+            <GlassAccordion variant="tiles" backdrop="wallpaper" tint={0.34} blur={6} defaultValue={[milestones[0]?.id ?? 'm1']}>
               {milestones.map((item) => (
                 <GlassAccordionItem key={item.id} value={item.id}>
                   <GlassAccordionTrigger>

@@ -158,7 +158,7 @@ export function SiteGlassHeader({
 
         {activePage === 'resume' && resumeSections && resumeSections.length > 0 && (
           <div className="pointer-events-auto hidden lg:block">
-            <GlassButtonGroup size="md" surface="liquid" aria-label="Resume Sections">
+            <GlassButtonGroup size="md" surface="liquid" tint={0.28} aria-label="Resume Sections">
               {resumeSections.map((sec) => (
                 <GlassButtonGroupItem key={sec.href} asChild>
                   <a href={sec.href}>{sec.label}</a>
@@ -170,7 +170,7 @@ export function SiteGlassHeader({
 
         <div className="pointer-events-auto">
           <GlassMenu surface="liquid">
-            <GlassButtonGroup size="md" surface="liquid" aria-label="Quick Actions">
+            <GlassButtonGroup size="md" surface="liquid" tint={0.28} aria-label="Quick Actions">
               <GlassButtonGroupItem
                 reveal={searchLabel}
                 aria-label={searchLabel}
@@ -207,7 +207,7 @@ export function SiteGlassHeader({
                       <GlassMenuRadioItem key={id} value={id}>
                         <span
                           aria-hidden="true"
-                          className="relative inline-block h-4 w-4 shrink-0 rounded-full border border-black/15 dark:border-white/25"
+                          className="relative inline-block h-4 w-4 shrink-0 rounded-full border border-black/15 dark:border-white/25 group-data-[glass-tone=dark]/glass:border-white/25"
                           style={{ backgroundColor: bg }}
                         >
                           <span

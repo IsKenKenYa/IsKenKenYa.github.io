@@ -121,6 +121,8 @@ export default function SiteGlassDock({
           onValueChange={handleTabChange}
           surface="liquid"
           lens="liquid"
+          tint={0.28}
+          blur={3}
           items={items}
         />
       </div>

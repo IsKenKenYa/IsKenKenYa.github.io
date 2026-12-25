@@ -1,8 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { notify } from '../lib/notify';
 import { useRouter } from '../lib/router';
 import { SvgIcon } from './SvgIcon';
 import { applyTheme, type ThemeId } from './ThemeToggle';
+import { GlassDialog, GlassDialogContent, GlassDialogTitle } from './liquid-glass/glass-dialog';
 
 export interface CommandItem {
   id: string;
@@ -38,64 +39,48 @@ export default function CommandPalette({
   autoOpen = false,
 }: Props) {
   const { navigate } = useRouter();
+  const [open, setOpen] = useState(autoOpen);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
 
-  const openDialog = () => {
-    const dialog = dialogRef.current;
-    if (!dialog || dialog.open) return;
+  const openDialog = useCallback(() => {
     setQuery('');
     setActiveIndex(0);
-    dialog.showModal();
-    requestAnimationFrame(() => inputRef.current?.focus());
-  };
+    setOpen(true);
+  }, []);
 
-  const closeDialog = () => {
-    const dialog = dialogRef.current;
-    if (dialog?.open) dialog.close();
-  };
+  const closeDialog = useCallback(() => {
+    setOpen(false);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const id = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => cancelAnimationFrame(id);
+  }, [open]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        if (dialogRef.current?.open) {
-          closeDialog();
-        } else {
-          openDialog();
-        }
+        setOpen((prev) => {
+          if (!prev) {
+            setQuery('');
+            setActiveIndex(0);
+          }
+          return !prev;
+        });
       }
     };
-    const onOpenEvent = () => openDialog();
-    if (autoOpen) openDialog();
     window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('open-command-palette', onOpenEvent);
+    window.addEventListener('open-command-palette', openDialog);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('open-command-palette', onOpenEvent);
+      window.removeEventListener('open-command-palette', openDialog);
     };
-  }, []);
-
-  // Safari 不支持原生 closedby="any" 时的兜底点击遮罩关闭
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
-    const onClick = (event: MouseEvent) => {
-      if (event.target !== dialog) return;
-      const rect = dialog.getBoundingClientRect();
-      const inside =
-        rect.top <= event.clientY &&
-        event.clientY <= rect.top + rect.height &&
-        rect.left <= event.clientX &&
-        event.clientX <= rect.left + rect.width;
-      if (!inside) dialog.close();
-    };
-    dialog.addEventListener('click', onClick);
-    return () => dialog.removeEventListener('click', onClick);
-  }, []);
+  }, [openDialog]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -180,69 +165,75 @@ export default function CommandPalette({
         </button>
       )}
 
-      <dialog
-        ref={dialogRef}
-        {...({ closedby: 'any' } as Record<string, string>)}
-        aria-label={triggerLabel}
-        className="m-auto mt-[12vh] w-[min(32rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-bg p-0 text-fg shadow-2xl print:hidden"
-      >
-        <div className="flex items-center gap-2.5 border-b border-line px-4 py-3">
-          <SvgIcon name="search" size={16} className="shrink-0 text-muted" />
-          <label htmlFor={inputId} className="sr-only">
-            {triggerLabel}
-          </label>
-          <input
-            id={inputId}
-            ref={inputRef}
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={onInputKeyDown}
-            placeholder={placeholder}
-            className="w-full bg-transparent text-sm text-fg outline-none placeholder:text-muted"
-          />
-          <button
-            type="button"
-            onClick={closeDialog}
-            aria-label="Close"
-            className="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] text-muted transition hover:text-fg"
-          >
-            ESC
-          </button>
-        </div>
+      <GlassDialog open={open} onOpenChange={setOpen}>
+        <GlassDialogContent
+          tint={0.48}
+          blur={10.5}
+          className="mt-[10vh] mb-auto w-[min(34rem,calc(100vw-2rem))] gap-0 rounded-[28px] !p-0 print:hidden"
+        >
+          <GlassDialogTitle className="sr-only">{triggerLabel}</GlassDialogTitle>
 
-        <ul className="max-h-80 overflow-y-auto p-2">
-          {filtered.length === 0 ? (
-            <li className="px-3 py-8 text-center text-sm text-muted">{emptyText}</li>
-          ) : (
-            filtered.map((item, idx) => {
-              const active = idx === activeIndex;
-              return (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    onMouseEnter={() => setActiveIndex(idx)}
-                    onClick={() => runItem(item)}
-                    className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm transition ${
-                      active ? 'bg-accent-soft text-accent' : 'text-fg hover:bg-surface'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-medium">{item.title}</p>
-                      {item.subtitle && (
-                        <p className="truncate text-xs text-muted">{item.subtitle}</p>
-                      )}
-                    </div>
-                    <span className="shrink-0 rounded bg-surface px-1.5 py-0.5 text-[10px] text-muted">
-                      {item.group}
-                    </span>
-                  </button>
-                </li>
-              );
-            })
-          )}
-        </ul>
-      </dialog>
+          <div className="flex items-center gap-2.5 border-b border-current/12 px-4 py-3.5">
+            <SvgIcon name="search" size={16} className="shrink-0 opacity-65" />
+            <label htmlFor={inputId} className="sr-only">
+              {triggerLabel}
+            </label>
+            <input
+              id={inputId}
+              ref={inputRef}
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={onInputKeyDown}
+              placeholder={placeholder}
+              className="w-full bg-transparent text-sm text-current outline-none placeholder:text-current/50"
+            />
+            <button
+              type="button"
+              onClick={closeDialog}
+              aria-label="Close"
+              className="cursor-pointer rounded-lg border border-current/15 bg-current/8 px-2 py-0.5 font-mono text-[10px] opacity-75 transition hover:opacity-100"
+            >
+              ESC
+            </button>
+          </div>
+
+          <ul className="max-h-80 min-h-0 overflow-y-auto p-2">
+            {filtered.length === 0 ? (
+              <li className="px-3 py-8 text-center text-sm opacity-65">{emptyText}</li>
+            ) : (
+              filtered.map((item, idx) => {
+                const active = idx === activeIndex;
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      data-glass-pick=""
+                      onMouseEnter={() => setActiveIndex(idx)}
+                      onClick={() => runItem(item)}
+                      className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left text-sm transition ${
+                        active
+                          ? 'bg-accent/15 text-accent group-data-[glass-tone=dark]/glass:bg-sky-400/18 group-data-[glass-tone=dark]/glass:text-sky-300'
+                          : 'hover:bg-current/8'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">{item.title}</p>
+                        {item.subtitle && (
+                          <p className="truncate text-xs opacity-70">{item.subtitle}</p>
+                        )}
+                      </div>
+                      <span className="shrink-0 rounded-full border border-current/12 bg-current/6 px-2 py-0.5 text-[10px] opacity-75">
+                        {item.group}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })
+            )}
+          </ul>
+        </GlassDialogContent>
+      </GlassDialog>
     </>
   );
 }

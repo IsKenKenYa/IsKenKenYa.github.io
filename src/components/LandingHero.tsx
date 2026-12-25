@@ -9,7 +9,7 @@ import {
   GlassButtonGroupItem,
   GlassButtonGroupSeparator,
 } from './liquid-glass/glass-button-group';
-import { GlassCard } from './liquid-glass/glass-card';
+import { GlassCard, type GlassCardProps } from './liquid-glass/glass-card';
 import { getGlassEngine } from './liquid-glass/engine';
 import { useLiquidGlassEnabled } from './liquid-glass/glass-layer';
 import {
@@ -105,6 +105,52 @@ function QrSvgIcon() {
  * - 左侧主标题与操作按钮直接悬浮在满屏必应摄影壁纸之上（避免玻璃套玻璃），所有透明液态按钮真实弯曲壁纸画面；
  * - 右侧 4 张 Apple 桌面小组件风 GlassCard 与光学材质切换器与壁纸随屏同移，滚动期间零重拍满帧运行。
  */
+const LIQUID_WALLPAPER_OPTICS: NonNullable<GlassCardProps['optics']> = {
+  bendMode: 'bezel',
+  refraction: 1.75,
+  dispersion: 0.55,
+  rimShine: 0.85,
+  frostMix: 0.55,
+  saturation: 1.45,
+  light: 0.95,
+  rim: 1.25,
+  fresnel: 1.2,
+  cursorLight: true,
+  borderColor: '#ffffff',
+  borderAlpha: 0.36,
+  borderWidth: 1,
+  dark: {
+    tint: 0.24,
+    tintColor: '#0a101d',
+    borderColor: '#ffffff',
+    borderAlpha: 0.34,
+  },
+};
+
+/** 首页固定壁纸玻璃卡片的三档光学预设：清透（3D 棱面折射与色散）/ 混合（轻磨砂追踪高光）/ 磨砂（柔雾阅读） */
+export function getWallpaperCardProps(
+  surface: GlassSurface,
+): Pick<GlassCardProps, 'surface' | 'tint' | 'blur' | 'tintAmount' | 'optics'> {
+  if (surface === 'liquid') {
+    return {
+      surface: 'liquid',
+      tint: 0.24,
+      blur: 1.8,
+      optics: LIQUID_WALLPAPER_OPTICS,
+    };
+  }
+  if (surface === 'hybrid') {
+    return {
+      surface: 'hybrid',
+      tintAmount: 0.14,
+    };
+  }
+  return {
+    surface: 'frosted',
+    tintAmount: 0.4,
+  };
+}
+
 export default function LandingHero({
   lang,
   name,
@@ -121,6 +167,7 @@ export default function LandingHero({
   const [surface, setSurface] = useState<GlassSurface>('liquid');
   const liquidActive = useLiquidGlassEnabled();
   const [webglReady, setWebglReady] = useState(true);
+  const cardProps = getWallpaperCardProps(surface);
 
   const handleSurfaceChange = (next: string) => {
     const val = next as GlassSurface;
@@ -194,11 +241,11 @@ export default function LandingHero({
                 </Link>
               </GlassButton>
 
-              <GlassButton asChild size="lg" surface="liquid" backdrop="wallpaper" icon={<ArrowDownIcon />} iconPosition="end">
+              <GlassButton asChild size="lg" surface="liquid" tint={0.28} backdrop="wallpaper" icon={<ArrowDownIcon />} iconPosition="end">
                 <a href="#works">{lang === 'zh' ? '看看作品' : 'Explore Works'}</a>
               </GlassButton>
 
-              <GlassButtonGroup size="lg" surface="liquid" backdrop="wallpaper" aria-label={lang === 'zh' ? '快捷联系' : 'Quick Contact'}>
+              <GlassButtonGroup size="lg" surface="liquid" tint={0.28} backdrop="wallpaper" aria-label={lang === 'zh' ? '快捷联系' : 'Quick Contact'}>
                 <GlassButtonGroupItem asChild aria-label="GitHub">
                   <a href={githubUrl} target="_blank" rel="me noopener noreferrer">
                     <GithubSvgIcon />
@@ -260,7 +307,7 @@ export default function LandingHero({
                   key={metric.label}
                   backdrop="wallpaper"
                   adaptive={false}
-                  surface={surface === 'liquid' ? 'frosted' : surface}
+                  {...cardProps}
                   className="relative rounded-[28px] p-5"
                 >
                   {i === 0 && (
@@ -268,9 +315,9 @@ export default function LandingHero({
                       2026
                     </span>
                   )}
-                  <dt className="text-xs font-medium opacity-75">{metric.label}</dt>
+                  <dt className="text-xs font-medium opacity-85">{metric.label}</dt>
                   <dd className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{metric.value}</dd>
-                  <dd className="mt-1.5 text-[11px] leading-4 opacity-75">{metric.detail}</dd>
+                  <dd className="mt-1.5 text-[11px] leading-4 opacity-85">{metric.detail}</dd>
                 </GlassCard>
               ))}
             </dl>
@@ -278,14 +325,14 @@ export default function LandingHero({
             <GlassCard
               backdrop="wallpaper"
               adaptive={false}
-              surface="frosted"
+              {...cardProps}
               className="flex flex-col gap-3 rounded-[28px] p-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0">
                 <p className="text-xs font-semibold">
                   {lang === 'zh' ? 'WebGL2 液态玻璃光学切换' : 'WebGL2 Liquid Glass Optics'}
                 </p>
-                <p className="text-[11px] opacity-75">
+                <p className="text-[11px] opacity-85">
                   {liquidActive && webglReady
                     ? lang === 'zh'
                       ? '固定壁纸实时折射已开启 · 切换材质对比'

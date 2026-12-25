@@ -77,6 +77,11 @@ function AppShell() {
     if (initial) ensureFiraCode(initial);
   }, []);
 
+  // 路由跨越壁纸页 / 普通页 / 深色舞台时通知持久化顶栏与底栏立即重采样背景色调
+  useEffect(() => {
+    window.dispatchEvent(new Event('resume-theme-change'));
+  }, [world]);
+
   // 随路由动态同步页面标题与摘要
   useEffect(() => {
     let nextTitle = t('site.title');
@@ -250,6 +255,7 @@ function AppShell() {
 
   return (
     <div
+      data-wallpaper-stage={world === 'overview' ? '' : undefined}
       className={`flex min-h-dvh flex-col antialiased ${
         isDarkStage ? 'bg-[#04060b] text-white' : 'bg-bg text-fg'
       }`}
