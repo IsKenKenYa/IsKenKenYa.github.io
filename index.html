@@ -8,6 +8,15 @@
     <title>啃啃 · 全栈 / AI 应用工程师</title>
     <meta name="description" content="专注全栈与 AI 应用研发，具备从 0 到 1 交付商业级 AIGC 平台的完整经历。" />
     <!--ROUTE_META-->
+    <style id="x5-critical">
+      @supports not (color: color-mix(in srgb, red, blue)) {
+        :root{--bg:#fafaf8;--fg:#18181b;--accent:#0f766e;--muted:#646460;--card:#ffffff;--surface:#f2f2ee;--line:rgba(24,24,27,0.12)}
+        *,*::before,*::after{box-sizing:border-box}
+        body{margin:0;background:#fafaf8;color:#18181b;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;line-height:1.5}
+        img,svg{max-width:100%}
+        a{color:inherit;text-decoration:none}
+      }
+    </style>
     <script>
       (() => {
         const valid = ['clean', 'dark', 'glass', 'paper', 'brutal', 'code-light', 'code-dark'];
@@ -31,7 +40,7 @@
     </script>
   </head>
   <body class="min-h-dvh bg-bg text-fg antialiased">
-    <div id="root"></div>
+    <div id="root"><!--APP_HTML--></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

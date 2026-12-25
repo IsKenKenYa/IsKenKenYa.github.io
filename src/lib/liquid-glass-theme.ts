@@ -5,6 +5,18 @@ export type LiquidGlassOverlayKitModule = typeof import('../components/LiquidGla
 export type LiquidGlassControlsKitModule = typeof import('../components/LiquidGlassControlsKit');
 
 const HW_CACHE_KEY = 'resume-webgl-hw-v1';
+const CSS_BLUR_CACHE_KEY = 'resume-css-blur-v1';
+
+// 若本会话已确认纯软件合成器难以承载大面积 CSS 高斯模糊，零开销直接同步到 DOM 属性
+if (typeof window !== 'undefined') {
+  try {
+    if (sessionStorage.getItem(CSS_BLUR_CACHE_KEY) === 'off') {
+      document.documentElement.dataset.cssBlur = 'off';
+    }
+  } catch {
+    // 忽略 storage 不可用
+  }
+}
 
 export function isLiquidGlassTheme(): boolean {
   return typeof document !== 'undefined' && document.documentElement.dataset.theme === 'glass';
@@ -172,25 +184,59 @@ export function preloadLiquidGlassKit(): void {
   });
 }
 
-// 启动时若已有硬件探测缓存且当前就是液态玻璃主题则立即并行预取；
-// 否则仅在依赖毛玻璃或 WebGL2 的主题（clean / glass）下于首帧水合后 80ms 执行一次非阻塞硬件探测，
-// 其余 5 套平面主题完全跳过探测，零额外 GPU 上下文开销。
+// 仅在已保存偏好就是液态玻璃主题时才启动预取或探测；
+// 默认纯净主题与其他 5 套平面主题保持 0 个 WebGL 上下文，绝不提前拉起 GPU 进程。
 if (typeof window !== 'undefined') {
-  if (hardwareWebglChecked) {
-    if (hardwareWebglSupported && isLiquidGlassTheme()) void loadLiquidGlassKit();
-  } else {
-    const initialTheme = document.documentElement.dataset.theme;
-    if (!initialTheme || initialTheme === 'clean' || initialTheme === 'glass') {
-      window.setTimeout(() => {
-        const ok = hasHardwareWebGL2();
+  if (isLiquidGlassTheme()) {
+    if (hardwareWebglChecked) {
+      if (hardwareWebglSupported) void loadLiquidGlassKit();
+    } else {
+      void probeHardwareWebGL2Async().then((ok) => {
         if (ok && isLiquidGlassTheme()) void loadLiquidGlassKit();
-      }, 80);
+      });
     }
+  }
+
+  // 默认纯净主题零 WebGL 滚屏护栏：测量滚动期间真实连续两帧动画回调耗时（t2 - t1，与滚轮触发间隔解耦），
+  // 仅在连续 3 次测量单帧耗时均超过 85ms（纯软件合成器特征）时关闭大面积 CSS 高斯模糊。
+  if (document.documentElement.dataset.cssBlur !== 'off') {
+    let slowStreak = 0;
+    let measuring = false;
+    const onCleanScroll = () => {
+      if (document.documentElement.dataset.theme !== 'clean') return;
+      if (document.documentElement.dataset.cssBlur === 'off') {
+        window.removeEventListener('scroll', onCleanScroll);
+        return;
+      }
+      if (measuring) return;
+      measuring = true;
+      requestAnimationFrame((t1) => {
+        requestAnimationFrame((t2) => {
+          measuring = false;
+          if (t2 - t1 > 85) {
+            slowStreak += 1;
+            if (slowStreak >= 3) {
+              document.documentElement.dataset.cssBlur = 'off';
+              try {
+                sessionStorage.setItem(CSS_BLUR_CACHE_KEY, 'off');
+              } catch {
+                // 忽略 storage 不可用
+              }
+              window.removeEventListener('scroll', onCleanScroll);
+            }
+          } else {
+            slowStreak = 0;
+          }
+        });
+      });
+    };
+    window.addEventListener('scroll', onCleanScroll, { passive: true });
   }
 }
 
 export function useIsLiquidGlassTheme(): boolean {
-  const [active, setActive] = useState<boolean>(() => isLiquidGlassRuntimeReady());
+  // 首次渲染固定返回 false 以与构建期预渲染 HTML 保持完全一致，随后在 effect 中同步浏览器主题与硬件状态
+  const [active, setActive] = useState<boolean>(false);
 
   useEffect(() => {
     const sync = () => {
@@ -395,7 +441,7 @@ export function useStaggeredGlassCardKit(): LiquidGlassKitModule | null {
 /** 面向独立按钮与分段控件的滚动感知 Hook：静止态即时挂载，滚屏中挂载的新实例延至停稳后平滑升级 */
 export function useScrollSafeGlassKit(): LiquidGlassKitModule | null {
   const kit = useLiquidGlassKit();
-  const [revealed, setRevealed] = useState(() => Boolean(kit) && !scrollingNow);
+  const [revealed, setRevealed] = useState(false);
 
   useEffect(() => {
     if (!kit) {

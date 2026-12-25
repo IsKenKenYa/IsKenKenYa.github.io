@@ -464,7 +464,7 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
       const target = e.target as HTMLElement | null;
       if (
         target?.closest(
-          'input, textarea, select, [contenteditable="true"], dialog, [role="slider"], [role="radiogroup"], [role="tablist"]',
+          'input, textarea, select, [contenteditable="true"], dialog, [role="slider"], [role="radiogroup"], [role="tablist"], [role="combobox"], [role="listbox"]',
         )
       ) {
         return;

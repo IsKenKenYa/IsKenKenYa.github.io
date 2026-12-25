@@ -10,7 +10,7 @@
   "scripts": {
     "prepare-assets": "node scripts/prepare-assets.mjs",
     "dev": "node scripts/prepare-assets.mjs && vite --port 4321",
-    "build": "node scripts/prepare-assets.mjs && vite build && node scripts/generate-static.mjs",
+    "build": "node scripts/prepare-assets.mjs && vite build && vite build --ssr src/entry-server.tsx && node scripts/generate-static.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 4322",
     "typecheck": "tsc --noEmit"
   },

@@ -8,6 +8,8 @@ const LOGO_DIR = path.join(ROOT, 'public', 'logos');
 const META_PATH = path.join(ROOT, 'src', 'data', 'wallpaper.generated.json');
 const UI_SVG_PATH = path.join(ROOT, 'src', 'data', 'ui-svg-icons.generated.json');
 const TECH_SVG_PATH = path.join(ROOT, 'src', 'data', 'tech-svg-icons.generated.json');
+const TECH_META_PATH = path.join(ROOT, 'src', 'data', 'tech-svg-viewboxes.generated.json');
+const TECH_SPRITE_PATH = path.join(ROOT, 'public', 'icons', 'tech-sprite.svg');
 const FORCE = process.argv.includes('--force');
 
 const BING_ARCHIVE_URL =
@@ -228,6 +230,28 @@ function buildSvgIconRegistry() {
 
   emit(path.join(ROOT, 'src', 'data', 'icons.ts'), UI_SVG_PATH, 'UI');
   emit(path.join(ROOT, 'src', 'data', 'techIcons.ts'), TECH_SVG_PATH, 'Tech');
+
+  // 生成同源外部技术图标 Sprite（供 <use href="/icons/tech-sprite.svg#..." /> 复用，避免在 29 份 HTML 与 JS 中重复内联 30+ KB 路径）
+  const techReg = JSON.parse(fs.readFileSync(TECH_SVG_PATH, 'utf8'));
+  const viewBoxes = {};
+  const symbols = [];
+  for (const [spec, entry] of Object.entries(techReg)) {
+    const id = `tech-ic-${spec.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '')}`;
+    viewBoxes[spec] = entry.viewBox;
+    symbols.push(`<symbol id="${id}" viewBox="${entry.viewBox}">${entry.body}</symbol>`);
+  }
+  const spriteSvg = `<svg xmlns="http://www.w3.org/2000/svg"><defs>${symbols.join('')}</defs></svg>\n`;
+  fs.mkdirSync(path.dirname(TECH_SPRITE_PATH), { recursive: true });
+  if (!fs.existsSync(TECH_SPRITE_PATH) || fs.readFileSync(TECH_SPRITE_PATH, 'utf8') !== spriteSvg) {
+    fs.writeFileSync(TECH_SPRITE_PATH, spriteSvg);
+    console.log(
+      `[prepare-assets] built Tech SVG sprite (${symbols.length} symbols, ${(spriteSvg.length / 1024).toFixed(1)}KB)`,
+    );
+  }
+  const metaJson = `${JSON.stringify(viewBoxes)}\n`;
+  if (!fs.existsSync(TECH_META_PATH) || fs.readFileSync(TECH_META_PATH, 'utf8') !== metaJson) {
+    fs.writeFileSync(TECH_META_PATH, metaJson);
+  }
 }
 
 async function main() {

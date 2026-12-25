@@ -1,16 +1,17 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { resume } from '../data/resume';
 import wallpaperMeta from '../data/wallpaper.generated.json';
 import type { Lang } from '../i18n/ui';
 import { useTranslations } from '../i18n/utils';
 import LandingHero from './LandingHero';
 import type {
+  LandingWorksProps,
   ShowcaseArchiveWork,
   ShowcaseMilestone,
   ShowcaseWork,
 } from './LandingWorks';
 
-const LandingWorks = lazy(() => import('./LandingWorks'));
+const LazyLandingWorks = lazy(() => import('./LandingWorks'));
 const PaperPlanePortal = lazy(() => import('./PaperPlanePortal'));
 const PaperPlaneCursor = lazy(() => import('./PaperPlaneCursor'));
 
@@ -45,6 +46,7 @@ export interface LandingViewProps {
   playUrl: string;
   tvUrl: string;
   projectPrefix: string;
+  preloadedWorks?: ComponentType<LandingWorksProps>;
 }
 
 export default function LandingView({
@@ -53,61 +55,45 @@ export default function LandingView({
   playUrl,
   tvUrl,
   projectPrefix,
+  preloadedWorks,
 }: LandingViewProps) {
   const t = useTranslations(lang);
   const { profile, projects } = resume;
-  const worksAnchorRef = useRef<HTMLDivElement>(null);
   const portalAnchorRef = useRef<HTMLDivElement>(null);
-  const [worksReady, setWorksReady] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    return ['#works', '#about', '#portal'].includes(window.location.hash);
-  });
-  const [portalReady, setPortalReady] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    return window.location.hash === '#portal';
-  });
+  // 首次渲染固定 false，确保构建期 HTML 与客户端水合树完全一致；滚近或直达 #portal 再挂载重互动层
+  const [portalReady, setPortalReady] = useState(false);
 
-  // 视口临近挂载：首屏只渲染 Hero（大幅削减首屏 DOM 与 WebGL 画布数），滚近或点击锚点时即时挂载下方模块
   useEffect(() => {
+    if (window.location.hash === '#portal') {
+      setPortalReady(true);
+      return;
+    }
     const onHash = () => {
-      if (['#works', '#about', '#portal'].includes(window.location.hash)) setWorksReady(true);
       if (window.location.hash === '#portal') setPortalReady(true);
     };
     window.addEventListener('hashchange', onHash);
 
-    const observers: IntersectionObserver[] = [];
-    if (!worksReady && worksAnchorRef.current) {
-      const io = new IntersectionObserver(
-        ([entry]) => {
-          if (entry?.isIntersecting) {
-            setWorksReady(true);
-            io.disconnect();
-          }
-        },
-        { rootMargin: '0px' },
-      );
-      io.observe(worksAnchorRef.current);
-      observers.push(io);
-    }
+    let io: IntersectionObserver | null = null;
     if (!portalReady && portalAnchorRef.current) {
-      const io = new IntersectionObserver(
+      io = new IntersectionObserver(
         ([entry]) => {
           if (entry?.isIntersecting) {
             setPortalReady(true);
-            io.disconnect();
+            io?.disconnect();
           }
         },
         { rootMargin: '80px 0px' },
       );
       io.observe(portalAnchorRef.current);
-      observers.push(io);
     }
 
     return () => {
       window.removeEventListener('hashchange', onHash);
-      for (const io of observers) io.disconnect();
+      io?.disconnect();
     };
-  }, [worksReady, portalReady]);
+  }, [portalReady]);
+
+  const WorksSection = preloadedWorks ?? LazyLandingWorks;
 
   const identityTags = useMemo(
     () =>
@@ -232,7 +218,6 @@ export default function LandingView({
         email={profile.contacts.email}
         githubUrl={profile.contacts.github}
         resumeUrl={resumeUrl}
-        onExploreWorks={() => setWorksReady(true)}
         metrics={profile.metrics.map((m) => ({
           value: m.value[lang],
           label: m.label[lang],
@@ -240,10 +225,23 @@ export default function LandingView({
         }))}
       />
 
-      <div ref={worksAnchorRef} id="works" className="relative z-10 min-h-[960px]">
-        {worksReady && (
+      <div id="works" className="relative z-10">
+        {preloadedWorks ? (
+          <WorksSection
+            lang={lang}
+            email={profile.contacts.email}
+            resumeUrl={resumeUrl}
+            openResumeLabel={t('landing.openResume')}
+            ctaTitle={t('landing.ctaTitle')}
+            ctaDesc={t('landing.ctaDesc')}
+            identityTags={identityTags}
+            works={works}
+            archiveWorks={archiveWorks}
+            milestones={milestones}
+          />
+        ) : (
           <Suspense fallback={<div className="min-h-[60vh]" />}>
-            <LandingWorks
+            <WorksSection
               lang={lang}
               email={profile.contacts.email}
               resumeUrl={resumeUrl}

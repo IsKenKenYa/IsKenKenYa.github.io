@@ -1,12 +1,48 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { resume } from '../src/data/resume.ts';
 import { ui } from '../src/i18n/ui.ts';
 
 const ROOT = process.cwd();
 const DIST = path.join(ROOT, 'dist');
+const DIST_SSR = path.join(ROOT, 'dist-ssr');
 const SITE = 'https://iskenkenya.github.io';
 const baseHtml = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+const manifestPath = path.join(DIST, '.vite', 'manifest.json');
+const manifest = fs.existsSync(manifestPath)
+  ? JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+  : {};
+const { renderRoute } = await import(pathToFileURL(path.join(DIST_SSR, 'entry-server.js')).href);
+
+const ROUTE_CHUNK_MAP = {
+  overview: 'src/components/LandingWorks.tsx',
+  resume: 'src/components/ResumeView.tsx',
+  project: 'src/components/ProjectDetailView.tsx',
+  play: 'src/components/ResumeGameWorld.tsx',
+  tv: 'src/components/TvWorld.tsx',
+};
+
+function collectRoutePreloads(world) {
+  const entryKey = ROUTE_CHUNK_MAP[world];
+  if (!entryKey || !manifest[entryKey]) return [];
+  const files = new Set();
+  const visited = new Set();
+  const walk = (key) => {
+    if (visited.has(key)) return;
+    visited.add(key);
+    const item = manifest[key];
+    if (!item) return;
+    if (item.file && !baseHtml.includes(`/${item.file}`)) {
+      files.add(`/${item.file}`);
+    }
+    for (const imp of item.imports ?? []) {
+      walk(imp);
+    }
+  };
+  walk(entryKey);
+  return [...files];
+}
 
 function escapeAttr(str) {
   return String(str)
@@ -16,12 +52,15 @@ function escapeAttr(str) {
     .replaceAll('>', '&gt;');
 }
 
-function buildRouteHtml({ route, lang, title, description, altRoute, preloadWallpaper = false }) {
+function buildRouteHtml({ route, world, lang, title, description, altRoute, preloadWallpaper = false }) {
   const canonical = `${SITE}${route}`;
   const altCanonical = altRoute ? `${SITE}${altRoute}` : '';
   const htmlLang = lang === 'zh' ? 'zh-CN' : 'en';
   const locale = lang === 'zh' ? 'zh_CN' : 'en_US';
   const { profile } = resume;
+  const routePreloads = collectRoutePreloads(world);
+  // 404.html 会被 GitHub Pages 复用给任意不存在路径，保持空白由客户端按实际 pathname 与语言渲染，避免水合不匹配
+  const appHtml = route === '/404.html' ? '' : renderRoute(route);
 
   const jsonLd = JSON.stringify({
     '@context': 'https://schema.org',
@@ -42,6 +81,7 @@ function buildRouteHtml({ route, lang, title, description, altRoute, preloadWall
     preloadWallpaper
       ? `<link rel="preload" as="image" type="image/avif" imagesrcset="/wallpaper/today-828.avif 828w, /wallpaper/today-1280.avif 1280w, /wallpaper/today-1920.avif 1920w" imagesizes="100vw" fetchpriority="high" />`
       : '',
+    ...routePreloads.map((href) => `<link rel="modulepreload" crossorigin href="${escapeAttr(href)}" />`),
     `<meta property="og:title" content="${escapeAttr(title)}" />`,
     `<meta property="og:description" content="${escapeAttr(description)}" />`,
     `<meta property="og:type" content="website" />`,
@@ -62,7 +102,8 @@ function buildRouteHtml({ route, lang, title, description, altRoute, preloadWall
       /<meta name="description" content="[^"]*"\s*\/?>/,
       `<meta name="description" content="${escapeAttr(description)}" />`,
     )
-    .replace('<!--ROUTE_META-->', extraHead);
+    .replace('<!--ROUTE_META-->', extraHead)
+    .replace('<!--APP_HTML-->', () => appHtml);
 }
 
 function writeRoute(route, html) {
@@ -192,19 +233,19 @@ function writeResumeJson() {
 
 const { profile, projects } = resume;
 const routes = [
-  { route: '/', lang: 'zh', title: ui.zh['site.title'], description: profile.intro.zh, altRoute: '/en/', preloadWallpaper: true },
-  { route: '/en/', lang: 'en', title: ui.en['site.title'], description: profile.intro.en, altRoute: '/', preloadWallpaper: true },
-  { route: '/resume/', lang: 'zh', title: ui.zh['site.resumeTitle'], description: profile.intro.zh, altRoute: '/en/resume/' },
-  { route: '/en/resume/', lang: 'en', title: ui.en['site.resumeTitle'], description: profile.intro.en, altRoute: '/resume/' },
-  { route: '/play/', lang: 'zh', title: `${ui.zh['nav.play']} · ${ui.zh['site.title']}`, description: '收集技术碎片、触发大富翁事件，在跑酷小游戏里浏览啃啃的履历与项目。', altRoute: '/en/play/' },
-  { route: '/en/play/', lang: 'en', title: `${ui.en['nav.play']} · ${ui.en['site.title']}`, description: 'Collect tech orbs and trigger Monopoly-style career events in an interactive parkour world.', altRoute: '/play/' },
-  { route: '/tv/', lang: 'zh', title: `${ui.zh['nav.tv']} · ${ui.zh['site.title']}`, description: '复古 CRT 电视机世界：手持液态玻璃遥控器换台浏览全部核心作品演示。', altRoute: '/en/tv/' },
-  { route: '/en/tv/', lang: 'en', title: `${ui.en['nav.tv']} · ${ui.en['site.title']}`, description: 'Retro CRT Television World: grab the liquid-glass remote and surf every project channel.', altRoute: '/tv/' },
+  { route: '/', world: 'overview', lang: 'zh', title: ui.zh['site.title'], description: profile.intro.zh, altRoute: '/en/', preloadWallpaper: true },
+  { route: '/en/', world: 'overview', lang: 'en', title: ui.en['site.title'], description: profile.intro.en, altRoute: '/', preloadWallpaper: true },
+  { route: '/resume/', world: 'resume', lang: 'zh', title: ui.zh['site.resumeTitle'], description: profile.intro.zh, altRoute: '/en/resume/' },
+  { route: '/en/resume/', world: 'resume', lang: 'en', title: ui.en['site.resumeTitle'], description: profile.intro.en, altRoute: '/resume/' },
+  { route: '/play/', world: 'play', lang: 'zh', title: `${ui.zh['nav.play']} · ${ui.zh['site.title']}`, description: '收集技术碎片、触发大富翁事件，在跑酷小游戏里浏览啃啃的履历与项目。', altRoute: '/en/play/' },
+  { route: '/en/play/', world: 'play', lang: 'en', title: `${ui.en['nav.play']} · ${ui.en['site.title']}`, description: 'Collect tech orbs and trigger Monopoly-style career events in an interactive parkour world.', altRoute: '/play/' },
+  { route: '/tv/', world: 'tv', lang: 'zh', title: `${ui.zh['nav.tv']} · ${ui.zh['site.title']}`, description: '复古 CRT 电视机世界：手持液态玻璃遥控器换台浏览全部核心作品演示。', altRoute: '/en/tv/' },
+  { route: '/en/tv/', world: 'tv', lang: 'en', title: `${ui.en['nav.tv']} · ${ui.en['site.title']}`, description: 'Retro CRT Television World: grab the liquid-glass remote and surf every project channel.', altRoute: '/tv/' },
   ...projects.flatMap((p) => [
-    { route: `/projects/${p.slug}/`, lang: 'zh', title: `${p.title.zh} · ${ui.zh['site.title']}`, description: p.description.zh, altRoute: `/en/projects/${p.slug}/` },
-    { route: `/en/projects/${p.slug}/`, lang: 'en', title: `${p.title.en} · ${ui.en['site.title']}`, description: p.description.en, altRoute: `/projects/${p.slug}/` },
+    { route: `/projects/${p.slug}/`, world: 'project', lang: 'zh', title: `${p.title.zh} · ${ui.zh['site.title']}`, description: p.description.zh, altRoute: `/en/projects/${p.slug}/` },
+    { route: `/en/projects/${p.slug}/`, world: 'project', lang: 'en', title: `${p.title.en} · ${ui.en['site.title']}`, description: p.description.en, altRoute: `/projects/${p.slug}/` },
   ]),
-  { route: '/404.html', lang: 'zh', title: '404 · 页面不存在', description: '页面不存在', altRoute: '' },
+  { route: '/404.html', world: 'notFound', lang: 'zh', title: '404 · 页面不存在', description: '页面不存在', altRoute: '' },
 ];
 
 for (const r of routes) {
@@ -212,4 +253,16 @@ for (const r of routes) {
 }
 writeLlmsTxt();
 writeResumeJson();
-console.log(`[generate-static] emitted ${routes.length} static route HTML files + llms.txt + resume.json`);
+
+// 将本次构建的入口脚本哈希写入 dist/sw.js 缓存版本号，新版本部署激活时自动清理旧版冗余 /assets/* 缓存
+const swDistPath = path.join(DIST, 'sw.js');
+if (fs.existsSync(swDistPath)) {
+  const entryMatch = /\/assets\/index-([A-Za-z0-9_-]+)\.js/.exec(baseHtml);
+  const swVersion = entryMatch ? entryMatch[1] : String(Date.now());
+  const swText = fs.readFileSync(swDistPath, 'utf8').replaceAll('__SW_VERSION__', swVersion);
+  fs.writeFileSync(swDistPath, swText);
+}
+
+fs.rmSync(DIST_SSR, { recursive: true, force: true });
+fs.rmSync(path.join(DIST, '.vite'), { recursive: true, force: true });
+console.log(`[generate-static] prerendered ${routes.length} static route HTML files + llms.txt + resume.json`);

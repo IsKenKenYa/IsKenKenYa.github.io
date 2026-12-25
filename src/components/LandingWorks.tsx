@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { TrackId } from '../data/resume';
 import type { Lang } from '../i18n/ui';
 import { notify } from '../lib/notify';
@@ -53,7 +53,7 @@ export interface ShowcaseMilestone {
   desc: string;
 }
 
-interface Props {
+export interface LandingWorksProps {
   lang: Lang;
   email: string;
   resumeUrl: string;
@@ -124,8 +124,8 @@ function NativeTrackIcon() {
 }
 
 /**
- * 首页第 2、3 屏（代表作品 + 关于我与折腾足迹）按需可见水合岛（client:visible）：
- * 滚近再拉取 GlassAccordion / GlassDialog 等代码并初始化下方 WebGL2 玻璃卡，避免首屏同时初始化 30+ 折射宿主的卡顿。
+ * 首页第 2、3 屏（代表作品 + 关于我与折腾足迹）：
+ * 构建期直接预渲染全部文字与结构，默认纯净模式下零额外 JS 阻塞，液态玻璃模式下由滚屏感知队列平滑升级折射。
  */
 export default function LandingWorks({
   lang,
@@ -138,33 +138,13 @@ export default function LandingWorks({
   works,
   archiveWorks,
   milestones,
-}: Props) {
+}: LandingWorksProps) {
   const [cardSurface, setCardSurface] = useState<LandingCardSurface>('frosted');
   const [track, setTrack] = useState<'all' | TrackId>('all');
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [openMilestones, setOpenMilestones] = useState<string[]>(() =>
     milestones[0]?.id ? [milestones[0].id] : [],
   );
-  const aboutAnchorRef = useRef<HTMLDivElement>(null);
-  const [aboutReady, setAboutReady] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    return window.location.hash === '#about' || window.location.hash === '#portal';
-  });
-
-  useEffect(() => {
-    if (aboutReady || !aboutAnchorRef.current) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          setAboutReady(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin: '40px 0px' },
-    );
-    io.observe(aboutAnchorRef.current);
-    return () => io.disconnect();
-  }, [aboutReady]);
 
   useEffect(() => {
     const initial = document.documentElement.dataset.glassSurface as LandingCardSurface | undefined;
@@ -395,9 +375,8 @@ export default function LandingWorks({
         </div>
       </section>
 
-      {/* 第 3 屏：关于我与折腾足迹（继续滚近再挂载，外层容器持久持有 #about 锚点） */}
-      <div ref={aboutAnchorRef} id="about" className="relative z-10 min-h-[520px] w-full">
-      {aboutReady && (
+      {/* 第 3 屏：关于我与折腾足迹（构建期直接预渲染，保证首屏 HTML 可读与零布局偏移） */}
+      <div id="about" className="relative z-10 w-full">
       <section className="relative z-10 w-full px-4 py-16 sm:px-6">
         <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_1.15fr] lg:items-start">
           <GlassCard
@@ -504,7 +483,6 @@ export default function LandingWorks({
           </div>
         </div>
       </section>
-      )}
       </div>
 
       {scheduleOpen && (

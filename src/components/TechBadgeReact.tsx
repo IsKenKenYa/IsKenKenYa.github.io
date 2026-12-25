@@ -1,8 +1,11 @@
 import { resolveTechIcon } from '../data/techIcons';
-import rawTechRegistry from '../data/tech-svg-icons.generated.json';
-import type { SvgEntry } from './SvgIcon';
+import rawTechViewBoxes from '../data/tech-svg-viewboxes.generated.json';
 
-const TECH_REGISTRY = rawTechRegistry as Record<string, SvgEntry>;
+const TECH_VIEWBOXES = rawTechViewBoxes as Record<string, string>;
+
+function techSymbolId(spec: string): string {
+  return `tech-ic-${spec.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '')}`;
+}
 
 export function TechBadgeReact({
   label,
@@ -14,7 +17,7 @@ export function TechBadgeReact({
   subtle?: boolean;
 }) {
   const meta = resolveTechIcon(label);
-  const entry = meta ? TECH_REGISTRY[meta.icon] : undefined;
+  const viewBox = meta ? TECH_VIEWBOXES[meta.icon] : undefined;
   const px = size === 'xs' ? 12 : 14;
   const isBasic = subtle || /（了解）|\(basics\)/i.test(label);
 
@@ -28,18 +31,19 @@ export function TechBadgeReact({
           : 'border border-line/70 bg-surface text-fg/90'
       }`}
     >
-      {meta && entry && (
+      {meta && viewBox && (
         <svg
           aria-hidden="true"
-          viewBox={entry.viewBox}
+          viewBox={viewBox}
           width={px}
           height={px}
           style={{ color: meta.color }}
           className={`tech-badge-icon inline-block shrink-0 align-[-0.125em] ${
             size === 'xs' ? 'size-3' : 'size-3.5'
           } ${meta.lightOnDark ? 'tech-badge-invert' : ''}`}
-          dangerouslySetInnerHTML={{ __html: entry.body }}
-        />
+        >
+          <use href={`/icons/tech-sprite.svg#${techSymbolId(meta.icon)}`} />
+        </svg>
       )}
       <span>{label}</span>
     </span>

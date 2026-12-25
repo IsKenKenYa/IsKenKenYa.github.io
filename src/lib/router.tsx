@@ -143,15 +143,29 @@ interface LocationState {
   seq: number;
 }
 
-export function RouterProvider({ children }: { children: ReactNode }) {
+export function RouterProvider({
+  children,
+  initialPath,
+}: {
+  children: ReactNode;
+  initialPath?: string;
+}) {
   const [loc, setLoc] = useState<LocationState>(() => ({
-    pathname: typeof window !== 'undefined' ? window.location.pathname : '/',
-    hash: typeof window !== 'undefined' ? window.location.hash : '',
+    pathname: normalizePath(
+      initialPath ?? (typeof window !== 'undefined' ? window.location.pathname : '/'),
+    ),
+    hash: '',
     navType: 'init',
     seq: 0,
   }));
 
   useEffect(() => {
+    if (window.location.hash) {
+      setLoc((prev) => ({
+        ...prev,
+        hash: window.location.hash,
+      }));
+    }
     const onPop = () =>
       setLoc((prev) => ({
         pathname: window.location.pathname,

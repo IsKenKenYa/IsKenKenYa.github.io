@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   type ComponentPropsWithoutRef,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
   type ReactElement,
   type ReactNode,
@@ -640,35 +641,78 @@ function PlainGlassSelect(props: GlassSelectProps) {
     disabled,
     className = '',
   } = props;
-  const selectId = useId();
+  const labelId = useId();
+  const [open, setOpen] = useState(false);
   const [internal, setInternal] = useState<string>(defaultValue ?? '');
+  const wrapRef = useRef<HTMLDivElement>(null);
   const current = value !== undefined ? (value ?? '') : internal;
+  const selectedOpt = options.find((o) => o.value === current);
+
+  useDismissOutside(wrapRef, open, () => setOpen(false));
+
+  const choose = (next: string) => {
+    if (value === undefined) setInternal(next);
+    onValueChange?.(next);
+    setOpen(false);
+  };
+
+  const enabledOptions = options.filter((o) => !o.disabled);
+
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLElement>) => {
+    if (disabled) return;
+    if (e.key === 'Escape' && open) {
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+      return;
+    }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (enabledOptions.length === 0) return;
+      const curIdx = enabledOptions.findIndex((o) => o.value === current);
+      let nextIdx = curIdx;
+      if (e.key === 'ArrowDown') nextIdx = curIdx < 0 ? 0 : (curIdx + 1) % enabledOptions.length;
+      else if (e.key === 'ArrowUp')
+        nextIdx = curIdx <= 0 ? enabledOptions.length - 1 : curIdx - 1;
+      else if (e.key === 'Home') nextIdx = 0;
+      else if (e.key === 'End') nextIdx = enabledOptions.length - 1;
+      const picked = enabledOptions[nextIdx];
+      if (picked) {
+        if (value === undefined) setInternal(picked.value);
+        onValueChange?.(picked.value);
+      }
+      return;
+    }
+    if ((e.key === 'Enter' || e.key === ' ') && open) {
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+    }
+  };
+
   return (
-    <div className={`inline-flex flex-col gap-1 ${className}`}>
+    <div
+      ref={wrapRef}
+      onKeyDown={handleKeyDown}
+      className={`relative inline-flex flex-col gap-1 ${className}`}
+    >
       {label && (
-        <label htmlFor={selectId} className="px-1 text-xs font-medium opacity-75">
+        <span id={labelId} className="px-1 text-xs font-medium opacity-75">
           {label}
-        </label>
+        </span>
       )}
-      <div className="relative flex items-center">
-        <select
-          id={selectId}
-          disabled={disabled}
-          value={current}
-          onChange={(e) => {
-            const next = e.target.value || null;
-            if (value === undefined) setInternal(next ?? '');
-            onValueChange?.(next);
-          }}
-          className="plain-glass-control h-10 w-full min-w-52 cursor-pointer appearance-none rounded-full py-0 pr-9 pl-4 text-sm leading-none font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[#3291FF]"
-        >
-          {!current && <option value="">{placeholder}</option>}
-          {options.map((opt) => (
-            <option key={opt.value} value={opt.value} disabled={opt.disabled}>
-              {typeof opt.label === 'string' ? opt.label : opt.value}
-            </option>
-          ))}
-        </select>
+      <button
+        type="button"
+        role="combobox"
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-labelledby={label ? labelId : undefined}
+        onClick={() => !disabled && setOpen((v) => !v)}
+        className="plain-glass-control inline-flex h-10 w-full min-w-52 cursor-pointer items-center justify-between gap-2 rounded-full px-4 text-left text-sm font-semibold outline-none transition hover:brightness-95 focus-visible:ring-2 focus-visible:ring-[#3291FF] disabled:opacity-40"
+      >
+        <span className="min-w-0 truncate">{selectedOpt ? selectedOpt.label : placeholder}</span>
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
@@ -677,11 +721,38 @@ function PlainGlassSelect(props: GlassSelectProps) {
           strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="pointer-events-none absolute right-3.5 size-4 opacity-70"
+          className={`size-4 shrink-0 opacity-70 transition-transform ${open ? 'rotate-180' : ''}`}
         >
           <path d="m6 9 6 6 6-6" />
         </svg>
-      </div>
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          aria-labelledby={label ? labelId : undefined}
+          className="plain-glass-popup absolute top-full right-0 left-0 z-50 mt-2 max-h-64 overflow-y-auto rounded-[20px] p-1.5 shadow-xl"
+        >
+          {options.map((opt) => {
+            const active = opt.value === current;
+            return (
+              <li key={opt.value} role="option" aria-selected={active}>
+                <button
+                  type="button"
+                  disabled={opt.disabled}
+                  onClick={() => choose(opt.value)}
+                  className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-[14px] px-3 py-2 text-left text-sm font-medium transition hover:bg-current/10 disabled:opacity-40 ${
+                    active ? 'bg-current/12 font-semibold' : ''
+                  }`}
+                >
+                  <span className="truncate">{opt.label}</span>
+                  {active && <span aria-hidden="true" className="text-xs opacity-80">✓</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

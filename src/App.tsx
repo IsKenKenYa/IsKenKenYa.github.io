@@ -1,12 +1,13 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ComponentType } from 'react';
 import { resume, type Project } from './data/resume';
-import { langCode } from './i18n/ui';
+import { langCode, type Lang } from './i18n/ui';
 import { useTranslations } from './i18n/utils';
 import { Link, RouterProvider, useRouter } from './lib/router';
 import type { CommandItem } from './components/CommandPalette';
 import { GlassButton } from './components/GlassUI';
 import HudDecorationsReact from './components/HudDecorationsReact';
 import LandingView from './components/LandingView';
+import type { LandingWorksProps } from './components/LandingWorks';
 import LazyGlassToaster from './components/LazyGlassToaster';
 import ScrollEnhancements from './components/ScrollEnhancements';
 import { SiteGlassHeader } from './components/SiteGlassChrome';
@@ -16,10 +17,26 @@ import { ensureFiraCode, THEME_IDS, type ThemeId } from './components/ThemeToggl
 import type { TvChannel } from './components/TvWorld';
 
 const CommandPalette = lazy(() => import('./components/CommandPalette'));
-const ResumeView = lazy(() => import('./components/ResumeView'));
-const ProjectDetailView = lazy(() => import('./components/ProjectDetailView'));
-const ResumeGameWorld = lazy(() => import('./components/ResumeGameWorld'));
-const TvWorld = lazy(() => import('./components/TvWorld'));
+const LazyResumeView = lazy(() => import('./components/ResumeView'));
+const LazyProjectDetailView = lazy(() => import('./components/ProjectDetailView'));
+const LazyResumeGameWorld = lazy(() => import('./components/ResumeGameWorld'));
+const LazyTvWorld = lazy(() => import('./components/TvWorld'));
+
+export interface PreloadedRouteComponents {
+  LandingWorks?: ComponentType<LandingWorksProps>;
+  ResumeView?: ComponentType<{ lang: Lang; projectPrefix: string }>;
+  ProjectDetailView?: ComponentType<{ project: Project; lang: Lang; resumeUrl: string }>;
+  ResumeGameWorld?: ComponentType<{ lang: Lang; homeUrl: string; resumeUrl: string; tvUrl: string }>;
+  TvWorld?: ComponentType<{
+    lang: Lang;
+    channels: TvChannel[];
+    homeUrl: string;
+    playUrl: string;
+    resumeUrl: string;
+  }>;
+}
+
+const COPYRIGHT_YEAR = 2026;
 
 const TV_ACCENTS: Record<string, string> = {
   woowuagent: '#f59e0b',
@@ -40,7 +57,7 @@ const THEME_KEY = {
   'code-dark': 'codeDark',
 } as const satisfies Record<ThemeId, string>;
 
-function AppShell() {
+function AppShell({ preloaded }: { preloaded?: PreloadedRouteComponents }) {
   const { route } = useRouter();
   const { lang, world, slug, altUrl, homeUrl, resumeUrl, playUrl, tvUrl, projectPrefix } = route;
   const t = useTranslations(lang);
@@ -255,6 +272,11 @@ function AppShell() {
   const isDarkStage = world === 'play' || world === 'tv';
   const altCode = lang === 'zh' ? langCode.en : langCode.zh;
 
+  const ResumePageView = preloaded?.ResumeView ?? LazyResumeView;
+  const ProjectPageView = preloaded?.ProjectDetailView ?? LazyProjectDetailView;
+  const GameWorldView = preloaded?.ResumeGameWorld ?? LazyResumeGameWorld;
+  const TvWorldView = preloaded?.TvWorld ?? LazyTvWorld;
+
   return (
     <div
       className={`flex min-h-dvh flex-col antialiased ${
@@ -314,38 +336,58 @@ function AppShell() {
             playUrl={playUrl}
             tvUrl={tvUrl}
             projectPrefix={projectPrefix}
+            preloadedWorks={preloaded?.LandingWorks}
           />
         )}
 
-        {world === 'resume' && (
-          <Suspense fallback={<div className="min-h-[60vh]" />}>
-            <ResumeView lang={lang} projectPrefix={projectPrefix} />
-          </Suspense>
-        )}
+        {world === 'resume' &&
+          (preloaded?.ResumeView ? (
+            <ResumePageView lang={lang} projectPrefix={projectPrefix} />
+          ) : (
+            <Suspense fallback={<div className="min-h-[60vh]" />}>
+              <ResumePageView lang={lang} projectPrefix={projectPrefix} />
+            </Suspense>
+          ))}
 
-        {world === 'project' && activeProject && (
-          <Suspense fallback={<div className="min-h-[60vh]" />}>
-            <ProjectDetailView project={activeProject} lang={lang} resumeUrl={resumeUrl} />
-          </Suspense>
-        )}
+        {world === 'project' &&
+          activeProject &&
+          (preloaded?.ProjectDetailView ? (
+            <ProjectPageView project={activeProject} lang={lang} resumeUrl={resumeUrl} />
+          ) : (
+            <Suspense fallback={<div className="min-h-[60vh]" />}>
+              <ProjectPageView project={activeProject} lang={lang} resumeUrl={resumeUrl} />
+            </Suspense>
+          ))}
 
-        {world === 'play' && (
-          <Suspense fallback={<div className="min-h-dvh bg-[#040814]" />}>
-            <ResumeGameWorld lang={lang} homeUrl={homeUrl} resumeUrl={resumeUrl} tvUrl={tvUrl} />
-          </Suspense>
-        )}
+        {world === 'play' &&
+          (preloaded?.ResumeGameWorld ? (
+            <GameWorldView lang={lang} homeUrl={homeUrl} resumeUrl={resumeUrl} tvUrl={tvUrl} />
+          ) : (
+            <Suspense fallback={<div className="min-h-dvh bg-[#040814]" />}>
+              <GameWorldView lang={lang} homeUrl={homeUrl} resumeUrl={resumeUrl} tvUrl={tvUrl} />
+            </Suspense>
+          ))}
 
-        {world === 'tv' && (
-          <Suspense fallback={<div className="min-h-dvh bg-[#04060b]" />}>
-            <TvWorld
+        {world === 'tv' &&
+          (preloaded?.TvWorld ? (
+            <TvWorldView
               lang={lang}
               channels={tvChannels}
               homeUrl={homeUrl}
               playUrl={playUrl}
               resumeUrl={resumeUrl}
             />
-          </Suspense>
-        )}
+          ) : (
+            <Suspense fallback={<div className="min-h-dvh bg-[#04060b]" />}>
+              <TvWorldView
+                lang={lang}
+                channels={tvChannels}
+                homeUrl={homeUrl}
+                playUrl={playUrl}
+                resumeUrl={resumeUrl}
+              />
+            </Suspense>
+          ))}
 
         {(world === 'notFound' || (world === 'project' && !activeProject)) && (
           <div className="mx-auto max-w-lg rounded-2xl border border-line bg-card p-8 text-center">
@@ -391,7 +433,7 @@ function AppShell() {
           }`}
         >
           <p>
-            © {new Date().getFullYear()} {profile.name[lang]} · React 19 + Liquid Glass
+            © {COPYRIGHT_YEAR} {profile.name[lang]} · React 19 + Liquid Glass
           </p>
           <div className="flex flex-wrap items-center gap-4">
             <a href="/llms.txt" className="font-mono transition hover:text-accent">
@@ -423,10 +465,16 @@ function AppShell() {
   );
 }
 
-export default function App() {
+export default function App({
+  initialPath,
+  preloaded,
+}: {
+  initialPath?: string;
+  preloaded?: PreloadedRouteComponents;
+} = {}) {
   return (
-    <RouterProvider>
-      <AppShell />
+    <RouterProvider initialPath={initialPath}>
+      <AppShell preloaded={preloaded} />
     </RouterProvider>
   );
 }

@@ -122,7 +122,8 @@ export default function LandingHero({
 }: Props) {
   const [cardSurface, setCardSurface] = useState<LandingCardSurface>('frosted');
   const liquidActive = useIsLiquidGlassTheme();
-  const [glassSelected, setGlassSelected] = useState<boolean>(() => isLiquidGlassTheme());
+  // 首次渲染固定 false 以与构建期预渲染 HTML 严格一致，随后在 effect 中同步主题状态
+  const [glassSelected, setGlassSelected] = useState<boolean>(false);
   const [webglReady, setWebglReady] = useState(true);
 
   useEffect(() => {
