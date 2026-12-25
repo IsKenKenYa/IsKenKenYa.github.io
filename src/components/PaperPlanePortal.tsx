@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Lang } from '../i18n/ui';
+import { useIsLiquidGlassTheme } from '../lib/liquid-glass-theme';
 import { Link, useRouter } from '../lib/router';
-import { Switch } from './liquid-glass/controls/Switch';
-import { GlassActionButton } from './liquid-glass/glass-action-button';
-import { GlassButton } from './liquid-glass/glass-button';
-import { GlassCard } from './liquid-glass/glass-card';
-import { GlassSlideToConfirm } from './liquid-glass/glass-slide-to-confirm';
-import { sweepFrom, sweepPage } from './liquid-glass/glass-sweep';
+import { GlassButton, GlassCard } from './GlassUI';
+
+type PortalExtrasModule = typeof import('./PortalLiquidExtras');
 
 interface Props {
   lang: Lang;
@@ -24,6 +22,8 @@ const WARP_COLORS = ['#0b3fb8', '#0284c7', '#38bdf8', '#e0f2fe'];
  */
 export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
   const { navigate } = useRouter();
+  const isGlass = useIsLiquidGlassTheme();
+  const [extras, setExtras] = useState<PortalExtrasModule | null>(null);
   const orbRef = useRef<HTMLDivElement>(null);
   const vortexCanvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -35,29 +35,44 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
   const enteringRef = useRef(false);
   const pullingRef = useRef(false);
 
+  useEffect(() => {
+    if (!isGlass) {
+      setExtras(null);
+      return;
+    }
+    let cancelled = false;
+    void import('./PortalLiquidExtras').then((mod) => {
+      if (!cancelled) setExtras(mod);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isGlass]);
+
   const launchToWorld = useCallback(
     (targetUrl: string, originEl?: Element | null) => {
       if (enteringRef.current) return;
       enteringRef.current = true;
 
-      const played = originEl
-        ? sweepPage({
-            ...sweepFrom(originEl),
-            from: 'center',
-            colors: WARP_COLORS,
-            work: Promise.resolve(),
-            change: () => {
-              flushSync(() => navigate(targetUrl));
-            },
-          })
-        : false;
+      const played =
+        originEl && extras
+          ? extras.sweepPage({
+              ...extras.sweepFrom(originEl),
+              from: 'center',
+              colors: WARP_COLORS,
+              work: Promise.resolve(),
+              change: () => {
+                flushSync(() => navigate(targetUrl));
+              },
+            })
+          : false;
 
       if (!played) {
         setWarping(true);
         window.setTimeout(() => navigate(targetUrl), 320);
       }
     },
-    [navigate],
+    [extras, navigate],
   );
 
   useEffect(() => {
@@ -263,8 +278,6 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
             />
             <GlassCard
               live={portalVisible}
-              backdrop="#portal"
-              adaptive={false}
               surface="clear"
               tintColor={orbPulling ? '#38bdf855' : '#bae6fd26'}
               role="button"
@@ -277,7 +290,7 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
                   launchToWorld(playUrl, orbRef.current);
                 }
               }}
-              className={`group relative flex size-44 cursor-pointer flex-col items-center justify-center rounded-full text-center transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-105 active:scale-95 sm:size-52 ${
+              className={`group relative flex size-44 cursor-pointer flex-col items-center justify-center rounded-full border border-white/25 bg-white/10 text-center text-white backdrop-blur-md transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-105 active:scale-95 sm:size-52 ${
                 orbPulling ? 'scale-110' : ''
               }`}
             >
@@ -310,46 +323,69 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
           </div>
 
           <div className="mt-9 flex w-full max-w-md flex-col items-center gap-4">
-            <GlassSlideToConfirm
-              size="lg"
-              shimmer={false}
-              fillClassName="bg-sky-500 text-white"
-              pendingLabel={lang === 'zh' ? '正在启动时空跃迁' : 'Launching Warp'}
-              successLabel={lang === 'zh' ? '已进入游戏世界' : 'Entering World'}
-              onConfirm={() =>
-                new Promise<void>((resolve) => {
-                  resolve();
-                  window.setTimeout(() => {
-                    navigate(playUrl);
-                  }, 320);
-                })
-              }
-            >
-              {lang === 'zh' ? '向右滑动 · 启动游戏世界' : 'Slide to Enter Play World'}
-            </GlassSlideToConfirm>
-
-            <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
-              <GlassActionButton
+            {extras ? (
+              <extras.GlassSlideToConfirm
                 size="lg"
-                material="tinted"
-                className="bg-emerald-600 text-white"
-                pendingLabel={lang === 'zh' ? '正在调频' : 'Tuning'}
-                successLabel={lang === 'zh' ? '已切台' : 'Tuned'}
-                onAction={() =>
+                shimmer={false}
+                fillClassName="bg-sky-500 text-white"
+                pendingLabel={lang === 'zh' ? '正在启动时空跃迁' : 'Launching Warp'}
+                successLabel={lang === 'zh' ? '已进入游戏世界' : 'Entering World'}
+                onConfirm={() =>
                   new Promise<void>((resolve) => {
+                    resolve();
                     window.setTimeout(() => {
-                      resolve();
-                      window.setTimeout(() => {
-                        navigate(tvUrl);
-                      }, 280);
-                    }, 220);
+                      navigate(playUrl);
+                    }, 320);
                   })
                 }
               >
-                {lang === 'zh' ? '进入满屏电视机世界' : 'Enter CRT TV World'}
-              </GlassActionButton>
+                {lang === 'zh' ? '向右滑动 · 启动游戏世界' : 'Slide to Enter Play World'}
+              </extras.GlassSlideToConfirm>
+            ) : (
+              <button
+                type="button"
+                onClick={() => launchToWorld(playUrl, orbRef.current)}
+                className="inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-full bg-sky-500 px-6 text-sm font-semibold text-white shadow-lg transition hover:bg-sky-400"
+              >
+                {lang === 'zh' ? '启动游戏世界 · 跑酷大富翁' : 'Enter Play World'}
+              </button>
+            )}
 
-              <GlassButton asChild size="lg" surface="liquid">
+            <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
+              {extras ? (
+                <extras.GlassActionButton
+                  size="lg"
+                  material="tinted"
+                  className="bg-emerald-600 text-white"
+                  pendingLabel={lang === 'zh' ? '正在调频' : 'Tuning'}
+                  successLabel={lang === 'zh' ? '已切台' : 'Tuned'}
+                  onAction={() =>
+                    new Promise<void>((resolve) => {
+                      window.setTimeout(() => {
+                        resolve();
+                        window.setTimeout(() => {
+                          navigate(tvUrl);
+                        }, 280);
+                      }, 220);
+                    })
+                  }
+                >
+                  {lang === 'zh' ? '进入满屏电视机世界' : 'Enter CRT TV World'}
+                </extras.GlassActionButton>
+              ) : (
+                <GlassButton
+                  asChild
+                  size="lg"
+                  material="tinted"
+                  className="bg-emerald-600 text-white"
+                >
+                  <Link href={tvUrl}>
+                    {lang === 'zh' ? '进入满屏电视机世界' : 'Enter CRT TV World'}
+                  </Link>
+                </GlassButton>
+              )}
+
+              <GlassButton asChild size="lg">
                 <Link href={playUrl}>
                   {lang === 'zh' ? '直接起飞跑酷' : 'Launch Parkour'}
                 </Link>
@@ -358,14 +394,26 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
           </div>
 
           <div className="mt-7 flex items-center justify-center rounded-full border border-white/15 bg-black/65 px-4 py-2">
-            <Switch
-              theme="dark"
-              size="sm"
-              color="#38bdf8"
-              checked={planeEnabled}
-              onChange={togglePlane}
-              label={lang === 'zh' ? '纸飞机跟随鼠标' : 'Paper Plane Cursor'}
-            />
+            {extras ? (
+              <extras.Switch
+                theme="dark"
+                size="sm"
+                color="#38bdf8"
+                checked={planeEnabled}
+                onChange={togglePlane}
+                label={lang === 'zh' ? '纸飞机跟随鼠标' : 'Paper Plane Cursor'}
+              />
+            ) : (
+              <label className="inline-flex cursor-pointer items-center gap-2.5 text-xs font-medium text-white/90">
+                <input
+                  type="checkbox"
+                  checked={planeEnabled}
+                  onChange={(e) => togglePlane(e.target.checked)}
+                  className="h-4 w-4 accent-sky-400"
+                />
+                <span>{lang === 'zh' ? '纸飞机跟随鼠标' : 'Paper Plane Cursor'}</span>
+              </label>
+            )}
           </div>
         </div>
       </section>

@@ -41,7 +41,7 @@ import { useEffect, useRef, type ComponentProps, type CSSProperties, type ReactN
 
 import { drawAround, drawDom } from './dom-snapshot'
 import { getGlassEngine, rgbCss, surfaceColorOf, type GlassView, type Rgb } from './engine'
-import { GlassLayer, stretchGlass, useLiquidGlassEnabled, type GlassOptics } from './glass-layer'
+import { GlassLayer, stretchGlass, type GlassOptics } from './glass-layer'
 import { paintOptions } from './glass-lens'
 import { DEFAULT_SURFACE, faceOf, useGlassSurface, type GlassSurface } from './glass-surface'
 import { TAB_BAR, createTabBarMotion, type TabBarFrame, type TabBarSize } from './glass-tab-bar-motion'
@@ -105,14 +105,13 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
   const selectRef = useRef<((i: number) => void) | null>(null)
   const liveRef = useRef(live)
   liveRef.current = live
-  const liquidActive = useLiquidGlassEnabled()
 
   useEffect(() => {
     const host = hostRef.current
     const pill = pillRef.current
     const canvas = canvasRef.current
     const ctx = canvas?.getContext('2d')
-    const engine = liquidActive ? getGlassEngine() : null
+    const engine = getGlassEngine()
     if (!host || !pill || !canvas || !ctx || !engine) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -457,7 +456,7 @@ function useTabBar(hostRef: RefObject<HTMLDivElement | null>, pillRef: RefObject
       removeEventListener('scroll', onScroll, { capture: true })
       selectRef.current = null
     }
-  }, [hostRef, pillRef, canvasRef, count, lensGlass, liquidActive])
+  }, [hostRef, pillRef, canvasRef, count, lensGlass])
 
   useEffect(() => {
     selectRef.current?.(index)
@@ -477,7 +476,7 @@ function Bar<T extends string>({ items, value, surface, lens, tint, blur, optics
       ref={host}
       aria-label={label}
       data-glass-host=""
-      className="group/tabbar relative isolate flex h-[62px] w-full touch-pan-y rounded-full bg-white/80 text-neutral-900 ring-1 ring-black/10 backdrop-blur-md ring-inset select-none [-webkit-tap-highlight-color:transparent] dark:bg-neutral-900/80 dark:text-white dark:ring-white/15 data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
+      className="relative isolate flex h-[62px] w-full touch-pan-y rounded-full bg-white/70 text-neutral-900 ring-1 ring-black/10 backdrop-blur-md ring-inset select-none [-webkit-tap-highlight-color:transparent] dark:bg-neutral-900/70 dark:text-white dark:ring-white/15 data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
       style={{ padding: `4px ${ROW_IN}px` }}
     >
       {/* The glass layer must be the host's first child. */}
@@ -487,7 +486,7 @@ function Bar<T extends string>({ items, value, surface, lens, tint, blur, optics
         ref={pill}
         aria-hidden
         data-glass-highlight=""
-        className={`pointer-events-none absolute inset-y-1 w-[var(--tab-bar-pill)] rounded-full bg-black/[0.08] text-[color:var(--tab-bar-accent,#0055b3)] ${glass !== 'liquid' ? 'dark:bg-white/[0.16]' : 'dark:bg-white/[0.14]'} dark:text-[color:var(--tab-bar-accent-dark,var(--tab-bar-accent,#7ac0ff))] group-data-[glass-tone=dark]/tabbar:bg-white/[0.14] group-data-[glass-tone=dark]/tabbar:text-[color:var(--tab-bar-accent-dark,#7ac0ff)] group-data-[glass-tone=light]/tabbar:bg-black/[0.08] group-data-[glass-tone=light]/tabbar:text-[color:var(--tab-bar-accent,#0055b3)] ${index < 0 ? 'hidden' : ''}`}
+        className={`pointer-events-none absolute inset-y-1 w-[var(--tab-bar-pill)] rounded-full bg-black/[0.075] text-[color:var(--tab-bar-accent,#0055b3)] ${glass !== 'liquid' ? 'dark:bg-black/[0.34]' : 'dark:bg-white/[0.12]'} dark:text-[color:var(--tab-bar-accent,#7ac0ff)] ${index < 0 ? 'hidden' : ''}`}
         style={{ insetInlineStart: `calc(${ROW_IN - PILL_OVER}px + ${Math.max(0, index)} * ${column})`, ['--tab-bar-pill' as string]: `calc(${column} + ${2 * PILL_OVER}px)` }}
       />
       {items.map((item) => (
@@ -496,9 +495,7 @@ function Bar<T extends string>({ items, value, surface, lens, tint, blur, optics
           value={item.value}
           disabled={item.disabled}
           className={`relative flex min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-px rounded-full px-0.5 pt-px text-[10px] leading-3 font-semibold tracking-[.01em] outline-none focus-visible:ring-2 [[data-glass-pointed]_&]:ring-0 focus-visible:ring-[#3291FF] focus-visible:ring-inset data-disabled:cursor-default data-disabled:opacity-40 ${
-            item.value === value
-              ? 'text-[color:var(--tab-bar-accent,#0055b3)] dark:text-[color:var(--tab-bar-accent-dark,var(--tab-bar-accent,#7ac0ff))] group-data-[glass-tone=dark]/tabbar:text-[color:var(--tab-bar-accent-dark,#7ac0ff)] group-data-[glass-tone=light]/tabbar:text-[color:var(--tab-bar-accent,#0055b3)] [[data-glass-moving]_&]:text-inherit'
-              : ''
+            item.value === value ? 'text-[color:var(--tab-bar-accent,#0055b3)] dark:text-[color:var(--tab-bar-accent,#7ac0ff)] [[data-glass-moving]_&]:text-inherit' : ''
           }`}
         >
           <span aria-hidden className="grid size-7 shrink-0 place-items-center [&>*]:size-full">

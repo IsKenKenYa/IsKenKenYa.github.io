@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { GlassCard } from './liquid-glass/glass-card';
-import { GlassTabs } from './liquid-glass/glass-tabs';
+import { GlassCard, GlassTabs } from './GlassUI';
 
 export type LensId = 'all' | 'ai' | 'fullstack' | 'native';
 export type DensityId = 'full' | 'brief';
@@ -52,7 +51,6 @@ export default function ViewControls({ labels }: Props) {
   return (
     <div data-glass-skip="" className="z-10 mb-8 sm:sticky sm:top-[4.75rem] print:hidden">
       <GlassCard
-        adaptive={false}
         surface="frosted"
         className="flex flex-col gap-3 rounded-3xl p-3 sm:flex-row sm:items-center sm:justify-between"
       >

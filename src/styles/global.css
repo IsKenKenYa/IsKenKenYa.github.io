@@ -405,14 +405,21 @@ dialog::backdrop {
   box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
-/* 首页固定必应壁纸在默认纯净毛玻璃（clean）与 WebGL2 液态玻璃（glass）主题下均展示 */
-.hero-wallpaper {
-  display: none;
-}
-
-[data-theme='clean'] .hero-wallpaper,
-[data-theme='glass'] .hero-wallpaper {
-  display: block;
+/* 首页固定必应每日壁纸（纯净毛玻璃 clean 与 WebGL2 液态玻璃 glass 共享，原版 dom-snapshot 原生捕获 fixed 背景实现实时折射） */
+[data-theme='clean'] .landing-over-wallpaper,
+[data-theme='glass'] .landing-over-wallpaper {
+  background-color: transparent;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(15, 23, 42, 0.32) 0%,
+      rgba(15, 23, 42, 0.14) 44%,
+      rgba(15, 23, 42, 0.32) 100%
+    ),
+    url('/wallpaper/today-1920.webp');
+  background-size: cover, cover;
+  background-position: center, center;
+  background-attachment: fixed, fixed;
 }
 
 .hero-surface {
@@ -440,6 +447,9 @@ dialog::backdrop {
 
 :is([data-theme='clean'], [data-theme='glass']) .hero-copy {
   color: #ffffff;
+}
+
+:is([data-theme='clean'], [data-theme='glass']) .hero-copy > :is(h1, p, ul) {
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.38);
 }
 
@@ -464,14 +474,6 @@ dialog::backdrop {
   color: #7dd3fc;
 }
 
-/* 首页液态玻璃主题下：壁纸视觉为深色夜景/森林，向液态玻璃组件提供真实深底上下文以启用苹果通透深色玻璃与亮白文字 */
-[data-theme='glass'] [data-wallpaper-stage] {
-  color-scheme: dark;
-  background-color: #0a101c;
-  --tab-bar-accent: #7dd3fc;
-  --tab-bar-accent-dark: #7dd3fc;
-}
-
 [data-glass-tone='dark'] {
   color-scheme: dark;
 }
@@ -481,62 +483,95 @@ dialog::backdrop {
   scrollbar-color: color-mix(in srgb, currentColor 28%, transparent) transparent;
 }
 
-[data-theme='glass'] .landing-over-wallpaper {
-  --accent: #7dd3fc;
-  --accent-soft: rgba(125, 211, 252, 0.16);
+/* ============================================================
+ *  非 WebGL2 主题下的轻量外观（默认 clean 为纯 CSS 磨砂毛玻璃，
+ *  其余 5 套平面主题跟随自身配色，完全不干扰原版 glass 主题渲染）
+ * ============================================================ */
+.plain-glass-card {
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  color: var(--fg);
 }
 
-/* 默认纯净毛玻璃模式（clean）：零 WebGL2 开销，纯 GPU 合成通透毛玻璃卡片悬浮于固定壁纸之上 */
-[data-theme='clean'] .landing-over-wallpaper [data-glass-host]:not([data-glass-ready]):not([data-glass-host] [data-glass-host]):not(.bg-sky-600):not(.bg-slate-900):not(.bg-emerald-600):not([class*='bg-neutral-']) {
-  background-color: rgba(255, 255, 255, 0.72);
+.plain-glass-control {
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  color: var(--fg);
+  box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.14);
+}
+
+.plain-glass-tabs {
+  background-color: color-mix(in srgb, var(--fg) 8%, transparent);
+  color: var(--fg);
+}
+
+.plain-glass-tab-active {
+  background-color: var(--card);
+  color: var(--fg);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+}
+
+.plain-glass-popup,
+.plain-glass-dialog {
+  background-color: color-mix(in srgb, var(--card) 96%, transparent);
+  border: 1px solid var(--line);
+  color: var(--fg);
+}
+
+/* 默认纯净毛玻璃（clean）：零 WebGL2 开销，纯 GPU 合成通透毛玻璃 */
+[data-theme='clean'] .plain-glass-card,
+[data-theme='clean'] .plain-glass-control {
+  background-color: rgba(255, 255, 255, 0.74);
   -webkit-backdrop-filter: blur(18px) saturate(175%);
   backdrop-filter: blur(18px) saturate(175%);
-  border-color: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.7);
   box-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.88),
-    0 12px 32px -12px rgba(15, 23, 42, 0.28);
+    0 12px 32px -12px rgba(15, 23, 42, 0.24);
   color: #0f172a;
 }
 
-/* 非 WebGL2 主题下的弹出菜单与卡片色彩统一（保留 data-theme='glass' 原生 WebGL2 渲染与暗色舞台独立外观） */
-[data-theme='dark'] [data-glass-popup][data-glass-off] {
-  background: rgba(21, 24, 27, 0.92);
-  border-color: rgba(255, 255, 255, 0.14);
-  color: var(--fg);
+[data-theme='clean'] .plain-glass-tabs {
+  background-color: rgba(255, 255, 255, 0.56);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  color: #0f172a;
 }
 
-[data-theme='code-dark'] [data-glass-popup][data-glass-off] {
-  background: rgba(17, 19, 17, 0.94);
-  border-color: rgba(0, 255, 65, 0.26);
-  color: var(--fg);
+[data-theme='clean'] .plain-glass-tab-active {
+  background-color: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
 }
 
-[data-theme='code-light'] [data-glass-popup][data-glass-off] {
-  background: rgba(255, 255, 255, 0.94);
-  border-color: var(--line);
-  color: var(--fg);
+[data-theme='clean'] .plain-glass-popup,
+[data-theme='clean'] .plain-glass-dialog {
+  background-color: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  color: #0f172a;
 }
 
-[data-theme='paper'] [data-glass-popup][data-glass-off] {
-  background: rgba(251, 248, 241, 0.96);
-  border-color: var(--line);
-  color: var(--fg);
+/* 暗色舞台（/play/、/tv/ 与传送门）在非 WebGL2 主题下保持深色控件可读性 */
+[data-dark-stage] .plain-glass-control,
+[data-dark-stage] .plain-glass-card {
+  background-color: rgba(15, 23, 42, 0.76);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
 }
 
-[data-theme='brutal'] [data-glass-popup][data-glass-off] {
-  background: #ffffff;
-  border: 2px solid #111111;
-  box-shadow: 4px 4px 0 0 #111111;
-  color: #111111;
+[data-dark-stage] .plain-glass-popup,
+[data-dark-stage] .plain-glass-dialog {
+  background-color: rgba(15, 23, 42, 0.94);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
 }
 
-:is([data-theme='dark'], [data-theme='code-dark'], [data-theme='code-light'], [data-theme='paper']) [data-glass-host]:not([data-glass-ready]):not([data-dark-stage] *):not([data-dark-stage]):not([data-glass-host] [data-glass-host]):not([role='radiogroup']):not(.bg-sky-600):not(.bg-slate-900):not(.bg-emerald-600):not([class*='bg-neutral-']) {
-  background-color: var(--card);
-  border-color: var(--line);
-  color: var(--fg);
-}
-
-[data-theme='brutal'] [data-glass-host]:not([data-glass-ready]):not([data-dark-stage] *):not([data-dark-stage]):not([data-glass-host] [data-glass-host]):not([role='radiogroup']):not(.bg-sky-600):not(.bg-slate-900):not(.bg-emerald-600):not([class*='bg-neutral-']) {
+[data-theme='brutal'] .plain-glass-card,
+[data-theme='brutal'] .plain-glass-control,
+[data-theme='brutal'] .plain-glass-popup,
+[data-theme='brutal'] .plain-glass-dialog {
   background-color: #ffffff;
   border: 2px solid #111111;
   box-shadow: 4px 4px 0 0 #111111;
@@ -545,34 +580,12 @@ dialog::backdrop {
   backdrop-filter: none;
 }
 
-/* 非 WebGL2 主题下的模态对话框：提高不透明度防止底层深色梯度透字 */
-[data-theme='clean'] [data-glass-dialog]:not([data-glass-ready]):not([data-dark-stage]) {
-  background-color: rgba(255, 255, 255, 0.94);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  backdrop-filter: blur(22px) saturate(160%);
-  border-color: rgba(15, 23, 42, 0.12);
-  color: #0f172a;
-}
-
-:is([data-theme='code-light'], [data-theme='paper']) [data-glass-dialog]:not([data-glass-ready]):not([data-dark-stage]) {
-  background-color: color-mix(in srgb, var(--card) 96%, transparent);
-  border-color: var(--line);
-  color: var(--fg);
-}
-
-:is([data-theme='dark'], [data-theme='code-dark']) [data-glass-dialog]:not([data-glass-ready]):not([data-dark-stage]) {
-  background-color: color-mix(in srgb, var(--card) 95%, transparent);
-  border-color: var(--line);
-  color: var(--fg);
-}
-
-[data-theme='brutal'] [data-glass-dialog]:not([data-glass-ready]):not([data-dark-stage]) {
-  background-color: #ffffff;
-  border: 2px solid #111111;
-  box-shadow: 6px 6px 0 0 #111111;
-  color: #111111;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+[data-theme='brutal'] [data-dark-stage] .plain-glass-control,
+[data-theme='brutal'] [data-dark-stage] .plain-glass-popup {
+  background-color: #0f172a;
+  border-color: #ffffff;
+  box-shadow: 4px 4px 0 0 #38bdf8;
+  color: #ffffff;
 }
 
 [data-theme='code-light'] .hero-surface,

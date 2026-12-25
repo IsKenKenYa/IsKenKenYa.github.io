@@ -3,7 +3,7 @@ import { notify } from '../lib/notify';
 import { useRouter } from '../lib/router';
 import { SvgIcon } from './SvgIcon';
 import { applyTheme, type ThemeId } from './ThemeToggle';
-import { GlassDialog, GlassDialogContent, GlassDialogTitle } from './liquid-glass/glass-dialog';
+import { GlassDialog, GlassDialogContent, GlassDialogTitle } from './GlassUI';
 
 export interface CommandItem {
   id: string;
@@ -166,11 +166,7 @@ export default function CommandPalette({
       )}
 
       <GlassDialog open={open} onOpenChange={setOpen}>
-        <GlassDialogContent
-          tint={0.48}
-          blur={10.5}
-          className="mt-[10vh] mb-auto w-[min(34rem,calc(100vw-2rem))] gap-0 rounded-[28px] !p-0 print:hidden"
-        >
+        <GlassDialogContent className="mt-[10vh] mb-auto w-[min(34rem,calc(100vw-2rem))] gap-0 !p-0 print:hidden">
           <GlassDialogTitle className="sr-only">{triggerLabel}</GlassDialogTitle>
 
           <div className="flex items-center gap-2.5 border-b border-current/12 px-4 py-3.5">

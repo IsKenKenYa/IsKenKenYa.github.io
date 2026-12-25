@@ -92,9 +92,9 @@ const DIM = 0.3
  * and is a little heavier at the rim, a bend that stays close to the edge, in the frame of a
  * frosted Card (`frame`): the light on its rim, the dark line outside it, and its corners.
  */
-const TINT = 0.5
-const BLUR = 10.5
-const PANE: GlassOptics = { frame: true, borderColor: '#000000', borderAlpha: 0, frostMix: 0.86, frostEdge: 1.15, bendDepth: 0.7, bendCurve: 12 }
+const TINT = 0.6
+const BLUR = 10.25
+const PANE: GlassOptics = { frame: true, borderColor: '#000000', borderAlpha: 0, frostMix: 0.89, frostEdge: 1.15, bendDepth: 0.7, bendCurve: 12 }
 const PANE_DARK = { tintColor: '#000000', borderColor: '#ffffff', borderAlpha: 0 }
 /**
  * The pane's way in and out. It only fades and grows about its own middle, so the page the glass
@@ -121,11 +121,10 @@ const ACTION =
  */
 const LOOK = {
   quiet: 'bg-current/10 hover:bg-current/15',
-  solid:
-    'bg-[#0088ff] text-white hover:brightness-95 dark:bg-[#0091ff] dark:hover:brightness-110 group-data-[glass-tone=dark]/glass:bg-[#0091ff] group-data-[glass-tone=dark]/glass:hover:brightness-110',
+  solid: 'bg-[#0088ff] text-white hover:brightness-95 group-data-[glass-tone=dark]/glass:bg-[#0091ff] group-data-[glass-tone=dark]/glass:hover:brightness-110',
   // The soft button's grey under red words (`current` would be red here): the pane's ink at 10%.
   destructive:
-    'bg-neutral-900/10 text-[#ff383c] hover:bg-neutral-900/15 dark:bg-white/10 dark:text-[#ff4245] dark:hover:bg-white/15 group-data-[glass-tone=dark]/glass:bg-white/10 group-data-[glass-tone=dark]/glass:text-[#ff4245] group-data-[glass-tone=dark]/glass:hover:bg-white/15 group-data-[glass-tone=light]/glass:bg-neutral-900/10 group-data-[glass-tone=light]/glass:text-[#ff383c] group-data-[glass-tone=light]/glass:hover:bg-neutral-900/15',
+    'bg-neutral-900/10 text-[#ff383c] hover:bg-neutral-900/15 group-data-[glass-tone=dark]/glass:bg-white/10 group-data-[glass-tone=dark]/glass:text-[#ff4245] group-data-[glass-tone=dark]/glass:hover:bg-white/15',
 }
 
 /** The parts the dialog is made of: a dialog's, or an alert dialog's. The glass is the same. */
@@ -211,7 +210,6 @@ export function GlassDialogContent({ children, className = '', dim = DIM, tint =
         }}
         render={
           <GlassCard
-            data-glass-dialog=""
             surface="liquid"
             tint={tint}
             blur={blur}

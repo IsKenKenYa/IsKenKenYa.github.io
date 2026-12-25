@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { resume } from '../data/resume';
-import wallpaperMeta from '../data/wallpaper.generated.json';
 import type { Lang } from '../i18n/ui';
 import { useTranslations } from '../i18n/utils';
 import LandingHero from './LandingHero';
@@ -78,17 +77,6 @@ export default function LandingView({
     };
   }, []);
 
-  // 进入或回到首页时通知 bilalgursen/liquid-glass 引擎立刻同步固定壁纸 GPU 纹理
-  useEffect(() => {
-    const sync = () => window.dispatchEvent(new Event('glass-wallpaper-ready'));
-    sync();
-    const id = window.setTimeout(sync, 120);
-    return () => {
-      window.clearTimeout(id);
-      window.dispatchEvent(new Event('glass-wallpaper-ready'));
-    };
-  }, []);
-
   const identityTags = useMemo(
     () =>
       lang === 'zh'
@@ -158,88 +146,41 @@ export default function LandingView({
   );
 
   return (
-    <>
-      {/* 同源构建期必应每日壁纸（z-[1] 位于 z-[2] 的 bilalgursen/liquid-glass 直出壁纸画布之下，0 第三方跳转延迟） */}
-      <div
-        aria-hidden="true"
-        data-glass-skip=""
-        className="hero-wallpaper pointer-events-none fixed inset-0 z-[1] overflow-hidden print:hidden"
-        style={{
-          backgroundColor: '#0f172a',
-          backgroundImage: `url("${wallpaperMeta.lqip}")`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      >
-        <picture>
-          <source
-            type="image/avif"
-            srcSet="/wallpaper/today-1280.avif 1280w, /wallpaper/today-1920.avif 1920w"
-            sizes="100vw"
-          />
-          <source
-            type="image/webp"
-            srcSet="/wallpaper/today-1280.webp 1280w, /wallpaper/today-1920.webp 1920w"
-            sizes="100vw"
-          />
-          <img
-            data-bing-wallpaper=""
-            src="/wallpaper/today-1280.webp"
-            alt=""
-            width={1920}
-            height={1080}
-            fetchPriority="high"
-            decoding="async"
-            onLoad={() => window.dispatchEvent(new Event('glass-wallpaper-ready'))}
-            className="h-full w-full object-cover"
-          />
-        </picture>
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(6,10,18,0.48) 0%, rgba(10,15,26,0.40) 50%, rgba(6,10,18,0.60) 100%)',
-          }}
-        />
-      </div>
+    <div className="landing-over-wallpaper relative overflow-x-clip">
+      <LandingHero
+        lang={lang}
+        name={profile.name[lang]}
+        role={profile.role[lang]}
+        openTo={profile.openTo[lang]}
+        intro={profile.intro[lang]}
+        location={profile.location[lang]}
+        graduation={profile.graduation[lang]}
+        email={profile.contacts.email}
+        githubUrl={profile.contacts.github}
+        resumeUrl={resumeUrl}
+        metrics={profile.metrics.map((m) => ({
+          value: m.value[lang],
+          label: m.label[lang],
+          detail: m.detail[lang],
+        }))}
+      />
 
-      {/* 第 1、2、3 屏内容层：位于 WebGL2 壁纸玻璃画布（z-[2]）之上平滑滚动 */}
-      <div className="landing-over-wallpaper relative z-10 overflow-x-clip">
-        <LandingHero
+      <Suspense fallback={<div className="min-h-[60vh]" />}>
+        <LandingWorks
           lang={lang}
-          name={profile.name[lang]}
-          role={profile.role[lang]}
-          openTo={profile.openTo[lang]}
-          intro={profile.intro[lang]}
-          location={profile.location[lang]}
-          graduation={profile.graduation[lang]}
           email={profile.contacts.email}
-          githubUrl={profile.contacts.github}
           resumeUrl={resumeUrl}
-          metrics={profile.metrics.map((m) => ({
-            value: m.value[lang],
-            label: m.label[lang],
-            detail: m.detail[lang],
-          }))}
+          openResumeLabel={t('landing.openResume')}
+          ctaTitle={t('landing.ctaTitle')}
+          ctaDesc={t('landing.ctaDesc')}
+          identityTags={identityTags}
+          works={works}
+          archiveWorks={archiveWorks}
+          milestones={milestones}
         />
+      </Suspense>
 
-        <Suspense fallback={<div className="min-h-[60vh]" />}>
-          <LandingWorks
-            lang={lang}
-            email={profile.contacts.email}
-            resumeUrl={resumeUrl}
-            openResumeLabel={t('landing.openResume')}
-            ctaTitle={t('landing.ctaTitle')}
-            ctaDesc={t('landing.ctaDesc')}
-            identityTags={identityTags}
-            works={works}
-            archiveWorks={archiveWorks}
-            milestones={milestones}
-          />
-        </Suspense>
-      </div>
-
-      {/* 第 4 屏：空闲挂载真实 bilalgursen/liquid-glass 水晶球传送门与纸飞机跟随层 */}
+      {/* 第 4 屏：空闲挂载水晶球传送门与纸飞机跟随层 */}
       <div className="relative z-10 mx-auto max-w-6xl px-4 pt-6 pb-20 sm:px-6">
         {deferredReady ? (
           <Suspense fallback={<div className="h-[460px]" />}>
@@ -255,6 +196,6 @@ export default function LandingView({
           <PaperPlaneCursor playUrl={playUrl} />
         </Suspense>
       )}
-    </>
+    </div>
   );
 }

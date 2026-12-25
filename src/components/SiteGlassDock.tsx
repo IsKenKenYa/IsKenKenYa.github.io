@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 import type { Lang } from '../i18n/ui';
 import { useRouter, type ActiveWorld } from '../lib/router';
-import { GlassTabBar } from './liquid-glass/glass-tab-bar';
+import { GlassTabBar } from './GlassUI';
 
 const ICON_SVG = {
   viewBox: '0 0 24 24',
@@ -119,10 +119,6 @@ export default function SiteGlassDock({
           aria-label={lang === 'zh' ? '主导航' : 'Primary Navigation'}
           value={currentTab}
           onValueChange={handleTabChange}
-          surface="liquid"
-          lens="liquid"
-          tint={0.28}
-          blur={3}
           items={items}
         />
       </div>

@@ -61,18 +61,21 @@
 import { Children, createContext, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 
 import { drawAround, drawDom } from './dom-snapshot'
-import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, getGlassWallpaperCanvas, lerp, mixRgb, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
-import { GlassStyles, useLiquidGlassEnabled, whenSettled, type GlassOptics } from './glass-layer'
+import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW_SMALL, QUICK, SPRINGS, TEMPO_CSS, clamp, getGlassEngine, lerp, mixRgb, rgbCss, smooth, stepSpring, surfaceColorOf, tempoOf, type GlassEngine, type GlassTempo, type GlassLens, type GlassView, type Rgb, type Spring } from './engine'
+import { GlassStyles, whenSettled, type GlassOptics } from './glass-layer'
 import { DEFAULT_SURFACE, FROSTED, faceOf, frameOf, useGlassSurface, type GlassSurface } from './glass-surface'
 
 const DESIGN_HEIGHT = 120
 /** The control is GlassButton's glass: its tint, no frost, its light and shadow. */
-const TINT = 0.3
+const TINT = 0.6
 /**
  * The surface wears the glass of everything that opens over the page (a dialog's pane has the same
- * values, glass-dialog.tsx), from the moment it leaves the control.
+ * values, glass-dialog.tsx), from the moment it leaves the control. It is tuned over a page of
+ * text: a 60% tint, white on a light page and black on a dark one, a 10.25 px frost that lets
+ * 11% of the sharp page through and is a little heavier at the rim, what shows through 1.5 times
+ * as vivid, and a bend that stays close to the edge.
  */
-const CARD = { tint: 0.42, darkTint: 0.42, dark: [0, 0, 0] as Rgb, blur: 8, frostMix: 0.8, frostEdge: 1.15, saturation: 1.5, bendCurve: 12, bendDepth: 0.7 }
+const CARD = { tint: 0.6, darkTint: 0.6, dark: [0, 0, 0] as Rgb, blur: 10.25, frostMix: 0.89, frostEdge: 1.15, saturation: 1.5, bendCurve: 12, bendDepth: 0.7 }
 /** Under a control painted in its own colour, the surface's tint covers this much. */
 const FILLED = 0.92
 /** How far a control's face fades out over the surface coming out of it (CSS px). */
@@ -970,22 +973,12 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
             page.ctx.setTransform(1, 0, 0, 1, 0, 0)
             page.ctx.clearRect(0, 0, target.width, target.height)
             page.ctx.setTransform(back.getTransform())
-            const wall = getGlassWallpaperCanvas()
-            const hasWallSlice = Boolean(wall && wall.viewW > 0 && wall.viewH > 0)
-            if (wall && hasWallSlice) {
-              const sx = (region.left / wall.viewW) * wall.canvas.width
-              const sy = (region.top / wall.viewH) * wall.canvas.height
-              const sw = ((region.right - region.left) / wall.viewW) * wall.canvas.width
-              const sh2 = ((region.bottom - region.top) / wall.viewH) * wall.canvas.height
-              page.ctx.drawImage(wall.canvas, sx, sy, sw, sh2, 0, 0, box.W, box.H)
-            }
             const at = s.a
             const found = { pinned: [] as Element[], touched: false, loose: false, text: false, within: { left: at.left, top: at.top, right: at.left + at.width, bottom: at.top + at.height } }
             drawDom(page.ctx, document.body, {
               origin: { left: box.L, top: box.T },
               region,
               skip: (el) => el === host || el === content || el.hasAttribute('data-glass-skip'),
-              skipRootBackground: hasWallSlice,
               onStale: () => {
                 page.stale = true
                 repaint()
@@ -1476,57 +1469,17 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     el.addEventListener('pointercancel', onUp)
     el.addEventListener('pointerenter', onEnter)
     el.addEventListener('pointerleave', onLeave)
-    const checkPinnedHost = () => {
-      for (let node: HTMLElement | null = el; node && node !== document.body; node = node.parentElement) {
-        const pos = getComputedStyle(node).position
-        if (pos === 'fixed' || pos === 'sticky') return true
-      }
-      return false
-    }
-    let isPinnedHost = checkPinnedHost()
     const io = new IntersectionObserver(([entry]) => {
-      const wasVisible = view.visible
       view.visible = entry.isIntersecting
-      if (!entry.isIntersecting) return
-      const stable = 'glassReady' in el.dataset && !isOpen() && !isPinnedHost && page.rigid && page.pinned.length === 0 && !page.stale
-      if (!stable) dirty()
-      else if (!wasVisible && (view.dirty || view.repaint)) e.wake()
-    })
-    io.observe(el)
-    const ro = new ResizeObserver(() => {
-      isPinnedHost = checkPinnedHost()
       dirty()
     })
+    io.observe(el)
+    const ro = new ResizeObserver(dirty)
     ro.observe(el)
     // A scroll changes what lies behind, never the glass: colours and sizes are not read again.
     // (When it is the page that scrolls, the glass and what is behind it go by together.)
-    let scrollSettleTimer = 0
-    let lastPinnedScrollWake = 0
     const onScroll = (ev: Event) => {
-      if (!(ev.target instanceof Element)) {
-        for (const p of [...pages, panelPage]) if (p) p.scrolled = true
-        if (!isOpen() && 'glassReady' in el.dataset && !page.stale) {
-          if (!isPinnedHost && page.rigid && page.pinned.length === 0) return
-          if (isPinnedHost) {
-            const now = performance.now()
-            if (now - lastPinnedScrollWake < 32) {
-              clearTimeout(scrollSettleTimer)
-              scrollSettleTimer = window.setTimeout(() => {
-                scrollSettleTimer = 0
-                lastPinnedScrollWake = performance.now()
-                for (const p of [...pages, panelPage]) if (p) p.scrolled = true
-                if (triggerView) triggerView.repaint = true
-                if (panelView) panelView.repaint = true
-                e.wake()
-              }, 65)
-              return
-            }
-            lastPinnedScrollWake = now
-            clearTimeout(scrollSettleTimer)
-            scrollSettleTimer = 0
-          }
-        }
-      }
+      if (!(ev.target instanceof Element)) for (const p of [...pages, panelPage]) if (p) p.scrolled = true
       if (triggerView) triggerView.repaint = true
       if (panelView) panelView.repaint = true
       e.wake()
@@ -1534,7 +1487,6 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     addEventListener('scroll', onScroll, { passive: true, capture: true })
     e.add(view)
     return () => {
-      clearTimeout(scrollSettleTimer)
       removeEventListener('keydown', onKey, { capture: true })
       removeEventListener('pointerdown', onPointer, { capture: true })
       el.removeEventListener('pointerdown', onGate, { capture: true })
@@ -1571,11 +1523,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const e = getGlassEngine()
     if (!e) {
       el.dataset.glassOff = ''
-      return () => {
-        delete el.dataset.glassOff
-      }
+      return () => {}
     }
-    delete el.dataset.glassOff
     engine = e
     content = el
     holdEl = hold
@@ -1786,8 +1735,7 @@ export function GlassPopupSurface({ popup: morph }: { popup: GlassPopup }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const holdRef = useRef<HTMLSpanElement>(null)
   const shadowRef = useRef<HTMLSpanElement>(null)
-  const liquidActive = useLiquidGlassEnabled()
-  useEffect(() => morph.setPanel(canvasRef.current, holdRef.current, shadowRef.current), [morph, liquidActive])
+  useEffect(() => morph.setPanel(canvasRef.current, holdRef.current, shadowRef.current), [morph])
   return (
     <>
       <canvas ref={canvasRef} aria-hidden style={canvasStyle} />
@@ -1800,8 +1748,7 @@ export function GlassPopupSurface({ popup: morph }: { popup: GlassPopup }) {
 /** The anchor's share of the glass: the first child of the control that opens the popup. */
 export function GlassPopupAnchor({ popup }: { popup: GlassPopup }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const liquidActive = useLiquidGlassEnabled()
-  useEffect(() => popup.setTrigger(canvasRef.current), [popup, liquidActive])
+  useEffect(() => popup.setTrigger(canvasRef.current), [popup])
   return (
     <>
       <GlassStyles />

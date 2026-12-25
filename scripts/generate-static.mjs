@@ -40,7 +40,7 @@ function buildRouteHtml({ route, lang, title, description, altRoute, preloadWall
       ? `<link rel="alternate" hreflang="${htmlLang}" href="${escapeAttr(canonical)}" />\n    <link rel="alternate" hreflang="${lang === 'zh' ? 'en' : 'zh-CN'}" href="${escapeAttr(altCanonical)}" />`
       : '',
     preloadWallpaper
-      ? `<link rel="preload" as="image" type="image/avif" imagesrcset="/wallpaper/today-1280.avif 1280w, /wallpaper/today-1920.avif 1920w" imagesizes="100vw" fetchpriority="high" />`
+      ? `<link rel="preload" as="image" type="image/webp" href="/wallpaper/today-1920.webp" fetchpriority="high" />`
       : '',
     `<meta property="og:title" content="${escapeAttr(title)}" />`,
     `<meta property="og:description" content="${escapeAttr(description)}" />`,

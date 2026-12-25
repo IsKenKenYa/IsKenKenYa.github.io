@@ -8,7 +8,7 @@ import {
   GlassDialogFooter,
   GlassDialogTitle,
   GlassDialogTrigger,
-} from './liquid-glass/glass-dialog';
+} from './GlassUI';
 
 interface Props {
   lang: Lang;
@@ -48,11 +48,7 @@ export default function QrShareModal({ lang }: Props) {
         </button>
       </GlassDialogTrigger>
 
-      <GlassDialogContent
-        tint={0.52}
-        blur={11}
-        className="w-[min(40rem,calc(100vw-2rem))] print:hidden"
-      >
+      <GlassDialogContent className="w-[min(40rem,calc(100vw-2rem))] print:hidden">
         <GlassDialogTitle>
           {lang === 'zh' ? '微信 / 手机扫码直达' : 'Scan to Open on Mobile'}
         </GlassDialogTitle>

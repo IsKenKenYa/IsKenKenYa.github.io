@@ -255,7 +255,6 @@ function AppShell() {
 
   return (
     <div
-      data-wallpaper-stage={world === 'overview' ? '' : undefined}
       className={`flex min-h-dvh flex-col antialiased ${
         isDarkStage ? 'bg-[#04060b] text-white' : 'bg-bg text-fg'
       }`}

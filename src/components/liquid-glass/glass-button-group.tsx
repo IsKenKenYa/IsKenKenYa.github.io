@@ -68,8 +68,6 @@ export type GlassButtonGroupProps = {
   surface?: GlassSurface
   /** Clear glass: how much tint covers the backdrop (0–1). */
   tint?: number
-  /** Optional backdrop scope (`"wallpaper"` uses the shared fixed GPU wallpaper texture). */
-  backdrop?: string
   /** Stops every item from being used. They stay reachable with the arrow keys, so the group keeps its tab stop. */
   disabled?: boolean
   /** Whether the arrow keys wrap from the last item to the first (default true). Set on the outermost group. */
@@ -155,7 +153,7 @@ const WHITE = 'bg-white text-neutral-900'
 const fallback: Record<GlassMaterial, string> = {
   // Text follows the glass's own tone once it draws, so it reads on any backdrop.
   clear:
-    'border border-black/10 bg-white/75 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-neutral-900/75 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
+    'border border-black/10 bg-white/60 text-neutral-900 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900',
   tinted: '',
 }
 
@@ -166,7 +164,6 @@ export function GlassButtonGroup({
   material: ownMaterial,
   surface,
   tint,
-  backdrop,
   disabled,
   loop,
   tempo,
@@ -204,7 +201,7 @@ export function GlassButtonGroup({
       {...rest}
     >
       {/* The glass layer must be the host's first child. */}
-      {popup ? <GlassPopupAnchor popup={popup} /> : <GlassLayer material={material} surface={glass} tint={tint} backdrop={backdrop} optics={vertical ? STACKED : undefined} />}
+      {popup ? <GlassPopupAnchor popup={popup} /> : <GlassLayer material={material} surface={glass} tint={tint} optics={vertical ? STACKED : undefined} />}
       <GroupContext.Provider value={{ size, vertical }}>{children}</GroupContext.Provider>
     </Frame>
   )

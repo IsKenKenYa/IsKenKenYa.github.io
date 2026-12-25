@@ -3,16 +3,13 @@ import type { TrackId } from '../data/resume';
 import type { Lang } from '../i18n/ui';
 import { notify } from '../lib/notify';
 import { Link } from '../lib/router';
-import { getWallpaperCardProps } from './LandingHero';
 import {
   GlassAccordion,
   GlassAccordionContent,
   GlassAccordionItem,
   GlassAccordionTrigger,
-} from './liquid-glass/glass-accordion';
-import { GlassButton } from './liquid-glass/glass-button';
-import { GlassCard } from './liquid-glass/glass-card';
-import {
+  GlassButton,
+  GlassCard,
   GlassDialog,
   GlassDialogClose,
   GlassDialogContent,
@@ -20,9 +17,9 @@ import {
   GlassDialogFooter,
   GlassDialogTitle,
   GlassDialogTrigger,
-} from './liquid-glass/glass-dialog';
-import { GlassSurfaceProvider, type GlassSurface } from './liquid-glass/glass-surface';
-import { GlassTabs } from './liquid-glass/glass-tabs';
+  GlassTabs,
+} from './GlassUI';
+import type { LandingCardSurface } from './LandingHero';
 
 export interface ShowcaseWork {
   slug: string;
@@ -101,24 +98,26 @@ export default function LandingWorks({
   archiveWorks,
   milestones,
 }: Props) {
-  const [surface, setSurface] = useState<GlassSurface>('liquid');
+  const [cardSurface, setCardSurface] = useState<LandingCardSurface>('frosted');
   const [track, setTrack] = useState<'all' | TrackId>('all');
+  const [openMilestones, setOpenMilestones] = useState<string[]>(() =>
+    milestones[0]?.id ? [milestones[0].id] : [],
+  );
 
   useEffect(() => {
-    const initial = document.documentElement.dataset.glassSurface as GlassSurface | undefined;
-    if (initial === 'liquid' || initial === 'hybrid' || initial === 'frosted') {
-      setSurface(initial);
+    const initial = document.documentElement.dataset.glassSurface as LandingCardSurface | undefined;
+    if (initial === 'frosted' || initial === 'clear' || initial === 'hybrid') {
+      setCardSurface(initial);
     }
     const onSurface = (e: Event) => {
-      const next = (e as CustomEvent<GlassSurface>).detail;
-      if (next) setSurface(next);
+      const next = (e as CustomEvent<LandingCardSurface>).detail;
+      if (next === 'frosted' || next === 'clear' || next === 'hybrid') setCardSurface(next);
     };
     window.addEventListener('glass-surface-change', onSurface);
     return () => window.removeEventListener('glass-surface-change', onSurface);
   }, []);
 
   const filteredWorks = track === 'all' ? works : works.filter((w) => w.tracks.includes(track));
-  const cardProps = getWallpaperCardProps(surface);
 
   const copyEmail = async () => {
     try {
@@ -132,7 +131,7 @@ export default function LandingWorks({
   };
 
   return (
-    <GlassSurfaceProvider surface={surface}>
+    <>
       {/* 第 2 屏：代表作品画廊 */}
       <section id="works" className="relative z-10 w-full px-4 py-20 sm:px-6">
         <div className="mx-auto max-w-6xl">
@@ -149,10 +148,6 @@ export default function LandingWorks({
             <GlassTabs
               aria-label={lang === 'zh' ? '按方向筛选作品' : 'Filter Works by Track'}
               size="md"
-              surface={surface}
-              tint={surface === 'liquid' ? 0.3 : undefined}
-              blur={2.5}
-              backdrop="wallpaper"
               value={track}
               onValueChange={(v) => setTrack(v as 'all' | TrackId)}
               options={[
@@ -168,10 +163,8 @@ export default function LandingWorks({
             {filteredWorks.map((project) => (
               <GlassCard
                 key={project.slug}
-                backdrop="wallpaper"
-                adaptive={false}
-                {...cardProps}
-                className="group flex flex-col overflow-hidden rounded-[28px]"
+                surface={cardSurface}
+                className="group flex flex-col overflow-hidden"
               >
                 <div
                   className="relative flex aspect-video items-center justify-center overflow-hidden"
@@ -241,7 +234,7 @@ export default function LandingWorks({
                         asChild
                         size="sm"
                         material="tinted"
-                        className="bg-neutral-800/80 text-white dark:bg-white/18 dark:text-white [[data-glass-tone=dark]_&]:bg-white/18 [[data-glass-tone=dark]_&]:text-white"
+                        className="bg-slate-800 text-white dark:bg-slate-700 dark:text-white"
                       >
                         <a href={project.repoUrl} target="_blank" rel="noopener noreferrer">
                           GitHub
@@ -254,10 +247,8 @@ export default function LandingWorks({
             ))}
 
             <GlassCard
-              backdrop="wallpaper"
-              adaptive={false}
-              {...cardProps}
-              className="flex flex-col items-center justify-center rounded-[28px] p-7 text-center"
+              surface={cardSurface}
+              className="flex flex-col items-center justify-center p-7 text-center"
             >
               <p className="font-mono text-[11px] tracking-widest opacity-80 uppercase">ARCHIVE</p>
               <h3 className="mt-2 text-lg font-bold">
@@ -319,9 +310,7 @@ export default function LandingWorks({
       <section id="about" className="relative z-10 w-full px-4 py-16 sm:px-6">
         <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_1.15fr] lg:items-start">
           <GlassCard
-            backdrop="wallpaper"
-            adaptive={false}
-            {...cardProps}
+            surface={cardSurface}
             className="rounded-[32px] p-6 sm:p-8"
           >
             <p className="font-mono text-xs font-semibold tracking-widest text-accent uppercase">
@@ -389,7 +378,11 @@ export default function LandingWorks({
               </h2>
             </div>
 
-            <GlassAccordion variant="tiles" backdrop="wallpaper" tint={0.34} blur={6} defaultValue={[milestones[0]?.id ?? 'm1']}>
+            <GlassAccordion
+              variant="tiles"
+              value={openMilestones}
+              onValueChange={setOpenMilestones}
+            >
               {milestones.map((item) => (
                 <GlassAccordionItem key={item.id} value={item.id}>
                   <GlassAccordionTrigger>
@@ -405,6 +398,6 @@ export default function LandingWorks({
           </div>
         </div>
       </section>
-    </GlassSurfaceProvider>
+    </>
   );
 }

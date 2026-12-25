@@ -34,7 +34,7 @@
 import { useEffect, useRef } from 'react'
 
 import { drawAround, drawDom, textBehind } from './dom-snapshot'
-import { GlassStyles, useLiquidGlassEnabled } from './glass-layer'
+import { GlassStyles } from './glass-layer'
 import { faceOf, useGlassSurface, type GlassSurface } from './glass-surface'
 import { SPRINGS, clamp, getGlassEngine, lerp, rgbCss, stepSpring, surfaceColorOf, type GlassView, type Rgb, type Spring } from './engine'
 
@@ -177,13 +177,12 @@ export function GlassLens({ value, orientation, disabled = false, surface: ownSu
   const frosted = glass === 'frosted'
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const syncRef = useRef<((slide: boolean) => void) | null>(null)
-  const liquidActive = useLiquidGlassEnabled()
 
   useEffect(() => {
     const canvas = canvasRef.current
     const root = canvas?.parentElement
     const ctx = canvas?.getContext('2d')
-    const engine = disabled || !liquidActive ? null : getGlassEngine()
+    const engine = disabled ? null : getGlassEngine()
     if (!canvas || !root || !ctx || !engine) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -740,7 +739,7 @@ export function GlassLens({ value, orientation, disabled = false, surface: ownSu
       delete root.dataset.glassMoving
       delete root.dataset.glassTraveling
     }
-  }, [disabled, orientation, glass, liquidActive])
+  }, [disabled, orientation, glass])
 
   useEffect(() => {
     syncRef.current?.(true)

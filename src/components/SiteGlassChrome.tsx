@@ -3,13 +3,11 @@ import type { Lang } from '../i18n/ui';
 import { notify } from '../lib/notify';
 import { Link, type ActiveWorld } from '../lib/router';
 import { applyTheme, ensureFiraCode, THEME_IDS, type ThemeId } from './ThemeToggle';
-import { GlassButton } from './liquid-glass/glass-button';
 import {
+  GlassButton,
   GlassButtonGroup,
   GlassButtonGroupItem,
   GlassButtonGroupSeparator,
-} from './liquid-glass/glass-button-group';
-import {
   GlassMenu,
   GlassMenuContent,
   GlassMenuGroup,
@@ -17,7 +15,7 @@ import {
   GlassMenuRadioGroup,
   GlassMenuRadioItem,
   GlassMenuTrigger,
-} from './liquid-glass/glass-menu';
+} from './GlassUI';
 
 const ICON_SVG = {
   viewBox: '0 0 24 24',
@@ -158,7 +156,7 @@ export function SiteGlassHeader({
 
         {activePage === 'resume' && resumeSections && resumeSections.length > 0 && (
           <div className="pointer-events-auto hidden lg:block">
-            <GlassButtonGroup size="md" surface="liquid" tint={0.28} aria-label="Resume Sections">
+            <GlassButtonGroup size="md" aria-label="Resume Sections">
               {resumeSections.map((sec) => (
                 <GlassButtonGroupItem key={sec.href} asChild>
                   <a href={sec.href}>{sec.label}</a>
@@ -169,8 +167,8 @@ export function SiteGlassHeader({
         )}
 
         <div className="pointer-events-auto">
-          <GlassMenu surface="liquid">
-            <GlassButtonGroup size="md" surface="liquid" tint={0.28} aria-label="Quick Actions">
+          <GlassMenu>
+            <GlassButtonGroup size="md" aria-label="Quick Actions">
               <GlassButtonGroupItem
                 reveal={searchLabel}
                 aria-label={searchLabel}
