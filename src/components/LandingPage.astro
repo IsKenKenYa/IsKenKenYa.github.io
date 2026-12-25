@@ -1,14 +1,8 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import LandingHero from './LandingHero';
-import LandingWorks, {
-  type ShowcaseArchiveWork,
-  type ShowcaseMilestone,
-  type ShowcaseWork,
-} from './LandingWorks';
-import PaperPlaneCursor from './PaperPlaneCursor';
-import PaperPlanePortal from './PaperPlanePortal';
+import Icon from './Icon.astro';
 import { resume } from '../data/resume';
+import wallpaperMeta from '../data/wallpaper.generated.json';
 import { useTranslations } from '../i18n/utils';
 import type { Lang } from '../i18n/ui';
 
@@ -24,9 +18,6 @@ const playUrl = lang === 'zh' ? '/play/' : '/en/play/';
 const tvUrl = lang === 'zh' ? '/tv/' : '/en/tv/';
 const projectPrefix = lang === 'zh' ? '/projects/' : '/en/projects/';
 const { profile, projects } = resume;
-
-const bingWallpaperUrl =
-  'https://bing.biturl.top/?resolution=1920&format=image&index=0&mkt=zh-CN';
 
 const identityTags =
   lang === 'zh'
@@ -59,7 +50,7 @@ const coverMeta: Record<string, { gradient: string; useDarkLogo?: boolean; tag: 
   },
 };
 
-const works: ShowcaseWork[] = mainSlugs
+const works = mainSlugs
   .map((slug) => projects.find((p) => p.slug === slug))
   .filter((p): p is NonNullable<typeof p> => Boolean(p))
   .map((project) => {
@@ -82,7 +73,7 @@ const works: ShowcaseWork[] = mainSlugs
     };
   });
 
-const archiveWorks: ShowcaseArchiveWork[] = projects
+const archiveWorks = projects
   .filter((p) => !mainSlugs.includes(p.slug))
   .map((p) => ({
     slug: p.slug,
@@ -92,7 +83,7 @@ const archiveWorks: ShowcaseArchiveWork[] = projects
     href: `${projectPrefix}${p.slug}/`,
   }));
 
-const milestones: ShowcaseMilestone[] =
+const milestones =
   lang === 'zh'
     ? [
         { id: 'm1', date: '2026.12', title: '开源纯原生远控 KenFutRemote', desc: 'Rust 共享核心 + SwiftUI / WinUI 3 GPU 零拷贝管线，单端口 QUIC + E2EE 串流，探索 144FPS+ 原生远控体验。' },
@@ -108,111 +99,747 @@ const milestones: ShowcaseMilestone[] =
         { id: 'm4', date: '2025.12', title: 'Open-sourced KenPanel', desc: 'Launched a 5-platform 1Panel ops client structured into 34 single-direction modules and 425+ endpoints.' },
         { id: 'm5', date: '2025.07', title: 'First End-to-End Mobile Ship', desc: 'Migrated Meiiwo from uniapp to Flutter across Android & iOS and completed handover.' },
       ];
+
+const workFilterOptions = [
+  { value: 'all', label: lang === 'zh' ? '全部' : 'All' },
+  { value: 'ai', label: 'AI Agent' },
+  { value: 'fullstack', label: lang === 'zh' ? '全栈 Web' : 'Full-stack' },
+  { value: 'native', label: lang === 'zh' ? '跨端原生' : 'Native' },
+] as const;
+
+const opticsOptions = [
+  { value: 'liquid', label: lang === 'zh' ? '清透' : 'Liquid' },
+  { value: 'hybrid', label: lang === 'zh' ? '混合' : 'Hybrid' },
+  { value: 'frosted', label: lang === 'zh' ? '磨砂' : 'Frosted' },
+] as const;
 ---
 
 <BaseLayout
   lang={lang}
   activePage="overview"
   fullBleed={true}
-  preconnectBing={true}
   altUrl={altUrl}
   title={t('site.title')}
   description={profile.intro[lang]}
 >
-  <!-- 全页固定必应每日壁纸（clean 纯净毛玻璃与 glass 液态玻璃主题均可见；加 data-glass-skip 避免阻塞 DOM 快照，WebGL2 模式下由引擎一次性上传为共享纹理实现满帧实时折射） -->
+  <link
+    slot="head"
+    rel="preload"
+    as="image"
+    type="image/avif"
+    imagesrcset="/wallpaper/today-1280.avif 1280w, /wallpaper/today-1920.avif 1920w"
+    imagesizes="100vw"
+    fetchpriority="high"
+  />
+
+  <!-- 同源构建期必应每日壁纸（放入 body 直属 backdrop 插槽 z-[1]，严格位于 z-[2] 的 WebGL2 折射画布之下） -->
   <div
+    slot="backdrop"
     aria-hidden="true"
     data-glass-skip=""
-    class="hero-wallpaper pointer-events-none fixed inset-0 -z-10 overflow-hidden print:hidden"
-    style="background: radial-gradient(circle at 20% 20%, #0284c7 0%, #0f172a 55%, #020617 100%);"
+    class="hero-wallpaper pointer-events-none fixed inset-0 z-[1] overflow-hidden print:hidden"
+    style={`background-color:#0f172a;background-image:url("${wallpaperMeta.lqip}");background-size:cover;background-position:center;`}
   >
-    <img
-      data-bing-wallpaper
-      data-src={bingWallpaperUrl}
-      alt=""
-      crossorigin="anonymous"
-      fetchpriority="high"
-      decoding="async"
-      class="h-full w-full object-cover opacity-0 transition-opacity duration-500"
-    />
+    <picture>
+      <source
+        type="image/avif"
+        srcset="/wallpaper/today-1280.avif 1280w, /wallpaper/today-1920.avif 1920w"
+        sizes="100vw"
+      />
+      <source
+        type="image/webp"
+        srcset="/wallpaper/today-1280.webp 1280w, /wallpaper/today-1920.webp 1920w"
+        sizes="100vw"
+      />
+      <img
+        data-bing-wallpaper=""
+        src="/wallpaper/today-1280.webp"
+        alt=""
+        width="1920"
+        height="1080"
+        fetchpriority="high"
+        decoding="async"
+        class="h-full w-full object-cover"
+      />
+    </picture>
     <div
       class="absolute inset-0"
-      style="background: linear-gradient(180deg, rgba(6,10,18,0.44) 0%, rgba(10,15,26,0.30) 50%, rgba(6,10,18,0.56) 100%);"
-    />
+      style="background: linear-gradient(180deg, rgba(6,10,18,0.42) 0%, rgba(10,15,26,0.28) 50%, rgba(6,10,18,0.54) 100%);"
+    ></div>
   </div>
 
-  <!-- 第 1、2、3 屏内容层：位于直出 WebGL2 壁纸玻璃画布（z-0）之上平滑滚动 -->
+  <!-- 第 1、2、3 屏内容层：纯原生零框架 HTML，位于 WebGL2 玻璃画布（z-0）之上 -->
   <div class="landing-over-wallpaper relative z-10 overflow-x-clip">
-    <!-- 第 1 屏：首屏立即可交互 -->
-    <LandingHero
-      client:load
-      lang={lang}
-      name={profile.name[lang]}
-      role={profile.role[lang]}
-      openTo={profile.openTo[lang]}
-      intro={profile.intro[lang]}
-      location={profile.location[lang]}
-      graduation={profile.graduation[lang]}
-      email={profile.contacts.email}
-      githubUrl={profile.contacts.github}
-      resumeUrl={resumeUrl}
-      metrics={profile.metrics.map((m) => ({
-        value: m.value[lang],
-        label: m.label[lang],
-        detail: m.detail[lang],
-      }))}
-    />
+    <!-- 第 1 屏：首屏个人名片 + 4 张 Apple 桌面指标卡 + 实时光学切换器 -->
+    <section class="hero-surface relative flex min-h-[calc(100dvh+16px)] w-full items-center px-4 pt-24 pb-24 sm:px-6">
+      <div class="relative z-10 mx-auto grid w-full max-w-6xl gap-10 lg:grid-cols-[1.28fr_1fr] lg:items-center">
+        <div class="hero-copy">
+          <div class="hero-status-pill inline-flex items-center gap-2 rounded-full border border-line bg-surface/80 px-3.5 py-1.5 text-xs font-medium">
+            <span class="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+            <span>{profile.openTo[lang]}</span>
+          </div>
 
-    <!-- 第 2、3 屏：空闲预水合，杜绝滑屏中途突然水合造成的瞬间掉帧 -->
-    <LandingWorks
-      client:idle
-      lang={lang}
-      email={profile.contacts.email}
-      resumeUrl={resumeUrl}
-      openResumeLabel={t('landing.openResume')}
-      ctaTitle={t('landing.ctaTitle')}
-      ctaDesc={t('landing.ctaDesc')}
-      identityTags={identityTags}
-      works={works}
-      archiveWorks={archiveWorks}
-      milestones={milestones}
-    />
+          <h1 class="mt-5 text-4xl font-bold tracking-tight sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]">
+            {lang === 'zh' ? `你好，我是${profile.name[lang]}` : `Hi, I'm ${profile.name[lang]}`}
+          </h1>
+          <p class="hero-accent mt-3 text-lg font-semibold sm:text-xl">{profile.role[lang]}</p>
+          <p class="mt-4 max-w-xl text-sm leading-7 opacity-90 sm:text-base">{profile.intro[lang]}</p>
+
+          <ul class="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium opacity-80 sm:text-sm">
+            <li>{profile.location[lang]}</li>
+            <li>·</li>
+            <li>{profile.graduation[lang]}</li>
+          </ul>
+
+          <div class="mt-8 flex flex-wrap items-center gap-2.5">
+            <a
+              href={resumeUrl}
+              data-glass-host=""
+              data-glass-layer="wall"
+              data-glass-material="tinted"
+              data-glass-interactive="true"
+              class="btn-primary inline-flex h-12 items-center gap-2 rounded-full bg-sky-600 px-5 text-sm font-semibold text-white shadow-lg transition hover:bg-sky-500 active:scale-95"
+            >
+              <Icon name="fileText" size={16} />
+              <span>{lang === 'zh' ? '标准简历 / PDF' : 'Resume / PDF'}</span>
+            </a>
+
+            <a
+              href="#works"
+              data-glass-host=""
+              data-glass-layer="wall"
+              data-glass-surface="liquid"
+              data-glass-interactive="true"
+              class="glass-pill-btn inline-flex h-12 items-center gap-2 rounded-full px-5 text-sm font-semibold transition active:scale-95"
+            >
+              <span>{lang === 'zh' ? '看看作品' : 'Explore Works'}</span>
+              <Icon name="arrowDown" size={15} />
+            </a>
+
+            <div
+              data-glass-host=""
+              data-glass-layer="wall"
+              data-glass-surface="liquid"
+              data-glass-interactive="true"
+              aria-label={lang === 'zh' ? '快捷联系' : 'Quick Contact'}
+              class="glass-pill-btn inline-flex h-12 items-center rounded-full px-1.5"
+            >
+              <a
+                href={profile.contacts.github}
+                target="_blank"
+                rel="me noopener noreferrer"
+                aria-label="GitHub"
+                class="inline-flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-current/12"
+              >
+                <Icon name="github" size={17} />
+              </a>
+              <span aria-hidden="true" class="mx-0.5 h-5 w-px bg-current opacity-20"></span>
+              <button
+                type="button"
+                data-copy-email={profile.contacts.email}
+                data-copied-text={lang === 'zh' ? '已复制' : 'Copied'}
+                aria-label={profile.contacts.email}
+                class="glass-reveal-btn group/mail inline-flex h-9 items-center rounded-full px-2.5 text-xs font-semibold transition hover:bg-current/12"
+              >
+                <Icon name="mail" size={15} />
+                <span data-copy-label="" class="glass-reveal-label">{lang === 'zh' ? '复制邮箱' : 'Copy Email'}</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              popovertarget="hero-qr-popover"
+              aria-label={lang === 'zh' ? '扫码分享' : 'QR Codes'}
+              data-glass-host=""
+              data-glass-layer="wall"
+              data-glass-surface="liquid"
+              data-glass-interactive="true"
+              class="glass-pill-btn inline-flex h-12 w-12 items-center justify-center rounded-full transition active:scale-95"
+            >
+              <Icon name="qr" size={18} />
+            </button>
+          </div>
+        </div>
+
+        <!-- 右侧：4 张指标玻璃卡片 + WebGL2 光学材质切换器 -->
+        <div class="relative flex flex-col gap-4">
+          <dl class="relative grid grid-cols-2 gap-3.5">
+            {
+              profile.metrics.map((metric, i) => (
+                <div
+                  data-glass-host=""
+                  data-glass-layer="wall"
+                  class="glass-surface-card relative rounded-[28px] p-5"
+                >
+                  {i === 0 && (
+                    <span class="absolute -top-2.5 right-4 rounded-full bg-sky-500 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-white shadow-sm">
+                      2026
+                    </span>
+                  )}
+                  <dt class="text-xs font-medium opacity-75">{metric.label[lang]}</dt>
+                  <dd class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+                    {metric.value[lang]}
+                  </dd>
+                  <dd class="mt-1.5 text-[11px] leading-4 opacity-75">{metric.detail[lang]}</dd>
+                </div>
+              ))
+            }
+          </dl>
+
+          <div
+            data-glass-host=""
+            data-glass-layer="wall"
+            class="glass-surface-card flex flex-col gap-3 rounded-[28px] p-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div class="min-w-0">
+              <p class="text-xs font-semibold">
+                {lang === 'zh' ? 'WebGL2 液态玻璃光学切换' : 'WebGL2 Liquid Glass Optics'}
+              </p>
+              <p
+                data-glass-optics-hint=""
+                data-active-text={
+                  lang === 'zh'
+                    ? '固定壁纸实时折射已开启 · 切换材质对比'
+                    : 'Live fixed-wallpaper refraction active'
+                }
+                data-clean-text={
+                  lang === 'zh'
+                    ? '当前纯净毛玻璃 · 点击任意材质按需启用 WebGL2 折射'
+                    : 'Pure frosted CSS now · click any mode to enable WebGL2'
+                }
+                class="text-[11px] opacity-75"
+              >
+                {
+                  lang === 'zh'
+                    ? '当前纯净毛玻璃 · 点击任意材质按需启用 WebGL2 折射'
+                    : 'Pure frosted CSS now · click any mode to enable WebGL2'
+                }
+              </p>
+            </div>
+            <div
+              role="radiogroup"
+              aria-label={lang === 'zh' ? '玻璃光学材质' : 'Glass Surface Optics'}
+              data-glass-tabs="optics"
+              class="glass-segmented glass-tabs-track relative inline-flex shrink-0 items-center rounded-full p-1 select-none"
+            >
+              <span aria-hidden="true" data-glass-lens="" class="glass-seg-lens"></span>
+              {
+                opticsOptions.map((opt) => (
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked="false"
+                    data-active="false"
+                    data-tab-item={opt.value}
+                    data-glass-optics={opt.value}
+                    class="glass-seg-btn relative z-10 rounded-full px-3 py-1 text-xs font-semibold transition-colors"
+                  >
+                    {opt.label}
+                  </button>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 2 屏：代表作品画廊（零框架客户端过滤 + 原生 Archive <dialog>） -->
+    <section id="works" class="relative z-10 w-full px-4 py-20 sm:px-6">
+      <div class="mx-auto max-w-6xl">
+        <div class="flex flex-col items-center justify-between gap-5 text-center sm:flex-row sm:text-left">
+          <div>
+            <p class="font-mono text-xs font-semibold tracking-widest text-accent uppercase">
+              SELECTED WORKS
+            </p>
+            <h2 class="mt-1.5 text-2xl font-bold tracking-tight sm:text-3xl">
+              {lang === 'zh' ? '我的代表作品' : 'Featured Works'}
+            </h2>
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label={lang === 'zh' ? '按方向筛选作品' : 'Filter Works by Track'}
+            data-glass-host=""
+            data-glass-layer="wall"
+            data-glass-tabs="works"
+            class="glass-surface-card glass-tabs-track relative inline-flex flex-wrap items-center gap-1 rounded-full p-1.5 select-none"
+          >
+            <span aria-hidden="true" data-glass-lens="" class="glass-seg-lens"></span>
+            {
+              workFilterOptions.map((opt) => (
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={opt.value === 'all' ? 'true' : 'false'}
+                  data-active={opt.value === 'all' ? 'true' : 'false'}
+                  data-tab-item={opt.value}
+                  data-work-track={opt.value}
+                  class="glass-seg-btn relative z-10 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors"
+                >
+                  {opt.label}
+                </button>
+              ))
+            }
+          </div>
+        </div>
+
+        <div class="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {
+            works.map((project) => (
+              <article
+                data-work-card=""
+                data-work-tracks={project.tracks.join(' ')}
+                data-glass-host=""
+                data-glass-layer="wall"
+                class="glass-surface-card group flex flex-col overflow-hidden rounded-[28px]"
+              >
+                <div
+                  class="relative flex aspect-video items-center justify-center overflow-hidden"
+                  style={`background:${project.coverGradient}`}
+                >
+                  <div class="relative z-10 flex h-20 w-20 items-center justify-center rounded-2xl bg-white/92 p-3.5 shadow-lg transition-transform duration-300 group-hover:scale-105">
+                    {project.logo ? (
+                      <img
+                        src={project.useDarkLogo && project.logoDark ? project.logoDark : project.logo}
+                        alt=""
+                        width="52"
+                        height="52"
+                        class="h-full w-full object-contain"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <span class="text-lg font-bold text-slate-900">
+                        {project.title.slice(0, 2)}
+                      </span>
+                    )}
+                  </div>
+                  <span class="absolute top-3 left-3 rounded-full bg-black/68 px-2.5 py-0.5 text-[10px] font-medium text-white">
+                    {project.coverTag}
+                  </span>
+                </div>
+
+                <div class="flex flex-1 flex-col justify-between p-5">
+                  <div>
+                    <div class="flex items-start justify-between gap-2">
+                      <h3 class="text-base font-bold tracking-tight">{project.title}</h3>
+                      <span class="shrink-0 font-mono text-[10px] opacity-65">{project.status}</span>
+                    </div>
+                    <p class="mt-2 line-clamp-2 text-xs leading-5 opacity-80">{project.tagline}</p>
+
+                    <ul class="mt-3.5 flex flex-wrap gap-1.5">
+                      {project.tech.slice(0, 4).map((item) => (
+                        <li class="rounded-full border border-current/15 bg-current/8 px-2.5 py-0.5 font-mono text-[10px] font-medium">
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div class="mt-5 flex flex-wrap items-center gap-2">
+                    <a
+                      href={project.href}
+                      class="inline-flex h-8 items-center gap-1.5 rounded-full bg-neutral-900/90 px-3.5 text-xs font-semibold text-white transition hover:bg-neutral-800 active:scale-95 dark:bg-white/92 dark:text-neutral-900"
+                    >
+                      <span>{lang === 'zh' ? '查看详情' : 'Case Study'}</span>
+                      <Icon name="arrowUpRight" size={13} />
+                    </a>
+                    {project.liveUrl && (
+                      <a
+                        href={project.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex h-8 items-center rounded-full bg-sky-600 px-3.5 text-xs font-semibold text-white transition hover:bg-sky-500 active:scale-95"
+                      >
+                        {lang === 'zh' ? '在线体验' : 'Live'}
+                      </a>
+                    )}
+                    {!project.liveUrl && project.repoUrl && (
+                      <a
+                        href={project.repoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex h-8 items-center rounded-full bg-neutral-800/85 px-3.5 text-xs font-semibold text-white transition hover:bg-neutral-700 active:scale-95 dark:bg-white/18"
+                      >
+                        GitHub
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </article>
+            ))
+          }
+
+          <div
+            data-glass-host=""
+            data-glass-layer="wall"
+            class="glass-surface-card flex flex-col items-center justify-center rounded-[28px] p-7 text-center"
+          >
+            <p class="font-mono text-[11px] tracking-widest opacity-65 uppercase">ARCHIVE</p>
+            <h3 class="mt-2 text-lg font-bold">
+              {lang === 'zh' ? '其他与实验作品' : 'More & Experiments'}
+            </h3>
+            <p class="mt-1.5 max-w-xs text-xs leading-5 opacity-75">
+              {
+                lang === 'zh'
+                  ? `查看其余 ${archiveWorks.length} 个早期交付与开源探索项目`
+                  : `Explore ${archiveWorks.length} archived & experimental projects`
+              }
+            </p>
+            <button
+              type="button"
+              data-open-dialog="archive-works-dialog"
+              class="mt-6 inline-flex h-10 items-center rounded-full bg-neutral-900/90 px-5 text-xs font-semibold text-white transition hover:bg-neutral-800 active:scale-95 dark:bg-white/92 dark:text-neutral-900"
+            >
+              {lang === 'zh' ? '展开项目档案' : 'Open Archive'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第 3 屏：关于我与折腾足迹（原生互斥手风琴 <details name="milestones">） -->
+    <section id="about" class="relative z-10 w-full px-4 py-16 sm:px-6">
+      <div class="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_1.15fr] lg:items-start">
+        <div data-glass-host="" data-glass-layer="wall" class="glass-surface-card rounded-[32px] p-6 sm:p-8">
+          <p class="font-mono text-xs font-semibold tracking-widest text-accent uppercase">
+            ABOUT ME
+          </p>
+          <h2 class="mt-2 text-2xl font-bold tracking-tight">
+            {lang === 'zh' ? '关于我与工程习惯' : 'About & Craft'}
+          </h2>
+          <ul class="mt-4 flex flex-wrap gap-2">
+            {
+              identityTags.map((tag) => (
+                <li class="rounded-full border border-current/15 bg-current/8 px-3 py-1 text-xs font-medium">
+                  {tag}
+                </li>
+              ))
+            }
+          </ul>
+          <div class="mt-5 space-y-3 text-sm leading-7 opacity-85">
+            {
+              lang === 'zh' ? (
+                <>
+                  <p>我是啃啃，常驻福州的全栈与 AI 应用开发者。</p>
+                  <p>
+                    白天的重心在商业级 AI 创作平台的架构演进，业余喜欢做跨平台运维客户端和纯原生远控串流工具——比起概念堆砌，更在意模块边界清晰、首帧瞬时响应与真正顺手的体验。
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>I’m Ken, a full-stack and AI application developer based in Fuzhou, China.</p>
+                  <p>
+                    By day I architect commercial AI creative platforms; on the side I build
+                    cross-platform ops tools and pure-native GPU streaming software focused on crisp
+                    boundaries and zero-lag responsiveness.
+                  </p>
+                </>
+              )
+            }
+          </div>
+
+          <div class="mt-6 border-t border-current/12 pt-5">
+            <h3 class="text-base font-bold">{t('landing.ctaTitle')}</h3>
+            <p class="mt-1 text-xs leading-5 opacity-75">{t('landing.ctaDesc')}</p>
+            <div class="mt-4 flex flex-wrap items-center gap-2.5">
+              <a
+                href={resumeUrl}
+                class="btn-primary inline-flex h-10 items-center rounded-full bg-sky-600 px-5 text-xs font-semibold text-white transition hover:bg-sky-500 active:scale-95"
+              >
+                {t('landing.openResume')}
+              </a>
+              <button
+                type="button"
+                data-copy-email={profile.contacts.email}
+                class="inline-flex h-10 items-center rounded-full bg-neutral-900/90 px-4 font-mono text-xs font-semibold text-white transition hover:bg-neutral-800 active:scale-95 dark:bg-white/92 dark:text-neutral-900"
+              >
+                {profile.contacts.email}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="mb-4 px-1">
+            <p class="font-mono text-xs font-semibold tracking-widest text-accent uppercase">
+              MILESTONES
+            </p>
+            <h2 class="mt-1 text-2xl font-bold tracking-tight">
+              {lang === 'zh' ? '折腾足迹' : 'Milestones'}
+            </h2>
+          </div>
+
+          <div class="space-y-3">
+            {
+              milestones.map((item, idx) => (
+                <details
+                  name="milestones"
+                  open={idx === 0}
+                  data-glass-host=""
+                  data-glass-layer="wall"
+                  class="milestone-tile glass-surface-card rounded-[24px] px-5 py-4"
+                >
+                  <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold select-none">
+                    <span class="flex items-center gap-3 text-left">
+                      <span class="font-mono text-xs font-semibold text-accent">{item.date}</span>
+                      <span>{item.title}</span>
+                    </span>
+                    <span aria-hidden="true" class="milestone-chevron shrink-0 opacity-60 transition-transform duration-200">
+                      <Icon name="chevronDown" size={16} />
+                    </span>
+                  </summary>
+                  <p class="mt-3 text-xs leading-6 opacity-80 sm:text-sm">{item.desc}</p>
+                </details>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
-  <script is:inline>
-    (() => {
-      const img = document.querySelector('img[data-bing-wallpaper]');
-      if (!img) return;
-      const notifyReady = () => {
-        window.dispatchEvent(new Event('glass-wallpaper-ready'));
-      };
-      const reveal = () => {
-        img.classList.remove('opacity-0');
-        notifyReady();
-      };
-      const loadIfWallpaperTheme = () => {
-        const theme = document.documentElement.dataset.theme;
-        if (theme !== 'clean' && theme !== 'glass') return;
-        if (img.getAttribute('src')) {
-          if (img.complete && img.naturalWidth > 0) reveal();
-          return;
-        }
-        const url = img.getAttribute('data-src');
-        if (!url) return;
-        img.addEventListener('load', reveal, { once: true });
-        img.src = url;
-        if (img.complete && img.naturalWidth > 0) reveal();
-      };
-      loadIfWallpaperTheme();
-      window.addEventListener('resume-theme-change', loadIfWallpaperTheme);
-    })();
-  </script>
+  <!-- 原生二维码 Popover（Hero 扫码按钮触发） -->
+  <div
+    id="hero-qr-popover"
+    popover="auto"
+    data-popover-align="start"
+    class="glass-popover fixed inset-auto m-0 w-72 rounded-3xl p-4 shadow-2xl print:hidden"
+  >
+    <p class="text-sm font-bold">{lang === 'zh' ? '微信 / 手机扫码直达' : 'Scan on Mobile'}</p>
+    <p class="mt-1 text-xs leading-5 opacity-75">
+      {
+        lang === 'zh'
+          ? '导出 PDF 简历时也会自动在页眉附带二维码。'
+          : 'Exported PDF resumes automatically embed this QR code.'
+      }
+    </p>
+    <div class="my-3 grid grid-cols-2 gap-3">
+      <div class="flex flex-col items-center rounded-2xl bg-white p-2.5 text-center text-slate-900">
+        <img src="/qr/site.svg" alt="Portfolio QR" width="104" height="104" loading="lazy" class="size-24" />
+        <span class="mt-1.5 text-[11px] font-semibold">
+          {lang === 'zh' ? '个人主页' : 'Portfolio'}
+        </span>
+      </div>
+      <div class="flex flex-col items-center rounded-2xl bg-white p-2.5 text-center text-slate-900">
+        <img src="/qr/resume.svg" alt="Resume QR" width="104" height="104" loading="lazy" class="size-24" />
+        <span class="mt-1.5 text-[11px] font-semibold">
+          {lang === 'zh' ? '标准简历' : 'Resume'}
+        </span>
+      </div>
+    </div>
+    <button
+      type="button"
+      data-close-popover=""
+      class="w-full rounded-full bg-neutral-900 py-2 text-xs font-semibold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-neutral-900"
+    >
+      {lang === 'zh' ? '关闭' : 'Done'}
+    </button>
+  </div>
 
-  <!-- 第 4 屏：空闲预水合水晶球传送门（离屏零绘制，滚入视口零卡顿立即可用） -->
+  <!-- 原生项目档案 <dialog closedby="any"> -->
+  <dialog
+    id="archive-works-dialog"
+    closedby="any"
+    aria-labelledby="archive-dialog-title"
+    class="glass-popover m-auto w-[min(34rem,calc(100vw-2rem))] rounded-3xl p-6 shadow-2xl print:hidden"
+  >
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 id="archive-dialog-title" class="text-base font-bold">
+          {lang === 'zh' ? '其他与实验作品' : 'More & Experimental Works'}
+        </h2>
+        <p class="mt-1 text-xs opacity-75">
+          {
+            lang === 'zh'
+              ? '早期交付、发行版维护与个人探索项目合集。'
+              : 'Early deliveries, maintained distributions and technical explorations.'
+          }
+        </p>
+      </div>
+      <button
+        type="button"
+        data-close-dialog=""
+        aria-label="Close"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-current/15 transition hover:bg-current/10"
+      >
+        <Icon name="x" size={15} />
+      </button>
+    </div>
+
+    <div class="mt-4 grid max-h-[50vh] gap-2.5 overflow-y-auto pr-1">
+      {
+        archiveWorks.map((work) => (
+          <a
+            href={work.href}
+            class="flex items-center justify-between gap-3 rounded-2xl border border-current/12 bg-current/5 px-4 py-3 text-left transition hover:bg-current/10"
+          >
+            <div class="min-w-0">
+              <p class="truncate text-sm font-semibold">{work.title}</p>
+              <p class="mt-0.5 line-clamp-1 text-xs opacity-70">{work.tagline}</p>
+            </div>
+            <span class="shrink-0 font-mono text-[10px] opacity-65">{work.status}</span>
+          </a>
+        ))
+      }
+    </div>
+
+    <div class="mt-5 flex justify-end">
+      <button
+        type="button"
+        data-close-dialog=""
+        class="rounded-full bg-neutral-900 px-5 py-2 text-xs font-semibold text-white transition hover:bg-neutral-800 dark:bg-white dark:text-neutral-900"
+      >
+        {lang === 'zh' ? '关闭' : 'Close'}
+      </button>
+    </div>
+  </dialog>
+
+  <!-- 第 4 屏：零框架水晶球传送门（空闲懒加载 home-interactive.ts 激活漩涡、拖拽滑条与纸飞机） -->
   <div class="relative z-10 mx-auto max-w-6xl px-4 pt-6 pb-20 sm:px-6">
-    <PaperPlanePortal client:idle lang={lang} playUrl={playUrl} tvUrl={tvUrl} />
-  </div>
+    <div
+      id="portal-warp-overlay"
+      hidden
+      aria-live="polite"
+      class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#040914] text-white opacity-0 transition-opacity duration-300 print:hidden"
+    >
+      <div class="h-24 w-24 animate-ping rounded-full bg-sky-400/50"></div>
+      <p class="mt-4 font-mono text-sm tracking-[0.2em] text-sky-200 uppercase">
+        {lang === 'zh' ? '正在穿越水晶球传送门…' : 'WARPING THROUGH CRYSTAL ORB…'}
+      </p>
+    </div>
 
-  <!-- 轻量纸飞机跟随层（client:idle，零 WebGL 依赖） -->
-  <PaperPlaneCursor client:idle playUrl={playUrl} />
+    <section
+      id="portal"
+      data-play-url={playUrl}
+      data-tv-url={tvUrl}
+      class="dark relative overflow-hidden rounded-[36px] border border-white/15 bg-[#04070f] px-5 py-14 text-center text-white shadow-2xl sm:px-10 sm:py-16 print:hidden"
+    >
+      <canvas
+        data-vortex-canvas=""
+        width="640"
+        height="280"
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90"
+      ></canvas>
+
+      <div class="relative z-10 mx-auto flex max-w-2xl flex-col items-center">
+        <p class="font-mono text-[11px] font-semibold tracking-[0.22em] text-sky-300 uppercase">
+          LIQUID GLASS CRYSTAL PORTAL
+        </p>
+        <h2 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          {
+            lang === 'zh'
+              ? '将纸飞机滑入水晶球，穿越进互动世界'
+              : 'Glide the Paper Plane into the Crystal Orb'
+          }
+        </h2>
+        <p class="mt-2 max-w-lg text-sm leading-6 text-white/75">
+          {
+            lang === 'zh'
+              ? '鼠标带着纸飞机滑到水晶球附近会自动产生引力螺旋吸入，也可直接点击水晶球、拖动下方滑条或一键直达电视机世界。'
+              : 'Bring the paper plane near the refracting orb for gravitational spiral warp, click the orb, drag the slide-to-confirm track, or jump straight into the CRT TV world.'
+          }
+        </p>
+
+        <div id="crystal-orb-portal" class="relative mt-9 flex items-center justify-center">
+          <div
+            data-orb-aura=""
+            aria-hidden="true"
+            class="pointer-events-none absolute h-72 w-72 rounded-full transition-transform duration-500"
+            style="background: radial-gradient(circle, rgba(14,165,233,0.38) 0%, rgba(14,165,233,0.12) 45%, transparent 72%);"
+          ></div>
+
+          <div
+            data-crystal-orb=""
+            role="button"
+            tabindex="0"
+            aria-label={lang === 'zh' ? '点击水晶球穿越游戏世界' : 'Enter Play World via Crystal Orb'}
+            class="crystal-orb group relative flex size-44 cursor-pointer flex-col items-center justify-center rounded-full text-center text-white transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-105 active:scale-95 sm:size-52"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="size-8 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            >
+              <path d="M3 12 21 4l-7.5 17-2.8-6.2L3 12Z"></path>
+              <path d="M21 4 10.7 14.8"></path>
+            </svg>
+            <span
+              data-orb-title=""
+              data-idle-text={lang === 'zh' ? '穿越游戏世界' : 'Enter Play World'}
+              data-pull-text={lang === 'zh' ? '引力吸入中…' : 'Warping In…'}
+              class="mt-2.5 text-sm font-bold tracking-wide"
+            >
+              {lang === 'zh' ? '穿越游戏世界' : 'Enter Play World'}
+            </span>
+            <span class="mt-1 font-mono text-[10px] tracking-widest opacity-75 uppercase">
+              {lang === 'zh' ? '跑酷 · 大富翁' : 'PARKOUR · MONOPOLY'}
+            </span>
+          </div>
+        </div>
+
+        <div class="mt-9 flex w-full max-w-md flex-col items-center gap-4">
+          <!-- 原生高跟手滑动确认条 -->
+          <div
+            data-slide-track=""
+            class="relative flex h-14 w-full items-center overflow-hidden rounded-full border border-white/25 bg-white/10 p-1 backdrop-blur-md select-none"
+          >
+            <div
+              data-slide-fill=""
+              class="pointer-events-none absolute top-1 bottom-1 left-1 w-12 rounded-full bg-sky-500/85"
+            ></div>
+            <button
+              type="button"
+              data-slide-thumb=""
+              aria-label={lang === 'zh' ? '向右滑动启动游戏世界' : 'Slide to enter play world'}
+              class="relative z-10 flex h-12 w-12 shrink-0 cursor-grab items-center justify-center rounded-full bg-white text-slate-900 shadow-lg active:cursor-grabbing"
+            >
+              <Icon name="arrowRight" size={18} />
+            </button>
+            <span
+              data-slide-label=""
+              data-success-text={lang === 'zh' ? '已进入游戏世界' : 'Entering World'}
+              class="slide-shimmer-text pointer-events-none absolute inset-0 flex items-center justify-center pl-8 text-xs font-semibold tracking-wide sm:text-sm"
+            >
+              {lang === 'zh' ? '向右滑动 · 启动游戏世界' : 'Slide to Enter Play World'}
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <button
+              type="button"
+              data-enter-tv=""
+              class="inline-flex h-12 items-center gap-2 rounded-full bg-emerald-600 px-6 text-sm font-semibold text-white shadow-lg transition hover:bg-emerald-500 active:scale-95 disabled:opacity-75"
+            >
+              <span
+                data-tv-label=""
+                data-tuning-text={lang === 'zh' ? '正在调频…' : 'Tuning…'}
+              >
+                {lang === 'zh' ? '进入满屏电视机世界' : 'Enter CRT TV World'}
+              </span>
+            </button>
+
+            <a
+              href={playUrl}
+              class="inline-flex h-12 items-center rounded-full border border-white/25 bg-white/12 px-6 text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/20 active:scale-95"
+            >
+              {lang === 'zh' ? '直接起飞跑酷' : 'Launch Parkour'}
+            </a>
+          </div>
+        </div>
+
+        <label class="mt-7 inline-flex cursor-pointer items-center gap-3 rounded-full border border-white/15 bg-black/65 px-4 py-2 text-xs font-medium text-white/85 select-none">
+          <input type="checkbox" data-plane-toggle="" checked class="ios-switch" />
+          <span>{lang === 'zh' ? '纸飞机跟随鼠标' : 'Paper Plane Cursor'}</span>
+        </label>
+      </div>
+    </section>
+  </div>
 </BaseLayout>

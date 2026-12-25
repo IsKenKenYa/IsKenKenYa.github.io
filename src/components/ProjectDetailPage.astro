@@ -2,7 +2,6 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ArchitectureDiagram from './ArchitectureDiagram.astro';
 import Icon from './Icon.astro';
-import MediaGallery from './MediaGallery';
 import ProjectVisual from './ProjectVisual.astro';
 import TechBadge from './TechBadge.astro';
 import type { Project } from '../data/resume';
@@ -18,9 +17,9 @@ const { project, lang } = Astro.props;
 const t = useTranslations(lang);
 const resumeUrl = lang === 'zh' ? '/resume/' : '/en/resume/';
 const altUrl = lang === 'zh' ? `/en/projects/${project.slug}/` : `/projects/${project.slug}/`;
-const hasRealMedia = Boolean(project.media?.video || project.media?.screenshots?.length);
+const screenshots = project.media?.screenshots?.map((s) => ({ src: s.src, alt: s.alt[lang] })) ?? [];
+const hasRealMedia = Boolean(project.media?.video || screenshots.length > 0);
 const hasVectorVisual = ['woowuagent', 'visionflow', 'kenfutremote', '1panel-client'].includes(project.slug);
-const screenshots = project.media?.screenshots?.map((s) => ({ src: s.src, alt: s.alt[lang] }));
 ---
 
 <BaseLayout
@@ -125,28 +124,93 @@ const screenshots = project.media?.screenshots?.map((s) => ({ src: s.src, alt: s
   <div class="mt-8 space-y-8">
     {
       hasRealMedia ? (
-        <MediaGallery
-          client:load
-          video={project.media?.video}
-          poster={project.media?.poster}
-          screenshots={screenshots}
-          videoLabel={t('project.video')}
-          galleryLabel={t('project.screenshots')}
-        />
+        <div class="space-y-6">
+          {project.media?.video && (
+            <section class="overflow-hidden rounded-xl border border-line bg-card p-5 sm:p-6 print:hidden">
+              <h2 class="mb-3.5 text-sm font-semibold text-accent">{t('project.video')}</h2>
+              <div class="overflow-hidden rounded-xl border border-line bg-black">
+                <video
+                  src={project.media.video}
+                  poster={project.media.poster}
+                  controls
+                  playsinline
+                  preload="metadata"
+                  class="aspect-video w-full object-contain"
+                />
+              </div>
+            </section>
+          )}
+
+          {screenshots.length > 0 && (
+            <>
+              <section class="rounded-xl border border-line bg-card p-5 sm:p-6">
+                <h2 class="mb-3.5 text-sm font-semibold text-accent">{t('project.screenshots')}</h2>
+                <div class="grid gap-3.5 sm:grid-cols-2">
+                  {screenshots.map((shot) => (
+                    <button
+                      type="button"
+                      data-media-lightbox=""
+                      data-src={shot.src}
+                      data-alt={shot.alt}
+                      class="group overflow-hidden rounded-xl border border-line bg-surface text-left transition hover:border-accent"
+                    >
+                      <img
+                        src={shot.src}
+                        alt={shot.alt}
+                        loading="lazy"
+                        class="aspect-video w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                      />
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <dialog
+                id="media-lightbox"
+                closedby="any"
+                aria-label={t('project.screenshots')}
+                class="m-auto max-h-[92vh] max-w-[min(64rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-bg p-2 shadow-2xl print:hidden"
+              >
+                <div class="relative">
+                  <img
+                    data-lightbox-img=""
+                    src=""
+                    alt=""
+                    class="max-h-[85vh] w-auto rounded-xl object-contain"
+                  />
+                  <button
+                    type="button"
+                    data-close-dialog=""
+                    aria-label="Close"
+                    class="absolute top-3 right-3 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-black/75 text-white transition hover:bg-black"
+                  >
+                    <Icon name="x" size={16} />
+                  </button>
+                </div>
+              </dialog>
+            </>
+          )}
+        </div>
       ) : (
         hasVectorVisual && <ProjectVisual slug={project.slug} />
       )
     }
 
     <section class="print-avoid-break rounded-xl border border-line bg-card p-6 print:border-0 print:p-0">
-      <h2 class="mb-3 flex items-center gap-2 text-sm font-semibold text-accent"><Icon name="fileText" size={16} />{t('project.overview')}</h2>
+      <h2 class="mb-3 flex items-center gap-2 text-sm font-semibold text-accent">
+        <Icon name="fileText" size={16} />
+        {t('project.overview')}
+      </h2>
       <p class="text-sm leading-7 text-fg/90 sm:text-base">{project.description[lang]}</p>
     </section>
 
     {
       project.architecture && (
         <section class="rounded-xl border border-line bg-card p-6 print:border-0 print:p-0">
-          <h2 class="mb-4 flex items-center gap-2 text-sm font-semibold text-accent"><Icon name="network" size={16} />{t('project.architecture')}</h2>
+          <h2 class="mb-4 flex items-center gap-2 text-sm font-semibold text-accent">
+            <Icon name="network" size={16} />
+            {t('project.architecture')}
+          </h2>
           <ArchitectureDiagram layers={project.architecture} lang={lang} />
         </section>
       )
@@ -155,7 +219,10 @@ const screenshots = project.media?.screenshots?.map((s) => ({ src: s.src, alt: s
     {
       project.tradeoffs && (
         <section class="rounded-xl border border-line bg-card p-6 print:border-0 print:p-0">
-          <h2 class="mb-4 flex items-center gap-2 text-sm font-semibold text-accent"><Icon name="scale" size={16} />{t('project.tradeoffs')}</h2>
+          <h2 class="mb-4 flex items-center gap-2 text-sm font-semibold text-accent">
+            <Icon name="scale" size={16} />
+            {t('project.tradeoffs')}
+          </h2>
           <div class="grid gap-3.5 sm:grid-cols-2">
             {project.tradeoffs.map((item) => (
               <div class="print-avoid-break rounded-xl border border-line bg-surface/55 p-4">
@@ -171,7 +238,10 @@ const screenshots = project.media?.screenshots?.map((s) => ({ src: s.src, alt: s
     {
       project.highlights && (
         <section class="rounded-xl border border-line bg-card p-6 print:border-0 print:p-0">
-          <h2 class="mb-3.5 flex items-center gap-2 text-sm font-semibold text-accent"><Icon name="list" size={16} />{t('project.highlights')}</h2>
+          <h2 class="mb-3.5 flex items-center gap-2 text-sm font-semibold text-accent">
+            <Icon name="list" size={16} />
+            {t('project.highlights')}
+          </h2>
           <ul class="list-disc space-y-2.5 pl-5 text-sm leading-7 text-fg/90 marker:text-accent sm:text-base">
             {project.highlights[lang].map((point) => (
               <li class="print-avoid-break">{point}</li>
@@ -184,7 +254,10 @@ const screenshots = project.media?.screenshots?.map((s) => ({ src: s.src, alt: s
     {
       project.tech && (
         <section class="print-avoid-break rounded-xl border border-line bg-card p-6 print:border-0 print:p-0">
-          <h2 class="mb-3 flex items-center gap-2 text-sm font-semibold text-accent"><Icon name="code" size={16} />{t('project.techStack')}</h2>
+          <h2 class="mb-3 flex items-center gap-2 text-sm font-semibold text-accent">
+            <Icon name="code" size={16} />
+            {t('project.techStack')}
+          </h2>
           <ul class="flex flex-wrap gap-2">
             {project.tech.map((item) => (
               <li>

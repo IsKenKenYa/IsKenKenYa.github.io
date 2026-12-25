@@ -1,18 +1,27 @@
 ---
 import { ICON, type IconName } from '../data/icons';
+import { resolveSvgIcon } from '../lib/svg-icon';
 
 interface Props {
   name: IconName;
-  /** 图标边长（px），图标按 1em 缩放 */
+  /** 图标边长（px） */
   size?: number;
   class?: string;
 }
 
 const { name, size = 20, class: className } = Astro.props;
+const svg = resolveSvgIcon(ICON[name]);
 ---
 
-<span
-  aria-hidden="true"
-  class:list={[ICON[name], 'inline-block shrink-0 align-[-0.125em]', className]}
-  style={`font-size: ${size}px;`}
-></span>
+{
+  svg && (
+    <svg
+      aria-hidden="true"
+      viewBox={svg.viewBox}
+      width={size}
+      height={size}
+      class:list={['inline-block shrink-0 align-[-0.125em]', className]}
+      set:html={svg.body}
+    />
+  )
+}

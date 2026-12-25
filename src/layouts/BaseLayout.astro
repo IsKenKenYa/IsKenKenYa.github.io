@@ -1,29 +1,43 @@
 ---
-import '@fontsource/fira-code/latin-400.css';
-import '@fontsource/fira-code/latin-700.css';
 import '../styles/global.css';
 import { resume } from '../data/resume';
 import { useTranslations } from '../i18n/utils';
 import { langCode, type Lang } from '../i18n/ui';
-import CommandPalette, { type CommandItem } from '../components/CommandPalette';
 import HudDecorations from '../components/HudDecorations.astro';
 import Icon from '../components/Icon.astro';
-import LazyGlassToaster from '../components/LazyGlassToaster';
-import ScrollEnhancements from '../components/ScrollEnhancements';
-import { SiteGlassHeader, type ActiveWorld } from '../components/SiteGlassChrome';
-import SiteGlassDock from '../components/SiteGlassDock';
-import { THEME_IDS, type ThemeId } from '../components/ThemeToggle';
+
+export type ActiveWorld = 'overview' | 'resume' | 'play' | 'tv' | 'project';
+
+const THEME_IDS = [
+  'clean',
+  'dark',
+  'glass',
+  'paper',
+  'brutal',
+  'code-light',
+  'code-dark',
+] as const;
+
+type ThemeId = (typeof THEME_IDS)[number];
+
+const SWATCH: Record<ThemeId, [string, string]> = {
+  clean: ['#fafaf9', '#0f766e'],
+  dark: ['#0f1115', '#2dd4bf'],
+  glass: ['#dbeafe', '#0284c7'],
+  paper: ['#f5efe1', '#b42318'],
+  brutal: ['#ffe9a8', '#2f3bff'],
+  'code-light': ['#f2f2f2', '#00aa2c'],
+  'code-dark': ['#0a0a0a', '#00ff41'],
+};
 
 interface Props {
   lang: Lang;
   title: string;
   description: string;
-  /** 当前所在顶层视图，用于高亮液态玻璃导航栏 */
+  /** 当前所在顶层视图，用于高亮底部悬浮导航 */
   activePage?: ActiveWorld;
   /** 介绍页与互动世界全宽布局，移除 main 的最大宽度限制 */
   fullBleed?: boolean;
-  /** 首页提前预连接必应每日壁纸域名，加速首屏背景加载 */
-  preconnectBing?: boolean;
   /** 对应语言版本的地址（给右上角语言切换和 hreflang 用） */
   altUrl?: string;
 }
@@ -34,7 +48,6 @@ const {
   description,
   activePage = 'overview',
   fullBleed = false,
-  preconnectBing = false,
   altUrl,
 } = Astro.props;
 const t = useTranslations(lang);
@@ -58,9 +71,11 @@ const themeKey = {
   'code-light': 'codeLight',
   'code-dark': 'codeDark',
 } as const satisfies Record<ThemeId, string>;
+
 const themeLabels = Object.fromEntries(
   THEME_IDS.map((id) => [id, t(`theme.${themeKey[id]}`)]),
 ) as Record<ThemeId, string>;
+
 const themeHints = Object.fromEntries(
   THEME_IDS.map((id) => [id, t(`themeHint.${themeKey[id]}`)]),
 ) as Record<ThemeId, string>;
@@ -75,131 +90,30 @@ const resumeSections =
       ]
     : undefined;
 
-const projectPrefix = lang === 'zh' ? '/projects/' : '/en/projects/';
-const commandItems: CommandItem[] = [
-  {
-    id: 'page-overview',
-    group: 'Page',
-    title: t('nav.overview'),
-    subtitle: lang === 'zh' ? '液态玻璃个人主页、代表作与水晶球传送门' : 'Liquid Glass showcase, flagship works & crystal portal',
-    keywords: 'home overview landing intro glass',
-    href: homeUrl,
-  },
-  {
-    id: 'page-resume',
-    group: 'Page',
-    title: t('nav.resume'),
-    subtitle: lang === 'zh' ? '标准简历（支持 HR 视角、30 秒速览与打印 PDF）' : 'Structured resume with HR lens, 30s brief & PDF',
-    keywords: 'resume cv pdf hr',
-    href: resumeUrl,
-  },
-  {
-    id: 'page-play',
-    group: 'World',
-    title: t('nav.play'),
-    subtitle: lang === 'zh' ? '纸飞机跑酷 + 收集 + 大富翁随机事件' : 'Paper plane parkour + collectibles + Monopoly events',
-    keywords: 'game play parkour monopoly paper plane',
-    href: playUrl,
-  },
-  {
-    id: 'page-tv',
-    group: 'World',
-    title: t('nav.tv'),
-    subtitle: lang === 'zh' ? '满屏 CRT 电视墙房间 + 液态玻璃遥控器换台看作品' : 'CRT television wall room + liquid glass remote control',
-    keywords: 'tv crt video remote showcase',
-    href: tvUrl,
-  },
-  ...resume.projects.map((p) => ({
-    id: `proj-${p.slug}`,
-    group: t('nav.projects'),
-    title: p.title[lang],
-    subtitle: p.tagline[lang],
-    keywords: `${p.tech?.join(' ') ?? ''} ${p.tracks.join(' ')}`,
-    href: `${projectPrefix}${p.slug}/`,
-  })),
-  ...resume.experience.map((job, idx) => ({
-    id: `exp-${idx}`,
-    group: t('nav.experience'),
-    title: job.company[lang],
-    subtitle: `${job.role?.[lang] ?? ''} · ${job.period[lang]}`,
-    keywords: job.points[lang].join(' '),
-    href: `${resumeUrl}#experience`,
-  })),
-  {
-    id: 'lens-ai',
-    group: t('lens.label'),
-    title: `${t('lens.label')}：${t('lens.ai')}`,
-    action: { type: 'lens', value: 'ai' },
-  },
-  {
-    id: 'lens-fullstack',
-    group: t('lens.label'),
-    title: `${t('lens.label')}：${t('lens.fullstack')}`,
-    action: { type: 'lens', value: 'fullstack' },
-  },
-  {
-    id: 'lens-native',
-    group: t('lens.label'),
-    title: `${t('lens.label')}：${t('lens.native')}`,
-    action: { type: 'lens', value: 'native' },
-  },
-  {
-    id: 'lens-all',
-    group: t('lens.label'),
-    title: `${t('lens.label')}：${t('lens.all')}`,
-    action: { type: 'lens', value: 'all' },
-  },
-  {
-    id: 'density-brief',
-    group: t('density.label'),
-    title: t('density.brief'),
-    action: { type: 'density', value: 'brief' },
-  },
-  {
-    id: 'density-full',
-    group: t('density.label'),
-    title: t('density.full'),
-    action: { type: 'density', value: 'full' },
-  },
-  ...THEME_IDS.map((id) => ({
-    id: `theme-${id}`,
-    group: t('theme.label'),
-    title: `${t('theme.label')}：${themeLabels[id]}`,
-    subtitle: themeHints[id],
-    keywords: `theme ${id}`,
-    action: { type: 'theme' as const, value: id },
-  })),
-  {
-    id: 'action-print',
-    group: 'PDF',
-    title: t('action.print'),
-    keywords: 'pdf print export',
-    action: { type: 'print' },
-  },
-  {
-    id: 'action-copy-email',
-    group: 'Contact',
-    title: `${t('action.copyEmail')} (${profile.contacts.email})`,
-    keywords: 'email contact mail',
-    action: { type: 'copy', value: profile.contacts.email },
-  },
-  {
-    id: 'action-llms',
-    group: 'AI / API',
-    title: 'llms.txt (AI Agent Markdown Resume)',
-    keywords: 'llms.txt ai markdown',
-    href: '/llms.txt',
-    external: true,
-  },
-  {
-    id: 'action-json',
-    group: 'AI / API',
-    title: 'resume.json (JSON Resume Schema)',
-    keywords: 'json api ats',
-    href: '/resume.json',
-    external: true,
-  },
-];
+const currentTab = activePage === 'project' ? 'overview' : activePage;
+
+const dockItems = [
+  { id: 'overview', href: homeUrl, label: t('nav.overview') },
+  { id: 'resume', href: resumeUrl, label: t('nav.resume') },
+  { id: 'play', href: playUrl, label: t('nav.play') },
+  { id: 'tv', href: tvUrl, label: t('nav.tv') },
+] as const;
+
+const speculationRules = JSON.stringify({
+  prefetch: [
+    {
+      source: 'document',
+      where: {
+        and: [
+          { href_matches: '/*' },
+          { not: { href_matches: '/llms.txt' } },
+          { not: { href_matches: '/resume.json' } },
+        ],
+      },
+      eagerness: 'moderate',
+    },
+  ],
+});
 ---
 
 <!doctype html>
@@ -208,19 +122,12 @@ const commandItems: CommandItem[] = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    {
-      preconnectBing && (
-        <>
-          <link rel="preconnect" href="https://bing.biturl.top" crossorigin />
-          <link rel="preconnect" href="https://www.bing.com" crossorigin />
-        </>
-      )
-    }
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
+    <slot name="head" />
     {
       altCanonicalUrl && (
         <>
@@ -250,8 +157,8 @@ const commandItems: CommandItem[] = [
         address: { '@type': 'PostalAddress', addressLocality: profile.location[lang] },
       })}
     />
+    <script type="speculationrules" set:html={speculationRules} />
     <script is:inline define:vars={{ validThemes: THEME_IDS }}>
-      // 默认使用纯净主题（clean）；切换到液态玻璃主题时自动跟随系统深浅色并监听实时变化
       (() => {
         const valid = validThemes;
         const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -261,7 +168,8 @@ const commandItems: CommandItem[] = [
             saved = localStorage.getItem('resume-theme');
           } catch {}
           const theme = saved && valid.includes(saved) ? saved : 'clean';
-          const isDark = theme === 'dark' || theme === 'code-dark' || (theme === 'glass' && mq.matches);
+          const isDark =
+            theme === 'dark' || theme === 'code-dark' || (theme === 'glass' && mq.matches);
           document.documentElement.dataset.theme = theme;
           document.documentElement.classList.toggle('dark', isDark);
         };
@@ -278,68 +186,282 @@ const commandItems: CommandItem[] = [
       {lang === 'zh' ? '跳到正文' : 'Skip to content'}
     </a>
 
-    <ScrollEnhancements
-      client:idle
-      backToTopLabel={lang === 'zh' ? '回到顶部' : 'Back to top'}
-    />
+    <!-- 纯 CSS 滚动驱动阅读进度条（合成器零主线程开销） -->
+    <div aria-hidden="true" data-glass-skip="" class="scroll-progress-bar print:hidden"></div>
+    <!-- 420px 顶部哨兵：仅用于 IntersectionObserver 控制回到顶部显隐 -->
+    <div
+      aria-hidden="true"
+      data-top-sentinel=""
+      class="pointer-events-none absolute top-0 left-0 h-[420px] w-px"
+    ></div>
+
     <HudDecorations />
 
-    <!-- 顶部液态玻璃控制栏（GlassButton / GlassButtonGroup / GlassMenu） -->
-    <SiteGlassHeader
-      client:load
-      lang={lang}
-      brandName={profile.name[lang]}
-      activePage={activePage}
-      homeUrl={homeUrl}
-      altUrl={altUrl}
-      altCode={altCode}
-      themeLabels={themeLabels}
-      themeAriaLabel={t('theme.label')}
-      searchLabel={t('action.search')}
-      resumeSections={resumeSections}
-    />
+    <!-- 背景层插槽（如首页固定壁纸，位于 body 直接子节点 z-[1]，绝不遮挡 z-[2] 的 WebGL2 玻璃画布） -->
+    <slot name="backdrop" />
 
-    <!-- 全局命令面板（⌘K 与顶部玻璃搜索键触发，空闲时水合） -->
-    <CommandPalette
-      client:idle
-      hideTrigger={true}
-      items={commandItems}
-      placeholder={
-        lang === 'zh'
-          ? '搜索项目、技能（如 Rust / Flutter / MCP）、视角或主题…'
-          : 'Search projects, skills (Rust / Flutter / MCP), lens or theme…'
+    <!-- 顶部悬浮玻璃控制栏（纯原生 Astro，零 React，Chromium glass 模式自动叠加 GPU 边缘透镜折射） -->
+    <div
+      data-glass-skip=""
+      class="pointer-events-none fixed inset-x-0 top-0 z-30 px-3 pt-3 sm:px-5 print:hidden"
+    >
+      <header class="mx-auto flex max-w-6xl items-center justify-between gap-2">
+        <a
+          href={homeUrl}
+          class="pointer-events-auto inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-slate-900/88 px-3.5 text-sm font-semibold tracking-tight text-white shadow-lg backdrop-blur-md transition hover:scale-[1.02] hover:bg-slate-900 active:scale-[0.98]"
+        >
+          <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-accent text-[11px] font-bold text-white dark:text-bg">
+            {profile.name[lang].slice(0, 1)}
+          </span>
+          <span>{profile.name[lang]}</span>
+        </a>
+
+        {
+          resumeSections && resumeSections.length > 0 && (
+            <nav
+              aria-label="Resume Sections"
+              data-glass-floating-bar=""
+              class="glass-floating-bar pointer-events-auto hidden h-10 items-center gap-0.5 rounded-full px-1.5 text-xs font-medium lg:inline-flex"
+            >
+              {resumeSections.map((sec) => (
+                <a
+                  href={sec.href}
+                  class="rounded-full px-3 py-1.5 transition hover:bg-current/10"
+                >
+                  {sec.label}
+                </a>
+              ))}
+            </nav>
+          )
+        }
+
+        <div
+          data-glass-floating-bar=""
+          aria-label="Quick Actions"
+          class="glass-floating-bar pointer-events-auto inline-flex h-10 items-center rounded-full px-1"
+        >
+          <button
+            type="button"
+            data-open-search=""
+            aria-label={t('action.search')}
+            title={`${t('action.search')} (⌘K)`}
+            class="inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition hover:bg-current/10 active:scale-95"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              width="15"
+              height="15"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-3.5-3.5"></path>
+            </svg>
+            <kbd class="hidden font-mono text-[10px] opacity-65 sm:inline">⌘K</kbd>
+          </button>
+
+          {
+            altUrl && (
+              <>
+                <span aria-hidden="true" class="mx-0.5 h-4 w-px bg-current opacity-15" />
+                <a
+                  href={altUrl}
+                  hreflang={lang === 'zh' ? 'en' : 'zh-CN'}
+                  aria-label={altCode}
+                  class="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold transition hover:bg-current/10 active:scale-95"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    width="15"
+                    height="15"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="M3 12h18"></path>
+                    <path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18Z"></path>
+                  </svg>
+                  <span>{altCode}</span>
+                </a>
+              </>
+            )
+          }
+
+          <span aria-hidden="true" class="mx-0.5 h-4 w-px bg-current opacity-15"></span>
+
+          <button
+            type="button"
+            popovertarget="theme-menu"
+            aria-label={t('theme.label')}
+            class="inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition hover:bg-current/10 active:scale-95"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              width="15"
+              height="15"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 0-5H13a2 2 0 0 1 0-4h5a3 3 0 0 0 0-6Z"
+              ></path>
+              <circle cx="7.5" cy="11.5" r="1" fill="currentColor" stroke="none"></circle>
+              <circle cx="10.5" cy="7.5" r="1" fill="currentColor" stroke="none"></circle>
+              <circle cx="15.5" cy="7.5" r="1" fill="currentColor" stroke="none"></circle>
+            </svg>
+            <span data-current-theme-label="" class="hidden sm:inline">{themeLabels.clean}</span>
+          </button>
+        </div>
+      </header>
+    </div>
+
+    <!-- 原生顶层 Popover 主题菜单（Esc / 点击外部自动关闭，零第三方浮层库） -->
+    <div
+      id="theme-menu"
+      popover="auto"
+      data-popover-align="end"
+      role="menu"
+      aria-label={t('theme.label')}
+      class="glass-popover fixed inset-auto m-0 w-64 rounded-2xl p-1.5 shadow-2xl print:hidden"
+    >
+      <p class="px-2.5 py-1.5 text-[11px] font-semibold tracking-wider opacity-60 uppercase">
+        {t('theme.label')}
+      </p>
+      {
+        THEME_IDS.map((id) => {
+          const [bg, accent] = SWATCH[id];
+          return (
+            <button
+              type="button"
+              role="menuitemradio"
+              aria-checked={id === 'clean' ? 'true' : 'false'}
+              data-theme-pick={id}
+              data-theme-label={themeLabels[id]}
+              data-active={id === 'clean' ? 'true' : 'false'}
+              class="theme-menu-item flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition"
+            >
+              <span
+                aria-hidden="true"
+                class="relative h-6 w-6 shrink-0 rounded-full border border-black/15"
+                style={`background-color:${bg}`}
+              >
+                <span
+                  class="absolute right-0.5 bottom-0.5 h-2 w-2 rounded-full"
+                  style={`background-color:${accent}`}
+                />
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-xs font-semibold">{themeLabels[id]}</span>
+                <span class="block truncate text-[10px] opacity-65">{themeHints[id]}</span>
+              </span>
+              <span aria-hidden="true" class="theme-check opacity-0 text-accent">
+                <Icon name="check" size={14} />
+              </span>
+            </button>
+          );
+        })
       }
-      emptyText={lang === 'zh' ? '未找到匹配项' : 'No matching results'}
-      triggerLabel={t('action.search')}
-    />
+    </div>
 
     <main
       id="main-content"
       class:list={[
-        'w-full flex-1 print:max-w-none print:py-0',
+        'relative z-10 w-full flex-1 print:max-w-none print:py-0',
         fullBleed ? '' : 'mx-auto max-w-5xl px-4 pt-20 pb-10 sm:px-6 sm:pt-24 sm:pb-12',
       ]}
     >
       <slot />
     </main>
 
-    <!-- 底部悬浮液态玻璃主导航（client:idle）与按需动态加载的通知宿主 -->
-    <SiteGlassDock
-      client:idle
-      lang={lang}
-      activePage={activePage}
-      homeUrl={homeUrl}
-      resumeUrl={resumeUrl}
-      playUrl={playUrl}
-      tvUrl={tvUrl}
-      labels={{
-        overview: t('nav.overview'),
-        resume: t('nav.resume'),
-        play: t('nav.play'),
-        tv: t('nav.tv'),
-      }}
-    />
-    <LazyGlassToaster client:idle title={lang === 'zh' ? '提示' : 'Notifications'} />
+    <!-- 回到顶部悬浮玻璃键（零滚动监听器，仅在滚出首屏后淡入） -->
+    <div
+      data-back-to-top-wrap=""
+      data-visible="false"
+      data-glass-skip=""
+      class="back-to-top-wrap fixed right-5 bottom-22 z-30 print:hidden"
+    >
+      <button
+        type="button"
+        data-back-to-top=""
+        aria-label={lang === 'zh' ? '回到顶部' : 'Back to top'}
+        title={lang === 'zh' ? '回到顶部' : 'Back to top'}
+        data-glass-floating-bar=""
+        class="glass-floating-bar inline-flex h-10 w-10 items-center justify-center rounded-full shadow-lg transition hover:scale-105 active:scale-95"
+      >
+        <Icon name="arrowUp" size={16} />
+      </button>
+    </div>
+
+    <!-- 底部悬浮玻璃主导航（支持点击弹簧滑动 + 鼠标/触控拖拽透镜切换，复刻 iOS 26 GlassTabBar 手感） -->
+    <nav
+      aria-label={lang === 'zh' ? '主导航' : 'Primary Navigation'}
+      data-glass-skip=""
+      class="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-3 print:hidden"
+    >
+      <div
+        data-glass-floating-bar=""
+        data-glass-tabs="dock"
+        class="glass-floating-bar glass-tabs-track pointer-events-auto relative inline-flex items-center gap-1 rounded-full p-1.5 shadow-xl select-none"
+      >
+        <span aria-hidden="true" data-glass-lens="" class="glass-dock-lens"></span>
+        {
+          dockItems.map((item) => {
+            const active = currentTab === item.id;
+            return (
+              <a
+                href={item.href}
+                data-tab-item={item.id}
+                data-active={active ? 'true' : 'false'}
+                aria-current={active ? 'page' : undefined}
+                class="glass-dock-item relative z-10 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors sm:px-4"
+              >
+                {item.id === 'overview' && (
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 10.5 12 3l9 7.5" />
+                    <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+                    <path d="M9.5 21v-6.5h5V21" />
+                  </svg>
+                )}
+                {item.id === 'resume' && (
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" />
+                    <path d="M14 3v5h5" />
+                    <path d="M9 13h6" />
+                    <path d="M9 17h4" />
+                  </svg>
+                )}
+                {item.id === 'play' && (
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 12 21 4l-7.5 17-2.8-6.2L3 12Z" />
+                    <path d="M21 4 10.7 14.8" />
+                  </svg>
+                )}
+                {item.id === 'tv' && (
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="7" width="18" height="13" rx="3" />
+                    <path d="m9 3 3 4 3-4" />
+                    <path d="M17 11h.01" />
+                    <path d="M17 15h.01" />
+                  </svg>
+                )}
+                <span>{item.label}</span>
+              </a>
+            );
+          })
+        }
+      </div>
+    </nav>
 
     <footer
       class:list={[
@@ -355,22 +477,30 @@ const commandItems: CommandItem[] = [
       >
         <p>© {new Date().getFullYear()} {profile.name[lang]} · {t('footer.built')}</p>
         <div class="flex flex-wrap items-center gap-4">
-          <a href="/llms.txt" class="font-mono transition hover:text-accent">
-            llms.txt
-          </a>
-          <a href="/resume.json" class="font-mono transition hover:text-accent">
-            resume.json
-          </a>
-          <a href={profile.contacts.github} target="_blank" rel="me noopener noreferrer" class="inline-flex items-center gap-1.5 transition hover:text-accent">
+          <a href="/llms.txt" class="font-mono transition hover:text-accent">llms.txt</a>
+          <a href="/resume.json" class="font-mono transition hover:text-accent">resume.json</a>
+          <a
+            href={profile.contacts.github}
+            target="_blank"
+            rel="me noopener noreferrer"
+            class="inline-flex items-center gap-1.5 transition hover:text-accent"
+          >
             <Icon name="github" size={14} />
             GitHub
           </a>
-          <a href={`mailto:${profile.contacts.email}`} class="inline-flex items-center gap-1.5 transition hover:text-accent">
+          <a
+            href={`mailto:${profile.contacts.email}`}
+            class="inline-flex items-center gap-1.5 transition hover:text-accent"
+          >
             <Icon name="mail" size={14} />
             {profile.contacts.email}
           </a>
         </div>
       </div>
     </footer>
+
+    <script>
+      import '../scripts/site-runtime';
+    </script>
   </body>
 </html>

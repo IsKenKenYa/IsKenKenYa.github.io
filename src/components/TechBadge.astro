@@ -1,5 +1,6 @@
 ---
 import { resolveTechIcon } from '../data/techIcons';
+import { resolveSvgIcon } from '../lib/svg-icon';
 
 interface Props {
   label: string;
@@ -9,6 +10,8 @@ interface Props {
 
 const { label, size = 'sm', subtle = false } = Astro.props;
 const meta = resolveTechIcon(label);
+const svg = meta ? resolveSvgIcon(meta.icon) : null;
+const px = size === 'xs' ? 12 : 14;
 const isBasic = subtle || /（了解）|\(basics\)/i.test(label);
 ---
 
@@ -22,16 +25,19 @@ const isBasic = subtle || /（了解）|\(basics\)/i.test(label);
   ]}
 >
   {
-    meta && (
-      <span
+    meta && svg && (
+      <svg
         aria-hidden="true"
+        viewBox={svg.viewBox}
+        width={px}
+        height={px}
         class:list={[
-          meta.icon,
           'tech-badge-icon shrink-0',
           size === 'xs' ? 'size-3' : 'size-3.5',
           meta.lightOnDark && 'tech-badge-invert',
         ]}
         style={`color: ${meta.color};`}
+        set:html={svg.body}
       />
     )
   }
