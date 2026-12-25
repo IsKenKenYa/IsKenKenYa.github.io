@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Lang } from '../i18n/ui';
-import { hasHardwareWebGL2 } from '../lib/liquid-glass-theme';
+import { hasHardwareWebGL2, preloadLiquidGlassKit } from '../lib/liquid-glass-theme';
 import { notify } from '../lib/notify';
 import { Link, type ActiveWorld } from '../lib/router';
 import { applyTheme, ensureFiraCode, THEME_IDS, type ThemeId } from './ThemeToggle';
@@ -198,7 +198,11 @@ export function SiteGlassHeader({
               )}
               <GlassButtonGroupSeparator />
               <GlassMenuTrigger asChild>
-                <GlassButtonGroupItem aria-label={themeAriaLabel}>
+                <GlassButtonGroupItem
+                  aria-label={themeAriaLabel}
+                  onPointerEnter={preloadLiquidGlassKit}
+                  onFocus={preloadLiquidGlassKit}
+                >
                   <PaletteIcon />
                   <span className="hidden text-xs font-medium sm:inline">{themeLabels[theme]}</span>
                 </GlassButtonGroupItem>

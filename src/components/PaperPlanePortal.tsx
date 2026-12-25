@@ -120,10 +120,12 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
     let rafId = 0;
     let visible = false;
     let lastScrollAt = -Infinity;
+    let lastDrawAt = -Infinity;
     let scrollResumeTimer = 0;
 
     const renderVortex = (now: number) => {
       rafId = 0;
+      if (document.visibilityState !== 'visible') return;
       if (visible && !reduced && now - lastScrollAt < 120) {
         if (!scrollResumeTimer) {
           scrollResumeTimer = window.setTimeout(() => {
@@ -133,6 +135,13 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
         }
         return;
       }
+      // 静止待机时降频至 ~20 FPS，仅在纸飞机被吸入期间满帧运行，避免持续占用桌面/移动 CPU
+      const minInterval = pullingRef.current ? 16 : 50;
+      if (now - lastDrawAt < minInterval) {
+        if (!reduced && visible) rafId = requestAnimationFrame(renderVortex);
+        return;
+      }
+      lastDrawAt = now;
       const t = now * 0.001;
       const boost = pullingRef.current ? 3.2 : 1;
 
@@ -192,7 +201,16 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
     const onScroll = () => {
       lastScrollAt = performance.now();
     };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible' && visible && !reduced && !rafId) {
+        rafId = requestAnimationFrame(renderVortex);
+      } else if (document.visibilityState !== 'visible' && rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('visibilitychange', onVisibility);
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -213,6 +231,7 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
     return () => {
       observer.disconnect();
       window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('visibilitychange', onVisibility);
       if (scrollResumeTimer) clearTimeout(scrollResumeTimer);
       if (rafId) cancelAnimationFrame(rafId);
     };
@@ -277,7 +296,7 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
               }}
             />
             <GlassCard
-              live={portalVisible}
+              live={portalVisible && orbPulling}
               surface="clear"
               adaptive={false}
               tintColor={orbPulling ? '#38bdf855' : '#bae6fd26'}
@@ -328,6 +347,7 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
               <extras.GlassSlideToConfirm
                 size="lg"
                 shimmer={false}
+                hint={false}
                 fillClassName="bg-sky-500 text-white"
                 pendingLabel={lang === 'zh' ? '正在启动时空跃迁' : 'Launching Warp'}
                 successLabel={lang === 'zh' ? '已进入游戏世界' : 'Entering World'}

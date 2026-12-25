@@ -68,6 +68,7 @@ interface Props {
 function ArrowUpRightSvgIcon() {
   return (
     <svg
+      data-glass-skip=""
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

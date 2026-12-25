@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType } from 'react';
-import { isLiquidGlassTheme, useIsLiquidGlassTheme } from '../lib/liquid-glass-theme';
+import { isLiquidGlassRuntimeReady, useIsLiquidGlassTheme } from '../lib/liquid-glass-theme';
 import { TOAST_EVENT_NAME, type ToastPayload } from '../lib/notify';
 
 type GlassToastModule = typeof import('./liquid-glass/glass-toast');
@@ -44,7 +44,7 @@ export default function LazyGlassToaster({ title }: Props) {
     const onToast = (event: Event) => {
       const payload = (event as CustomEvent<ToastPayload>).detail;
       if (!payload) return;
-      if (!isLiquidGlassTheme()) {
+      if (!isLiquidGlassRuntimeReady()) {
         const id = seq++;
         setPlainToasts((prev) => [...prev.slice(-2), { ...payload, id }]);
         window.setTimeout(() => {

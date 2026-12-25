@@ -14,7 +14,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { useLiquidGlassKit } from '../lib/liquid-glass-theme';
+import { useLiquidGlassKit, useStaggeredGlassCardKit } from '../lib/liquid-glass-theme';
 import type {
   GlassAccordionContentProps,
   GlassAccordionItemProps,
@@ -914,7 +914,7 @@ export function GlassSurfaceProvider({
 }
 
 export function GlassCard(props: GlassCardProps) {
-  const kit = useLiquidGlassKit();
+  const kit = useStaggeredGlassCardKit();
   return kit ? <kit.GlassCard {...props} /> : <PlainGlassCard {...props} />;
 }
 
