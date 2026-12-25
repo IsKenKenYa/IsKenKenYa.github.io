@@ -38,14 +38,13 @@ const QR_ITEMS = [
 export default function QrShareModal({ lang }: Props) {
   return (
     <GlassDialog>
-      <GlassDialogTrigger asChild>
-        <button
-          type="button"
-          className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-card px-3.5 py-2 text-sm text-fg transition hover:border-accent hover:text-accent print:hidden"
-        >
-          <SvgIcon name="qr" size={16} />
-          <span>{lang === 'zh' ? '扫码分享' : 'QR Codes'}</span>
-        </button>
+      <GlassDialogTrigger
+        size="md"
+        icon={<SvgIcon name="qr" size={16} />}
+        iconPosition="start"
+        className="print:hidden"
+      >
+        {lang === 'zh' ? '扫码分享' : 'QR Codes'}
       </GlassDialogTrigger>
 
       <GlassDialogContent className="w-[min(40rem,calc(100vw-2rem))] print:hidden">

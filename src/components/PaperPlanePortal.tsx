@@ -380,16 +380,14 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
                   className="bg-emerald-600 text-white"
                   pendingLabel={lang === 'zh' ? '正在调频' : 'Tuning'}
                   successLabel={lang === 'zh' ? '已切台' : 'Tuned'}
-                  onAction={() =>
-                    new Promise<void>((resolve) => {
-                      window.setTimeout(() => {
-                        resolve();
-                        window.setTimeout(() => {
-                          navigate(tvUrl);
-                        }, 280);
-                      }, 220);
-                    })
-                  }
+                  sweep={{
+                    from: 'bottom',
+                    colors: WARP_COLORS,
+                    change: () => {
+                      flushSync(() => navigate(tvUrl));
+                    },
+                  }}
+                  onAction={() => Promise.resolve()}
                 >
                   {lang === 'zh' ? '进入满屏电视机世界' : 'Enter CRT TV World'}
                 </extras.GlassActionButton>

@@ -1,14 +1,7 @@
 @import 'tailwindcss';
 
 /* 排除未引入的液态玻璃子组件、已退役旧版与静态图标映射，避免生成冗余 CSS */
-@source not '../components/liquid-glass/glass-badge.tsx';
 @source not '../components/liquid-glass/glass-carousel.tsx';
-@source not '../components/liquid-glass/glass-date-reel.tsx';
-@source not '../components/liquid-glass/glass-search.tsx';
-@source not '../components/liquid-glass/glass-input.tsx';
-@source not '../components/liquid-glass/glass-select.tsx';
-@source not '../components/liquid-glass/glass-dropdown-menu.tsx';
-@source not '../components/liquid-glass/controls/Checkbox.tsx';
 @source not '../components/CodeShowreel.tsx';
 @source not '../components/LiquidGlassControls.tsx';
 @source not '../components/LiquidGlassCanvas.tsx';
@@ -850,6 +843,7 @@ dialog::backdrop {
 
   .hero-wallpaper,
   [data-glass-wallpaper-canvas],
+  [data-print-qr='off'] .print-qr-header,
   .terminal-only,
   .terminal-only-inline,
   .no-print {

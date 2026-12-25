@@ -10,6 +10,7 @@ import {
 import { notify } from '../lib/notify';
 import { Link } from '../lib/router';
 import {
+  GlassBadge,
   GlassButton,
   GlassButtonGroup,
   GlassButtonGroupItem,
@@ -293,9 +294,9 @@ export default function LandingHero({
                 className="relative p-5"
               >
                 {i === 0 && (
-                  <span className="absolute -top-2.5 right-4 rounded-full bg-sky-500 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-white shadow-sm">
+                  <GlassBadge className="absolute -top-2.5 right-3 bg-sky-500 text-white">
                     2026
-                  </span>
+                  </GlassBadge>
                 )}
                 <div
                   className={

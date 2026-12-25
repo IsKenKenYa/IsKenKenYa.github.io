@@ -117,6 +117,7 @@ export default function SiteGlassDock({
       <div className="pointer-events-auto">
         <GlassTabBar
           aria-label={lang === 'zh' ? '主导航' : 'Primary Navigation'}
+          lens="liquid"
           value={currentTab}
           onValueChange={handleTabChange}
           items={items}

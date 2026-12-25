@@ -12,6 +12,7 @@ import {
 } from './liquid-glass/glass-button-group';
 import { GlassCard } from './liquid-glass/glass-card';
 import { GlassCounter } from './liquid-glass/glass-counter';
+import { GlassSelect } from './liquid-glass/glass-select';
 import { GlassSurfaceProvider } from './liquid-glass/glass-surface';
 import { GlassTabs } from './liquid-glass/glass-tabs';
 
@@ -798,8 +799,25 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
                   </GlassButtonGroup>
                 </div>
 
-                {/* 复古电视遥控器数字频道按键矩阵 */}
+                {/* 复古电视遥控器数字频道按键矩阵 + 官方 GlassSelect 节目单直选 */}
                 <div className="mt-4">
+                  <GlassSelect
+                    label={lang === 'zh' ? '频道节目单' : 'Channel Directory'}
+                    placeholder={lang === 'zh' ? '选择频道' : 'Pick a channel'}
+                    search={lang === 'zh' ? '搜索作品频道…' : 'Search channels…'}
+                    empty={lang === 'zh' ? '未找到频道' : 'No channel found'}
+                    value={current.slug}
+                    onValueChange={(slug) => {
+                      if (!slug) return;
+                      const found = channels.findIndex((c) => c.slug === slug);
+                      if (found >= 0) switchChannel(found);
+                    }}
+                    options={channels.map((ch) => ({
+                      value: ch.slug,
+                      label: `${ch.num} · ${ch.title}`,
+                    }))}
+                    className="mb-4 w-full"
+                  />
                   <p className="mb-2 font-mono text-[10px] tracking-widest opacity-60 uppercase">
                     {lang === 'zh' ? '频道数字键' : 'CHANNEL PAD'}
                   </p>

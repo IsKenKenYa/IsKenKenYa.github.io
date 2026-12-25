@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { TrackId } from '../data/resume';
 import type { Lang } from '../i18n/ui';
 import { notify } from '../lib/notify';
@@ -8,6 +8,7 @@ import {
   GlassAccordionContent,
   GlassAccordionItem,
   GlassAccordionTrigger,
+  GlassButton,
   GlassCard,
   GlassDialog,
   GlassDialogClose,
@@ -19,6 +20,8 @@ import {
   GlassTabs,
 } from './GlassUI';
 import type { LandingCardSurface } from './LandingHero';
+
+const ScheduleInterviewDialog = lazy(() => import('./ScheduleInterviewDialog'));
 
 export interface ShowcaseWork {
   slug: string;
@@ -65,19 +68,59 @@ interface Props {
   milestones: ShowcaseMilestone[];
 }
 
+const TAB_ICON = {
+  'data-glass-skip': '',
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.9,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+};
+
 function ArrowUpRightSvgIcon() {
   return (
-    <svg
-      data-glass-skip=""
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.9}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
+    <svg {...TAB_ICON}>
       <path d="M7 17 17 7" />
       <path d="M8 7h9v9" />
+    </svg>
+  );
+}
+
+function AllTrackIcon() {
+  return (
+    <svg {...TAB_ICON}>
+      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+    </svg>
+  );
+}
+
+function SparkTrackIcon() {
+  return (
+    <svg {...TAB_ICON}>
+      <path d="M12 3 14.4 9.6 21 12 14.4 14.4 12 21 9.6 14.4 3 12 9.6 9.6 12 3Z" />
+    </svg>
+  );
+}
+
+function WebTrackIcon() {
+  return (
+    <svg {...TAB_ICON}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18" />
+      <path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18Z" />
+    </svg>
+  );
+}
+
+function NativeTrackIcon() {
+  return (
+    <svg {...TAB_ICON}>
+      <rect x="4" y="4" width="16" height="16" rx="2.5" />
+      <rect x="9" y="9" width="6" height="6" rx="1" />
     </svg>
   );
 }
@@ -100,6 +143,7 @@ export default function LandingWorks({
 }: Props) {
   const [cardSurface, setCardSurface] = useState<LandingCardSurface>('frosted');
   const [track, setTrack] = useState<'all' | TrackId>('all');
+  const [scheduleOpen, setScheduleOpen] = useState(false);
   const [openMilestones, setOpenMilestones] = useState<string[]>(() =>
     milestones[0]?.id ? [milestones[0].id] : [],
   );
@@ -167,14 +211,14 @@ export default function LandingWorks({
 
             <GlassTabs
               aria-label={lang === 'zh' ? '按方向筛选作品' : 'Filter Works by Track'}
-              size="md"
+              size="lg"
               value={track}
               onValueChange={(v) => setTrack(v as 'all' | TrackId)}
               options={[
-                { value: 'all', label: lang === 'zh' ? '全部' : 'All' },
-                { value: 'ai', label: 'AI Agent' },
-                { value: 'fullstack', label: lang === 'zh' ? '全栈 Web' : 'Full-stack' },
-                { value: 'native', label: lang === 'zh' ? '跨端原生' : 'Native' },
+                { value: 'all', label: lang === 'zh' ? '全部' : 'All', icon: <AllTrackIcon /> },
+                { value: 'ai', label: 'AI Agent', icon: <SparkTrackIcon /> },
+                { value: 'fullstack', label: lang === 'zh' ? '全栈 Web' : 'Full-stack', icon: <WebTrackIcon /> },
+                { value: 'native', label: lang === 'zh' ? '跨端原生' : 'Native', icon: <NativeTrackIcon /> },
               ]}
             />
           </div>
@@ -237,33 +281,41 @@ export default function LandingWorks({
                     </ul>
                   </div>
 
-                  <div className="mt-5 flex flex-wrap items-center gap-2 [text-shadow:none]">
-                    <Link
-                      href={project.href}
-                      className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-neutral-900/90 px-4 text-[13px] font-semibold whitespace-nowrap text-white transition hover:brightness-110 active:scale-[0.98] dark:bg-white/92 dark:text-neutral-900 [[data-glass-tone=dark]_&]:bg-white/92 [[data-glass-tone=dark]_&]:text-neutral-900 [&_svg]:size-3.5"
+                  <div className="mt-5 flex flex-wrap items-center gap-2.5 [text-shadow:none]">
+                    <GlassButton
+                      asChild
+                      size="sm"
+                      material="tinted"
+                      icon={<ArrowUpRightSvgIcon />}
+                      className="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
                     >
-                      <span>{lang === 'zh' ? '查看详情' : 'Case Study'}</span>
-                      <ArrowUpRightSvgIcon />
-                    </Link>
+                      <Link href={project.href}>
+                        {lang === 'zh' ? '查看详情' : 'Case Study'}
+                      </Link>
+                    </GlassButton>
                     {project.liveUrl && (
-                      <a
-                        href={project.liveUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-sky-600 px-4 text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-sky-500 active:scale-[0.98]"
+                      <GlassButton
+                        asChild
+                        size="sm"
+                        material="tinted"
+                        className="bg-sky-600 text-white"
                       >
-                        {lang === 'zh' ? '在线体验' : 'Live'}
-                      </a>
+                        <a href={project.liveUrl} target="_blank" rel="noopener noreferrer">
+                          {lang === 'zh' ? '在线体验' : 'Live'}
+                        </a>
+                      </GlassButton>
                     )}
                     {!project.liveUrl && project.repoUrl && (
-                      <a
-                        href={project.repoUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-slate-800 px-4 text-[13px] font-semibold whitespace-nowrap text-white transition hover:bg-slate-700 active:scale-[0.98] dark:bg-slate-700"
+                      <GlassButton
+                        asChild
+                        size="sm"
+                        material="tinted"
+                        className="bg-slate-800 text-white dark:bg-slate-700"
                       >
-                        GitHub
-                      </a>
+                        <a href={project.repoUrl} target="_blank" rel="noopener noreferrer">
+                          GitHub
+                        </a>
+                      </GlassButton>
                     )}
                   </div>
                 </div>
@@ -295,13 +347,12 @@ export default function LandingWorks({
 
               <div className="mt-6 [text-shadow:none]">
                 <GlassDialog>
-                  <GlassDialogTrigger asChild>
-                    <button
-                      type="button"
-                      className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-900/90 px-5 text-sm font-semibold whitespace-nowrap text-white transition hover:brightness-110 active:scale-[0.98] dark:bg-white/92 dark:text-neutral-900 [[data-glass-tone=dark]_&]:bg-white/92 [[data-glass-tone=dark]_&]:text-neutral-900"
-                    >
-                      {lang === 'zh' ? '展开项目档案' : 'Open Archive'}
-                    </button>
+                  <GlassDialogTrigger
+                    size="md"
+                    material="tinted"
+                    className="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
+                  >
+                    {lang === 'zh' ? '展开项目档案' : 'Open Archive'}
                   </GlassDialogTrigger>
                   <GlassDialogContent className="w-[min(34rem,calc(100vw-2rem))]">
                     <GlassDialogTitle>
@@ -395,19 +446,25 @@ export default function LandingWorks({
                 <h3 className="text-base font-bold">{ctaTitle}</h3>
                 <p className="mt-1 text-xs leading-5 opacity-85">{ctaDesc}</p>
                 <div className="mt-4 flex flex-wrap items-center gap-2.5 [text-shadow:none]">
-                  <Link
-                    href={resumeUrl}
-                    className="inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-sky-600 px-5 text-sm font-semibold whitespace-nowrap text-white transition hover:bg-sky-500 active:scale-[0.98]"
+                  <GlassButton
+                    asChild
+                    size="md"
+                    material="tinted"
+                    className="bg-sky-600 text-white"
                   >
-                    {openResumeLabel}
-                  </Link>
-                  <button
-                    type="button"
+                    <Link href={resumeUrl}>{openResumeLabel}</Link>
+                  </GlassButton>
+                  <GlassButton
+                    size="md"
+                    material="tinted"
+                    className="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
                     onClick={copyEmail}
-                    className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-neutral-900/90 px-5 text-sm font-semibold whitespace-nowrap text-white transition hover:brightness-110 active:scale-[0.98] dark:bg-white/92 dark:text-neutral-900 [[data-glass-tone=dark]_&]:bg-white/92 [[data-glass-tone=dark]_&]:text-neutral-900"
                   >
                     {email}
-                  </button>
+                  </GlassButton>
+                  <GlassButton size="md" onClick={() => setScheduleOpen(true)}>
+                    {lang === 'zh' ? '预约沟通' : 'Schedule Chat'}
+                  </GlassButton>
                 </div>
               </div>
             </div>
@@ -445,6 +502,17 @@ export default function LandingWorks({
       </section>
       )}
       </div>
+
+      {scheduleOpen && (
+        <Suspense fallback={null}>
+          <ScheduleInterviewDialog
+            lang={lang}
+            email={email}
+            open={scheduleOpen}
+            onOpenChange={setScheduleOpen}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

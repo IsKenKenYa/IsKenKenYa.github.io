@@ -2,6 +2,7 @@ import { startTransition, useEffect, useState } from 'react';
 
 export type LiquidGlassKitModule = typeof import('../components/LiquidGlassKit');
 export type LiquidGlassOverlayKitModule = typeof import('../components/LiquidGlassOverlayKit');
+export type LiquidGlassControlsKitModule = typeof import('../components/LiquidGlassControlsKit');
 
 const HW_CACHE_KEY = 'resume-webgl-hw-v1';
 
@@ -145,6 +146,20 @@ export function loadLiquidGlassOverlayKit(): Promise<LiquidGlassOverlayKitModule
   return loadingOverlayKit;
 }
 
+let cachedControlsKit: LiquidGlassControlsKitModule | null = null;
+let loadingControlsKit: Promise<LiquidGlassControlsKitModule> | null = null;
+
+export function loadLiquidGlassControlsKit(): Promise<LiquidGlassControlsKitModule> {
+  if (cachedControlsKit) return Promise.resolve(cachedControlsKit);
+  if (!loadingControlsKit) {
+    loadingControlsKit = import('../components/LiquidGlassControlsKit').then((mod) => {
+      cachedControlsKit = mod;
+      return mod;
+    });
+  }
+  return loadingControlsKit;
+}
+
 /**
  * 鼠标悬停主题入口或材质切换条时提前拉取核心脚本并在硬件 GPU 上后台预编译着色器，
  * 令有 GPU / 硬件加速的用户点击即瞬时渲染，无硬件加速用户则零脚本下载。
@@ -241,6 +256,34 @@ export function useLiquidGlassOverlayKit(): LiquidGlassOverlayKitModule | null {
     }
     let cancelled = false;
     void loadLiquidGlassOverlayKit().then((mod) => {
+      if (!cancelled) startTransition(() => setKit(mod));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [active]);
+
+  return active ? kit : null;
+}
+
+/** 仅在液态玻璃模式下实际渲染 Switch / Checkbox / RangeSlider 时再加载 Three.js 控件包 */
+export function useLiquidGlassControlsKit(): LiquidGlassControlsKitModule | null {
+  const active = useIsLiquidGlassTheme();
+  const [kit, setKit] = useState<LiquidGlassControlsKitModule | null>(() =>
+    active ? cachedControlsKit : null,
+  );
+
+  useEffect(() => {
+    if (!active) {
+      setKit(null);
+      return;
+    }
+    if (cachedControlsKit) {
+      startTransition(() => setKit(cachedControlsKit));
+      return;
+    }
+    let cancelled = false;
+    void loadLiquidGlassControlsKit().then((mod) => {
       if (!cancelled) startTransition(() => setKit(mod));
     });
     return () => {

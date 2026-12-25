@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useIsLiquidGlassTheme } from '../lib/liquid-glass-theme';
 import { notify } from '../lib/notify';
 import { useRouter } from '../lib/router';
 import { SvgIcon } from './SvgIcon';
 import { applyTheme, type ThemeId } from './ThemeToggle';
 import { GlassDialog, GlassDialogContent, GlassDialogTitle } from './GlassUI';
+
+const GlassSearchPalette = lazy(() => import('./GlassSearchPalette'));
 
 export interface CommandItem {
   id: string;
@@ -39,6 +42,7 @@ export default function CommandPalette({
   autoOpen = false,
 }: Props) {
   const { navigate } = useRouter();
+  const isGlass = useIsLiquidGlassTheme();
   const [open, setOpen] = useState(autoOpen);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -165,7 +169,19 @@ export default function CommandPalette({
         </button>
       )}
 
-      <GlassDialog open={open} onOpenChange={setOpen}>
+      {open && isGlass ? (
+        <Suspense fallback={null}>
+          <GlassSearchPalette
+            items={items}
+            placeholder={placeholder}
+            emptyText={emptyText}
+            triggerLabel={triggerLabel}
+            onSelect={runItem}
+            onClose={closeDialog}
+          />
+        </Suspense>
+      ) : (
+        <GlassDialog open={open} onOpenChange={setOpen}>
         <GlassDialogContent className="mt-[10vh] mb-auto w-[min(34rem,calc(100vw-2rem))] gap-0 !p-0 print:hidden">
           <GlassDialogTitle className="sr-only">{triggerLabel}</GlassDialogTitle>
 
@@ -230,6 +246,7 @@ export default function CommandPalette({
           </ul>
         </GlassDialogContent>
       </GlassDialog>
+      )}
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { GlassCard, GlassTabs } from './GlassUI';
+import { GlassCard, GlassCheckbox, GlassSwitch, GlassTabs } from './GlassUI';
 
 export type LensId = 'all' | 'ai' | 'fullstack' | 'native';
 export type DensityId = 'full' | 'brief';
@@ -14,19 +14,23 @@ interface Props {
     densityLabel: string;
     full: string;
     brief: string;
+    printQrLabel: string;
   };
 }
 
 export default function ViewControls({ labels }: Props) {
   const [lens, setLens] = useState<LensId>('all');
   const [density, setDensity] = useState<DensityId>('full');
+  const [printQr, setPrintQr] = useState(true);
 
   useEffect(() => {
     const syncFromDom = () => {
       const nextLens = (document.documentElement.dataset.lens as LensId) || 'all';
       const nextDensity = (document.documentElement.dataset.density as DensityId) || 'full';
+      const nextQr = document.documentElement.dataset.printQr !== 'off';
       setLens(nextLens);
       setDensity(nextDensity);
+      setPrintQr(nextQr);
     };
 
     syncFromDom();
@@ -41,11 +45,16 @@ export default function ViewControls({ labels }: Props) {
     window.dispatchEvent(new Event('resume-view-change'));
   };
 
-  const updateDensity = (next: string) => {
-    const id = next as DensityId;
-    document.documentElement.dataset.density = id;
-    setDensity(id);
+  const toggleBrief = (isBrief: boolean) => {
+    const next: DensityId = isBrief ? 'brief' : 'full';
+    document.documentElement.dataset.density = next;
+    setDensity(next);
     window.dispatchEvent(new Event('resume-view-change'));
+  };
+
+  const togglePrintQr = (checked: boolean) => {
+    document.documentElement.dataset.printQr = checked ? 'on' : 'off';
+    setPrintQr(checked);
   };
 
   return (
@@ -53,13 +62,13 @@ export default function ViewControls({ labels }: Props) {
       <GlassCard
         surface="frosted"
         adaptive={false}
-        className="flex flex-col gap-3 rounded-3xl p-3 sm:flex-row sm:items-center sm:justify-between"
+        className="flex flex-col gap-3 rounded-3xl p-3 lg:flex-row lg:items-center lg:justify-between"
       >
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="pl-1 text-xs font-medium opacity-70">{labels.lensLabel}</span>
           <GlassTabs
             aria-label={labels.lensLabel}
-            size="sm"
+            size="md"
             value={lens}
             onValueChange={updateLens}
             options={[
@@ -71,17 +80,18 @@ export default function ViewControls({ labels }: Props) {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="pl-1 text-xs font-medium opacity-70">{labels.densityLabel}</span>
-          <GlassTabs
-            aria-label={labels.densityLabel}
+        <div className="flex flex-wrap items-center gap-5 px-1">
+          <GlassSwitch
             size="sm"
-            value={density}
-            onValueChange={updateDensity}
-            options={[
-              { value: 'full', label: labels.full },
-              { value: 'brief', label: labels.brief },
-            ]}
+            checked={density === 'brief'}
+            onChange={toggleBrief}
+            label={labels.brief}
+          />
+          <GlassCheckbox
+            size="sm"
+            checked={printQr}
+            onChange={togglePrintQr}
+            label={labels.printQrLabel}
           />
         </div>
       </GlassCard>

@@ -1,4 +1,5 @@
 export { getGlassEngine } from './liquid-glass/engine';
+export { GlassBadge } from './liquid-glass/glass-badge';
 export { GlassButton } from './liquid-glass/glass-button';
 export {
   GlassButtonGroup,

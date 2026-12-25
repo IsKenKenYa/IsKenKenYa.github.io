@@ -1,14 +1,28 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { IconName } from '../data/icons';
 import { resume, type Project } from '../data/resume';
 import type { Lang } from '../i18n/ui';
 import { useTranslations } from '../i18n/utils';
 import { notify } from '../lib/notify';
 import { Link } from '../lib/router';
+import {
+  GlassActionButton,
+  GlassButton,
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
+  GlassDropdownMenu,
+  GlassDropdownMenuContent,
+  GlassDropdownMenuItem,
+  GlassDropdownMenuSeparator,
+  GlassDropdownMenuTrigger,
+} from './GlassUI';
 import QrShareModal from './QrShareModal';
 import { SvgIcon } from './SvgIcon';
 import { TechBadgeReact } from './TechBadgeReact';
 import ViewControls from './ViewControls';
+
+const ScheduleInterviewDialog = lazy(() => import('./ScheduleInterviewDialog'));
 
 function ResumeSection({
   id,
@@ -197,7 +211,7 @@ function ResumeProjectCard({
 
 export default function ResumeView({ lang, projectPrefix }: { lang: Lang; projectPrefix: string }) {
   const t = useTranslations(lang);
-  const [copied, setCopied] = useState(false);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
   const { profile, skillGroups, experience, education, honors, projects } = resume;
 
   const resumeProjects = projects.filter((p) => p.showInResume !== false);
@@ -215,6 +229,7 @@ export default function ResumeView({ lang, projectPrefix }: { lang: Lang; projec
     densityLabel: t('density.label'),
     full: t('density.full'),
     brief: t('density.brief'),
+    printQrLabel: lang === 'zh' ? '打印附带二维码' : 'Print Header QR',
   };
 
   const factLabels =
@@ -237,15 +252,23 @@ export default function ResumeView({ lang, projectPrefix }: { lang: Lang; projec
         };
 
   const copyEmail = async () => {
-    try {
+    if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(profile.contacts.email);
-      setCopied(true);
       notify.success(lang === 'zh' ? '邮箱已复制' : 'Email Copied', {
         description: profile.contacts.email,
       });
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      window.location.href = `mailto:${profile.contacts.email}`;
+      return;
+    }
+    window.location.href = `mailto:${profile.contacts.email}`;
+  };
+
+  const copyResumeUrl = async () => {
+    const url = window.location.href;
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+      notify.success(lang === 'zh' ? '简历链接已复制' : 'Resume link copied', {
+        description: url,
+      });
     }
   };
 
@@ -270,28 +293,69 @@ export default function ResumeView({ lang, projectPrefix }: { lang: Lang; projec
               {profile.openTo[lang]}
             </p>
             <p className="mt-3 text-sm leading-6 text-fg/90">{profile.intro[lang]}</p>
-            <div className="mt-4 flex flex-wrap items-center gap-2 print:hidden">
-              <button
-                type="button"
+            <div className="mt-4 flex flex-wrap items-center gap-2.5 print:hidden">
+              <GlassButton
+                size="md"
+                material="tinted"
+                icon={<SvgIcon name="printer" size={16} />}
+                iconPosition="start"
                 onClick={() => window.print()}
-                className="btn-primary inline-flex items-center gap-2 rounded-lg bg-accent px-3.5 py-2 text-sm font-medium text-white transition hover:opacity-90 dark:text-bg"
+                className="bg-sky-600 text-white"
               >
-                <SvgIcon name="printer" size={16} />
-                <span>{t('action.print')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={copyEmail}
-                className="inline-flex items-center gap-2 rounded-lg border border-line bg-card px-3.5 py-2 text-sm text-fg transition hover:border-accent hover:text-accent"
+                {t('action.print')}
+              </GlassButton>
+              <GlassActionButton
+                size="md"
+                material="tinted"
+                className="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
+                pendingLabel={lang === 'zh' ? '复制中' : 'Copying'}
+                successLabel={t('action.copied')}
+                resetAfter={2200}
+                onAction={copyEmail}
               >
-                <SvgIcon name={copied ? 'check' : 'copy'} size={16} />
-                <span>{copied ? t('action.copied') : t('action.copyEmail')}</span>
-              </button>
+                {t('action.copyEmail')}
+              </GlassActionButton>
+              <GlassDropdownMenu>
+                <GlassButtonGroup size="md" aria-label={lang === 'zh' ? '更多简历操作' : 'More Resume Actions'}>
+                  <GlassButtonGroupItem onClick={() => setScheduleOpen(true)}>
+                    <SvgIcon name="calendar" size={15} />
+                    <span>{lang === 'zh' ? '预约沟通' : 'Schedule'}</span>
+                  </GlassButtonGroupItem>
+                  <GlassButtonGroupSeparator />
+                  <GlassDropdownMenuTrigger asChild>
+                    <GlassButtonGroupItem aria-label={lang === 'zh' ? '更多导出格式' : 'More Export Formats'}>
+                      <span>{lang === 'zh' ? '格式' : 'Export'}</span>
+                      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </GlassButtonGroupItem>
+                  </GlassDropdownMenuTrigger>
+                </GlassButtonGroup>
+                <GlassDropdownMenuContent align="start">
+                  <GlassDropdownMenuItem onSelect={() => window.print()}>
+                    <SvgIcon name="printer" size={15} />
+                    <span>{t('action.print')}</span>
+                  </GlassDropdownMenuItem>
+                  <GlassDropdownMenuItem onSelect={() => window.open('/llms.txt', '_blank', 'noopener,noreferrer')}>
+                    <SvgIcon name="fileText" size={15} />
+                    <span>llms.txt (AI Markdown)</span>
+                  </GlassDropdownMenuItem>
+                  <GlassDropdownMenuItem onSelect={() => window.open('/resume.json', '_blank', 'noopener,noreferrer')}>
+                    <SvgIcon name="code" size={15} />
+                    <span>resume.json (JSON Resume)</span>
+                  </GlassDropdownMenuItem>
+                  <GlassDropdownMenuSeparator />
+                  <GlassDropdownMenuItem onSelect={() => void copyResumeUrl()}>
+                    <SvgIcon name="copy" size={15} />
+                    <span>{lang === 'zh' ? '复制当前简历链接' : 'Copy Resume URL'}</span>
+                  </GlassDropdownMenuItem>
+                </GlassDropdownMenuContent>
+              </GlassDropdownMenu>
               <QrShareModal lang={lang} />
             </div>
           </div>
 
-          <div className="hidden items-center justify-end gap-3 print:flex">
+          <div className="print-qr-header hidden items-center justify-end gap-3 print:flex">
             <div className="text-right text-[10px] leading-4 text-muted">
               <p className="font-semibold text-fg">
                 {lang === 'zh' ? '扫码查看在线作品集' : 'Scan for Online Portfolio'}
@@ -468,13 +532,15 @@ export default function ResumeView({ lang, projectPrefix }: { lang: Lang; projec
                 </ul>
                 {job.projectSlug && (
                   <div className="mt-3.5 print:hidden">
-                    <Link
-                      href={`${projectPrefix}${job.projectSlug}/`}
-                      className="inline-flex items-center gap-1 rounded-md bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent transition hover:underline"
+                    <GlassButton
+                      asChild
+                      size="sm"
+                      icon={<SvgIcon name="arrowRight" size={14} />}
                     >
-                      {t('action.relatedProject')}
-                      <SvgIcon name="arrowRight" size={13} />
-                    </Link>
+                      <Link href={`${projectPrefix}${job.projectSlug}/`}>
+                        {t('action.relatedProject')}
+                      </Link>
+                    </GlassButton>
                   </div>
                 )}
               </li>
@@ -581,6 +647,17 @@ export default function ResumeView({ lang, projectPrefix }: { lang: Lang; projec
           </div>
         </ResumeSection>
       </div>
+
+      {scheduleOpen && (
+        <Suspense fallback={null}>
+          <ScheduleInterviewDialog
+            lang={lang}
+            email={profile.contacts.email}
+            open={scheduleOpen}
+            onOpenChange={setScheduleOpen}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

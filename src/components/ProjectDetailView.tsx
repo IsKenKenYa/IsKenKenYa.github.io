@@ -2,6 +2,7 @@ import type { ArchitectureLayer, Project } from '../data/resume';
 import type { Lang } from '../i18n/ui';
 import { useTranslations } from '../i18n/utils';
 import { Link } from '../lib/router';
+import { GlassButton } from './GlassUI';
 import MediaGallery from './MediaGallery';
 import { SvgIcon } from './SvgIcon';
 import { TechBadgeReact } from './TechBadgeReact';
@@ -163,13 +164,16 @@ export default function ProjectDetailView({
 
   return (
     <>
-      <Link
-        href={resumeUrl}
-        className="inline-flex items-center gap-1.5 text-sm text-muted transition hover:text-accent print:hidden"
-      >
-        <SvgIcon name="arrowLeft" size={15} />
-        {t('project.backHome')}
-      </Link>
+      <div className="print:hidden">
+        <GlassButton
+          asChild
+          size="md"
+          icon={<SvgIcon name="arrowLeft" size={15} />}
+          iconPosition="start"
+        >
+          <Link href={resumeUrl}>{t('project.backHome')}</Link>
+        </GlassButton>
+      </div>
 
       <header className="mt-6 rounded-2xl border border-line bg-card p-6 sm:p-8 print:border-0 print:p-0">
         <div className="flex items-start gap-4">
@@ -216,26 +220,29 @@ export default function ProjectDetailView({
         {(project.links?.live || project.links?.repo) && (
           <div className="mt-5 flex flex-wrap gap-2.5 print:hidden">
             {project.links?.live && (
-              <a
-                href={project.links.live}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-primary inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 dark:text-bg"
+              <GlassButton
+                asChild
+                size="md"
+                material="tinted"
+                icon={<SvgIcon name="arrowUpRight" size={15} />}
+                className="bg-sky-600 text-white"
               >
-                <SvgIcon name="arrowUpRight" size={15} />
-                {t('project.viewOnline')}
-              </a>
+                <a href={project.links.live} target="_blank" rel="noopener noreferrer">
+                  {t('project.viewOnline')}
+                </a>
+              </GlassButton>
             )}
             {project.links?.repo && (
-              <a
-                href={project.links.repo}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-fg transition hover:border-accent hover:text-accent"
+              <GlassButton
+                asChild
+                size="md"
+                icon={<SvgIcon name="github" size={15} />}
+                iconPosition="start"
               >
-                <SvgIcon name="github" size={15} />
-                {t('project.sourceCode')}
-              </a>
+                <a href={project.links.repo} target="_blank" rel="noopener noreferrer">
+                  {t('project.sourceCode')}
+                </a>
+              </GlassButton>
             )}
           </div>
         )}
