@@ -10,7 +10,6 @@ import {
 import { notify } from '../lib/notify';
 import { Link } from '../lib/router';
 import {
-  GlassBadge,
   GlassButton,
   GlassButtonGroup,
   GlassButtonGroupItem,
@@ -286,18 +285,13 @@ export default function LandingHero({
         {/* 右侧：原版 GlassCard 小组件矩阵与材质切换 */}
         <div className="relative flex flex-col gap-4">
           <dl className="relative grid grid-cols-2 gap-3.5">
-            {metrics.map((metric, i) => (
+            {metrics.map((metric) => (
               <GlassCard
                 key={metric.label}
                 surface={cardSurface}
                 adaptive={false}
                 className="relative p-5"
               >
-                {i === 0 && (
-                  <GlassBadge className="absolute -top-2.5 right-3 bg-sky-500 text-white">
-                    2026
-                  </GlassBadge>
-                )}
                 <div
                   className={
                     cardSurface === 'clear'

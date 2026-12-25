@@ -172,14 +172,20 @@ export function preloadLiquidGlassKit(): void {
   });
 }
 
-// 若用户保存的偏好就是液态玻璃主题：已有硬件缓存则立即并行预取；首次进入则在首帧后异步探测
-if (typeof window !== 'undefined' && isLiquidGlassTheme()) {
+// 启动时若已有硬件探测缓存且当前就是液态玻璃主题则立即并行预取；
+// 否则仅在依赖毛玻璃或 WebGL2 的主题（clean / glass）下于首帧水合后 80ms 执行一次非阻塞硬件探测，
+// 其余 5 套平面主题完全跳过探测，零额外 GPU 上下文开销。
+if (typeof window !== 'undefined') {
   if (hardwareWebglChecked) {
-    if (hardwareWebglSupported) void loadLiquidGlassKit();
+    if (hardwareWebglSupported && isLiquidGlassTheme()) void loadLiquidGlassKit();
   } else {
-    void probeHardwareWebGL2Async().then((ok) => {
-      if (ok && isLiquidGlassTheme()) void loadLiquidGlassKit();
-    });
+    const initialTheme = document.documentElement.dataset.theme;
+    if (!initialTheme || initialTheme === 'clean' || initialTheme === 'glass') {
+      window.setTimeout(() => {
+        const ok = hasHardwareWebGL2();
+        if (ok && isLiquidGlassTheme()) void loadLiquidGlassKit();
+      }, 80);
+    }
   }
 }
 
@@ -294,42 +300,76 @@ export function useLiquidGlassControlsKit(): LiquidGlassControlsKitModule | null
   return active ? kit : null;
 }
 
-// 分帧升级队列：首次切入液态玻璃时每帧只挂载 1 张大尺寸 GlassCard，避免 Windows ANGLE/D3D11 单帧集中编译与回读卡顿
+// 滚动活跃检测 + 分帧升级队列：
+// 1. 首次切入液态玻璃时每帧至多挂载 1 张 GlassCard，避免 Windows ANGLE/D3D11 单帧集中编译与回读卡顿；
+// 2. 滚动经过下方新模块时暂缓新 WebGL2 宿主的创建，待滚屏停稳（120ms）后逐帧平滑升级，消除滚屏掉帧毛刺。
 const cardRevealQueue: Array<() => void> = [];
-let cardRevealRaf = 0;
+const controlRevealQueue: Array<() => void> = [];
+let revealRaf = 0;
+let scrollSettleTimer = 0;
+let scrollingNow = false;
 
-function flushCardRevealQueue() {
-  cardRevealRaf = 0;
-  const next = cardRevealQueue.shift();
-  if (next) next();
-  if (cardRevealQueue.length > 0) {
-    cardRevealRaf = requestAnimationFrame(flushCardRevealQueue);
+if (typeof window !== 'undefined') {
+  window.addEventListener(
+    'scroll',
+    () => {
+      scrollingNow = true;
+      if (scrollSettleTimer) window.clearTimeout(scrollSettleTimer);
+      scrollSettleTimer = window.setTimeout(() => {
+        scrollSettleTimer = 0;
+        scrollingNow = false;
+        scheduleRevealFlush();
+      }, 120);
+    },
+    { passive: true },
+  );
+}
+
+function flushRevealQueues() {
+  revealRaf = 0;
+  if (scrollingNow) return;
+  // 每帧升级至多 2 个小型控件或 1 张大面积卡片，保持单帧主线程耗时平稳
+  if (controlRevealQueue.length > 0) {
+    for (let i = 0; i < 2 && controlRevealQueue.length > 0; i++) {
+      controlRevealQueue.shift()?.();
+    }
+  } else {
+    cardRevealQueue.shift()?.();
+  }
+  if (controlRevealQueue.length > 0 || cardRevealQueue.length > 0) {
+    revealRaf = requestAnimationFrame(flushRevealQueues);
   }
 }
 
-function enqueueCardReveal(fn: () => void): () => void {
-  cardRevealQueue.push(fn);
-  if (!cardRevealRaf) {
-    // 延后一帧让顶栏/底栏/按钮与提示先完成绘制，再逐帧升级卡片
-    cardRevealRaf = requestAnimationFrame(() => {
-      if (cardRevealQueue.length === 0) {
-        cardRevealRaf = 0;
-        return;
-      }
-      cardRevealRaf = requestAnimationFrame(flushCardRevealQueue);
-    });
+function scheduleRevealFlush() {
+  if (scrollingNow || revealRaf) return;
+  if (controlRevealQueue.length === 0 && cardRevealQueue.length === 0) return;
+  revealRaf = requestAnimationFrame(flushRevealQueues);
+}
+
+function enqueueReveal(queue: Array<() => void>, fn: () => void, delayFrame = false): () => void {
+  queue.push(fn);
+  if (!scrollingNow && !revealRaf) {
+    if (delayFrame) {
+      revealRaf = requestAnimationFrame(() => {
+        revealRaf = 0;
+        scheduleRevealFlush();
+      });
+    } else {
+      scheduleRevealFlush();
+    }
   }
   return () => {
-    const idx = cardRevealQueue.indexOf(fn);
-    if (idx !== -1) cardRevealQueue.splice(idx, 1);
-    if (cardRevealQueue.length === 0 && cardRevealRaf) {
-      cancelAnimationFrame(cardRevealRaf);
-      cardRevealRaf = 0;
+    const idx = queue.indexOf(fn);
+    if (idx !== -1) queue.splice(idx, 1);
+    if (cardRevealQueue.length === 0 && controlRevealQueue.length === 0 && revealRaf) {
+      cancelAnimationFrame(revealRaf);
+      revealRaf = 0;
     }
   };
 }
 
-/** 面向大面积 GlassCard 的分帧按需水合 Hook，单帧至多升级 1 张卡片，消除首次切入时的主线程长阻塞 */
+/** 面向大面积 GlassCard 的滚动感知分帧水合 Hook：单帧至多升级 1 张卡片，滚屏期间零新建宿主 */
 export function useStaggeredGlassCardKit(): LiquidGlassKitModule | null {
   const kit = useLiquidGlassKit();
   const [revealed, setRevealed] = useState(false);
@@ -340,7 +380,34 @@ export function useStaggeredGlassCardKit(): LiquidGlassKitModule | null {
       return;
     }
     if (revealed) return;
-    return enqueueCardReveal(() => {
+    return enqueueReveal(
+      cardRevealQueue,
+      () => {
+        startTransition(() => setRevealed(true));
+      },
+      true,
+    );
+  }, [kit, revealed]);
+
+  return kit && revealed ? kit : null;
+}
+
+/** 面向独立按钮与分段控件的滚动感知 Hook：静止态即时挂载，滚屏中挂载的新实例延至停稳后平滑升级 */
+export function useScrollSafeGlassKit(): LiquidGlassKitModule | null {
+  const kit = useLiquidGlassKit();
+  const [revealed, setRevealed] = useState(() => Boolean(kit) && !scrollingNow);
+
+  useEffect(() => {
+    if (!kit) {
+      setRevealed(false);
+      return;
+    }
+    if (revealed) return;
+    if (!scrollingNow) {
+      startTransition(() => setRevealed(true));
+      return;
+    }
+    return enqueueReveal(controlRevealQueue, () => {
       startTransition(() => setRevealed(true));
     });
   }, [kit, revealed]);

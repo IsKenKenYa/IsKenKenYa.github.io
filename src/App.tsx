@@ -4,6 +4,7 @@ import { langCode } from './i18n/ui';
 import { useTranslations } from './i18n/utils';
 import { Link, RouterProvider, useRouter } from './lib/router';
 import type { CommandItem } from './components/CommandPalette';
+import { GlassButton } from './components/GlassUI';
 import HudDecorationsReact from './components/HudDecorationsReact';
 import LandingView from './components/LandingView';
 import LazyGlassToaster from './components/LazyGlassToaster';
@@ -132,8 +133,9 @@ function AppShell() {
     [t, world],
   );
 
-  const commandItems: CommandItem[] = useMemo(
-    () => [
+  const commandItems: CommandItem[] = useMemo(() => {
+    if (!paletteMounted) return [];
+    return [
       {
         id: 'page-overview',
         group: 'Page',
@@ -212,11 +214,11 @@ function AppShell() {
       { id: 'action-copy-email', group: 'Contact', title: `${t('action.copyEmail')} (${profile.contacts.email})`, keywords: 'email contact mail', action: { type: 'copy', value: profile.contacts.email } },
       { id: 'action-llms', group: 'AI / API', title: 'llms.txt (AI Agent Markdown Resume)', keywords: 'llms.txt ai markdown', href: '/llms.txt', external: true },
       { id: 'action-json', group: 'AI / API', title: 'resume.json (JSON Resume Schema)', keywords: 'json api ats', href: '/resume.json', external: true },
-    ],
-    [homeUrl, lang, playUrl, profile.contacts.email, projectPrefix, projects, resumeUrl, t, themeHints, themeLabels, tvUrl],
-  );
+    ];
+  }, [homeUrl, lang, paletteMounted, playUrl, profile.contacts.email, projectPrefix, projects, resumeUrl, t, themeHints, themeLabels, tvUrl]);
 
   const tvChannels: TvChannel[] = useMemo(() => {
+    if (world !== 'tv') return [];
     const tvProjects: readonly Project[] = projects.filter((p) => p.showInResume !== false);
     return [
       ...tvProjects.map((p, i) => ({
@@ -247,7 +249,7 @@ function AppShell() {
         accent: '#4ade80',
       },
     ];
-  }, [lang, projectPrefix, projects, resumeUrl]);
+  }, [lang, projectPrefix, projects, resumeUrl, world]);
 
   const fullBleed = world === 'overview' || world === 'play' || world === 'tv';
   const isDarkStage = world === 'play' || world === 'tv';
@@ -350,12 +352,11 @@ function AppShell() {
             <p className="font-mono text-xs text-muted">{route.pathname}</p>
             <p className="mt-3 text-4xl font-bold text-accent">404</p>
             <p className="mt-2 text-sm text-muted">页面不存在 · Page not found</p>
-            <Link
-              href={homeUrl}
-              className="no-print mt-6 inline-block rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 dark:text-bg"
-            >
-              {t('notFound.back')}
-            </Link>
+            <div className="no-print mt-6 flex justify-center">
+              <GlassButton asChild size="md" material="tinted" className="bg-sky-600 text-white">
+                <Link href={homeUrl}>{t('notFound.back')}</Link>
+              </GlassButton>
+            </div>
           </div>
         )}
       </main>

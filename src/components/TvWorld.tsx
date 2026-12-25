@@ -2,19 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Lang } from '../i18n/ui';
 import { notify } from '../lib/notify';
 import { Link } from '../lib/router';
-import { RangeSlider } from './liquid-glass/controls/RangeSlider';
-import { Switch } from './liquid-glass/controls/Switch';
-import { GlassButton } from './liquid-glass/glass-button';
+import { GlassRangeSlider, GlassSelect, GlassSwitch } from './GlassSecondaryUI';
 import {
+  GlassButton,
   GlassButtonGroup,
   GlassButtonGroupItem,
   GlassButtonGroupSeparator,
-} from './liquid-glass/glass-button-group';
-import { GlassCard } from './liquid-glass/glass-card';
+  GlassCard,
+  GlassSurfaceProvider,
+  GlassTabs,
+} from './GlassUI';
 import { GlassCounter } from './liquid-glass/glass-counter';
-import { GlassSelect } from './liquid-glass/glass-select';
-import { GlassSurfaceProvider } from './liquid-glass/glass-surface';
-import { GlassTabs } from './liquid-glass/glass-tabs';
 
 export interface TvChannel {
   num: string;
@@ -519,7 +517,11 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
       >
         <div className="relative z-10 mx-auto max-w-7xl space-y-4">
           {/* 顶部演播室标题栏（真实 GlassCard + GlassButtonGroup） */}
-          <GlassCard surface="frosted" className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] px-4 py-2.5">
+          <GlassCard
+            surface="frosted"
+            adaptive={false}
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] px-4 py-2.5"
+          >
             <div>
               <p className="font-mono text-[10px] font-semibold tracking-[0.2em] text-emerald-300 uppercase">
                 CRT TELEVISION ROOM · {channels.length} CHANNELS
@@ -714,7 +716,7 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
               </div>
 
               {/* 当前播映作品详情玻璃条 */}
-              <GlassCard surface="frosted" className="mt-3 rounded-[24px] p-3.5 sm:p-4">
+              <GlassCard surface="frosted" adaptive={false} className="mt-3 rounded-[24px] p-3.5 sm:p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2 className="text-sm font-bold sm:text-base">{current.title}</h2>
                   <span className="font-mono text-xs text-emerald-300">{current.status}</span>
@@ -737,6 +739,7 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
             <aside className="xl:col-span-3">
               <GlassCard
                 surface="frosted"
+                adaptive={false}
                 className="mx-auto max-w-sm rounded-[38px] p-5 sm:p-6"
               >
                 {/* 顶部红外发射灯 + 滚轮频道显示屏 */}
@@ -771,7 +774,7 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
                   </div>
 
                   {/* 真实液态玻璃电源 Switch */}
-                  <Switch
+                  <GlassSwitch
                     theme="dark"
                     size="sm"
                     color="#34c759"
@@ -870,7 +873,7 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
 
                 {/* 真实 WebGL2 RangeSlider：扫描线浓度 & 荧光辉光 */}
                 <div className="mt-5 space-y-4 border-t border-white/15 pt-4">
-                  <RangeSlider
+                  <GlassRangeSlider
                     theme="dark"
                     size="sm"
                     color="#38bdf8"
@@ -880,7 +883,7 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
                     max={90}
                     onChange={setScanlineOpacity}
                   />
-                  <RangeSlider
+                  <GlassRangeSlider
                     theme="dark"
                     size="sm"
                     color="#2dd4bf"
@@ -894,7 +897,7 @@ export default function TvWorld({ lang, channels, homeUrl, playUrl, resumeUrl }:
 
                 {/* 真实液态玻璃全墙同步开关 */}
                 <div className="mt-5 border-t border-white/15 pt-4">
-                  <Switch
+                  <GlassSwitch
                     theme="dark"
                     size="sm"
                     color="#38bdf8"

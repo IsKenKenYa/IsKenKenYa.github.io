@@ -8,7 +8,7 @@ import {
   GlassDialogFooter,
   GlassDialogTitle,
   GlassDialogTrigger,
-} from './GlassUI';
+} from './GlassSecondaryUI';
 
 interface Props {
   lang: Lang;

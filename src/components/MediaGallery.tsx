@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { GlassButton } from './GlassUI';
 import { SvgIcon } from './SvgIcon';
 
 export interface ScreenshotItem {
@@ -116,14 +117,17 @@ export default function MediaGallery({
                 alt={activeShot.alt}
                 className="max-h-[85vh] w-auto rounded-xl object-contain"
               />
-              <button
-                type="button"
-                onClick={() => dialogRef.current?.close()}
-                aria-label="Close"
-                className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-lg bg-black/75 text-white transition hover:bg-black"
-              >
-                <SvgIcon name="x" size={16} />
-              </button>
+              <div className="absolute right-3 top-3">
+                <GlassButton
+                  size="sm"
+                  material="tinted"
+                  onClick={() => dialogRef.current?.close()}
+                  aria-label="Close"
+                  className="!px-2.5 bg-black/75 text-white"
+                >
+                  <SvgIcon name="x" size={16} />
+                </GlassButton>
+              </div>
             </div>
           )}
         </dialog>

@@ -8,8 +8,6 @@ import {
   GlassAccordionContent,
   GlassAccordionItem,
   GlassAccordionTrigger,
-  GlassButton,
-  GlassCard,
   GlassDialog,
   GlassDialogClose,
   GlassDialogContent,
@@ -17,8 +15,8 @@ import {
   GlassDialogFooter,
   GlassDialogTitle,
   GlassDialogTrigger,
-  GlassTabs,
-} from './GlassUI';
+} from './GlassSecondaryUI';
+import { GlassBadge, GlassButton, GlassCard, GlassTabs } from './GlassUI';
 import type { LandingCardSurface } from './LandingHero';
 
 const ScheduleInterviewDialog = lazy(() => import('./ScheduleInterviewDialog'));
@@ -162,7 +160,7 @@ export default function LandingWorks({
           io.disconnect();
         }
       },
-      { rootMargin: '120px 0px' },
+      { rootMargin: '40px 0px' },
     );
     io.observe(aboutAnchorRef.current);
     return () => io.disconnect();
@@ -224,13 +222,18 @@ export default function LandingWorks({
           </div>
 
           <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredWorks.map((project) => (
-              <GlassCard
-                key={project.slug}
-                surface={cardSurface}
-                adaptive={false}
-                className="group flex flex-col overflow-hidden"
-              >
+            {filteredWorks.map((project, idx) => (
+              <div key={project.slug} className="relative flex">
+                {idx === 0 && (
+                  <GlassBadge className="absolute -top-2.5 right-3 z-20 bg-sky-500 text-white">
+                    2026
+                  </GlassBadge>
+                )}
+                <GlassCard
+                  surface={cardSurface}
+                  adaptive={false}
+                  className="group flex w-full flex-col overflow-hidden"
+                >
                 <div
                   className="relative flex aspect-video items-center justify-center overflow-hidden"
                   style={{ background: project.coverGradient }}
@@ -320,6 +323,7 @@ export default function LandingWorks({
                   </div>
                 </div>
               </GlassCard>
+              </div>
             ))}
 
             <GlassCard

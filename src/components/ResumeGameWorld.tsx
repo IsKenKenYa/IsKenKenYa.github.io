@@ -2,23 +2,23 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Lang } from '../i18n/ui';
 import { notify } from '../lib/notify';
 import { Link, useRouter } from '../lib/router';
-import { GlassActionButton } from './liquid-glass/glass-action-button';
-import { GlassButton } from './liquid-glass/glass-button';
 import {
-  GlassButtonGroup,
-  GlassButtonGroupItem,
-  GlassButtonGroupSeparator,
-} from './liquid-glass/glass-button-group';
-import { GlassCard } from './liquid-glass/glass-card';
-import { GlassCounter } from './liquid-glass/glass-counter';
-import {
+  GlassActionButton,
   GlassDialog,
   GlassDialogContent,
   GlassDialogDescription,
   GlassDialogTitle,
-} from './liquid-glass/glass-dialog';
-import { GlassSurfaceProvider } from './liquid-glass/glass-surface';
-import { GlassTabs } from './liquid-glass/glass-tabs';
+} from './GlassSecondaryUI';
+import {
+  GlassButton,
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
+  GlassCard,
+  GlassSurfaceProvider,
+  GlassTabs,
+} from './GlassUI';
+import { GlassCounter } from './liquid-glass/glass-counter';
 
 interface Props {
   lang: Lang;
@@ -848,20 +848,20 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
   const distDone = stats.distance >= GOAL_DIST;
 
   return (
-    <GlassSurfaceProvider surface="liquid">
-      <div data-dark-stage="" className="dark relative min-h-dvh w-full overflow-hidden bg-[#040814] text-white">
-        {/* 全屏实时互动跑酷舞台 */}
-        <canvas
-          ref={canvasRef}
-          onPointerDown={jump}
-          className="fixed inset-0 z-0 h-full w-full cursor-pointer select-none touch-none"
-        />
+    <div data-dark-stage="" className="dark relative min-h-dvh w-full overflow-hidden bg-[#040814] text-white">
+      {/* 全屏实时互动跑酷舞台：置于条件性 GlassSurfaceProvider 之外，避免切换主题时卸载画布导致画面空白 */}
+      <canvas
+        ref={canvasRef}
+        onPointerDown={jump}
+        className="fixed inset-0 z-0 h-full w-full cursor-pointer select-none touch-none"
+      />
 
+      <GlassSurfaceProvider surface="liquid">
         {/* 顶部悬浮真实液态玻璃 HUD 控制台 */}
         <div className="pointer-events-none relative z-10 mx-auto max-w-6xl px-4 pt-20 pb-28 sm:px-6">
           <div className="pointer-events-auto grid gap-3 lg:grid-cols-[1.4fr_1fr]">
             {/* 左侧：滚轮计数器得分 / 晶体 / 里程 + 目标条 */}
-            <GlassCard surface="frosted" className="rounded-[28px] p-4 sm:p-5">
+            <GlassCard surface="frosted" adaptive={false} className="rounded-[28px] p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-5">
                   <div>
@@ -917,7 +917,11 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
             </GlassCard>
 
             {/* 右侧：游戏操控与速度档位玻璃组 */}
-            <GlassCard surface="frosted" className="flex flex-wrap items-center justify-between gap-3 rounded-[28px] p-4 sm:p-5">
+            <GlassCard
+              surface="frosted"
+              adaptive={false}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-[28px] p-4 sm:p-5"
+            >
               <GlassTabs
                 aria-label={lang === 'zh' ? '跑酷速度' : 'Run Speed'}
                 size="sm"
@@ -961,7 +965,7 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
           {/* 起飞准备面板（悬浮于实时极光画布中央的真实 GlassCard） */}
           {(phase === 'ready' || phase === 'paused') && (
             <div className="pointer-events-auto mx-auto mt-14 max-w-xl sm:mt-20">
-              <GlassCard surface="frosted" className="rounded-[34px] p-7 text-center sm:p-9">
+              <GlassCard surface="frosted" adaptive={false} className="rounded-[34px] p-7 text-center sm:p-9">
                 <p className="font-mono text-xs font-semibold tracking-[0.2em] text-sky-300 uppercase">
                   {phase === 'paused' ? 'PAUSED' : 'PAPER PLANE PARKOUR · MONOPOLY'}
                 </p>
@@ -1163,7 +1167,7 @@ export default function ResumeGameWorld({ lang, homeUrl, resumeUrl, tvUrl }: Pro
             </GlassButton>
           </GlassDialogContent>
         </GlassDialog>
-      </div>
-    </GlassSurfaceProvider>
+      </GlassSurfaceProvider>
+    </div>
   );
 }

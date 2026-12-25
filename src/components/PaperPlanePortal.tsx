@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import type { Lang } from '../i18n/ui';
 import { useIsLiquidGlassTheme } from '../lib/liquid-glass-theme';
 import { Link, useRouter } from '../lib/router';
+import { GlassSwitch } from './GlassSecondaryUI';
 import { GlassButton, GlassCard } from './GlassUI';
 
 type PortalExtrasModule = typeof import('./PortalLiquidExtras');
@@ -315,6 +316,7 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
               }`}
             >
               <svg
+                data-glass-skip=""
                 aria-hidden="true"
                 viewBox="0 0 24 24"
                 fill="none"
@@ -363,13 +365,14 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
                 {lang === 'zh' ? '向右滑动 · 启动游戏世界' : 'Slide to Enter Play World'}
               </extras.GlassSlideToConfirm>
             ) : (
-              <button
-                type="button"
+              <GlassButton
+                size="lg"
+                material="tinted"
                 onClick={() => launchToWorld(playUrl, orbRef.current)}
-                className="inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-full bg-sky-500 px-6 text-sm font-semibold text-white shadow-lg transition hover:bg-sky-400"
+                className="w-full justify-center bg-sky-500 text-white"
               >
                 {lang === 'zh' ? '启动游戏世界 · 跑酷大富翁' : 'Enter Play World'}
-              </button>
+              </GlassButton>
             )}
 
             <div className="flex flex-wrap items-center justify-center gap-4 pt-1">
@@ -413,26 +416,14 @@ export default function PaperPlanePortal({ lang, playUrl, tvUrl }: Props) {
           </div>
 
           <div className="mt-7 flex items-center justify-center rounded-full border border-white/15 bg-black/65 px-4 py-2">
-            {extras ? (
-              <extras.Switch
-                theme="dark"
-                size="sm"
-                color="#38bdf8"
-                checked={planeEnabled}
-                onChange={togglePlane}
-                label={lang === 'zh' ? '纸飞机跟随鼠标' : 'Paper Plane Cursor'}
-              />
-            ) : (
-              <label className="inline-flex cursor-pointer items-center gap-2.5 text-xs font-medium text-white/90">
-                <input
-                  type="checkbox"
-                  checked={planeEnabled}
-                  onChange={(e) => togglePlane(e.target.checked)}
-                  className="h-4 w-4 accent-sky-400"
-                />
-                <span>{lang === 'zh' ? '纸飞机跟随鼠标' : 'Paper Plane Cursor'}</span>
-              </label>
-            )}
+            <GlassSwitch
+              theme="dark"
+              size="sm"
+              color="#38bdf8"
+              checked={planeEnabled}
+              onChange={togglePlane}
+              label={lang === 'zh' ? '纸飞机跟随鼠标' : 'Paper Plane Cursor'}
+            />
           </div>
         </div>
       </section>

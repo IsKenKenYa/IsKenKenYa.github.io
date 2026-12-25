@@ -7,15 +7,17 @@ import { notify } from '../lib/notify';
 import { Link } from '../lib/router';
 import {
   GlassActionButton,
-  GlassButton,
-  GlassButtonGroup,
-  GlassButtonGroupItem,
-  GlassButtonGroupSeparator,
   GlassDropdownMenu,
   GlassDropdownMenuContent,
   GlassDropdownMenuItem,
   GlassDropdownMenuSeparator,
   GlassDropdownMenuTrigger,
+} from './GlassSecondaryUI';
+import {
+  GlassButton,
+  GlassButtonGroup,
+  GlassButtonGroupItem,
+  GlassButtonGroupSeparator,
 } from './GlassUI';
 import QrShareModal from './QrShareModal';
 import { SvgIcon } from './SvgIcon';
@@ -133,33 +135,41 @@ function ResumeProjectCard({
               ))}
             </ul>
           )}
-          <div className="flex flex-wrap items-center gap-3 text-xs font-medium print:hidden">
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
             {project.links?.live && (
-              <a
-                href={project.links.live}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-muted transition hover:text-accent"
+              <GlassButton
+                asChild
+                size="sm"
+                material="tinted"
+                icon={<SvgIcon name="arrowUpRight" size={13} />}
+                className="bg-sky-600 text-white"
               >
-                <SvgIcon name="arrowUpRight" size={13} />
-                {t('project.viewOnline')}
-              </a>
+                <a href={project.links.live} target="_blank" rel="noopener noreferrer">
+                  {t('project.viewOnline')}
+                </a>
+              </GlassButton>
             )}
             {project.links?.repo && (
-              <a
-                href={project.links.repo}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-muted transition hover:text-accent"
+              <GlassButton
+                asChild
+                size="sm"
+                icon={<SvgIcon name="github" size={13} />}
+                iconPosition="start"
               >
-                <SvgIcon name="github" size={13} />
-                {t('project.sourceCode')}
-              </a>
+                <a href={project.links.repo} target="_blank" rel="noopener noreferrer">
+                  {t('project.sourceCode')}
+                </a>
+              </GlassButton>
             )}
-            <Link href={href} className="inline-flex items-center gap-1 text-accent transition hover:underline">
-              {t('action.viewDetails')}
-              <SvgIcon name="arrowRight" size={13} />
-            </Link>
+            <GlassButton
+              asChild
+              size="sm"
+              material="tinted"
+              icon={<SvgIcon name="arrowRight" size={13} />}
+              className="bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
+            >
+              <Link href={href}>{t('action.viewDetails')}</Link>
+            </GlassButton>
           </div>
         </div>
 

@@ -4,7 +4,7 @@ import { notify } from '../lib/notify';
 import { useRouter } from '../lib/router';
 import { SvgIcon } from './SvgIcon';
 import { applyTheme, type ThemeId } from './ThemeToggle';
-import { GlassDialog, GlassDialogContent, GlassDialogTitle } from './GlassUI';
+import { GlassDialog, GlassDialogContent, GlassDialogTitle } from './GlassSecondaryUI';
 
 const GlassSearchPalette = lazy(() => import('./GlassSearchPalette'));
 
@@ -198,7 +198,7 @@ export default function CommandPalette({
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={onInputKeyDown}
               placeholder={placeholder}
-              className="w-full bg-transparent text-sm text-current outline-none placeholder:text-current/50"
+              className="w-full bg-transparent text-sm text-current outline-none focus-visible:outline-none placeholder:text-current/50"
             />
             <button
               type="button"
@@ -210,7 +210,7 @@ export default function CommandPalette({
             </button>
           </div>
 
-          <ul className="max-h-80 min-h-0 overflow-y-auto p-2">
+          <ul className="max-h-80 min-h-0 overflow-y-auto p-2 [scrollbar-width:thin]">
             {filtered.length === 0 ? (
               <li className="px-3 py-8 text-center text-sm opacity-65">{emptyText}</li>
             ) : (

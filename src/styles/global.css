@@ -362,9 +362,11 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
 .skip-link {
@@ -500,11 +502,13 @@ dialog::backdrop {
   color: #7dd3fc;
 }
 
-[data-glass-tone='dark'] {
+[data-glass-tone='dark'],
+[data-dark-stage] {
   color-scheme: dark;
 }
 
-[data-glass-dialog] [class*='overflow-y-auto'] {
+[data-glass-dialog] [class*='overflow-y-auto'],
+.plain-glass-dialog [class*='overflow-y-auto'] {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, currentColor 28%, transparent) transparent;
 }
@@ -514,6 +518,7 @@ dialog::backdrop {
  *  其余 5 套平面主题跟随自身配色，完全不干扰原版 glass 主题渲染）
  * ============================================================ */
 .plain-glass-card {
+  contain: layout style;
   background-color: var(--card);
   border: 1px solid var(--line);
   color: var(--fg);
@@ -650,16 +655,43 @@ dialog::backdrop {
   color: #f8fafc;
 }
 
-/* 确认处于纯 CPU 渲染环境（data-webgl-hw="off"）时收缩模糊半径，避免 CPU 合成大半径高斯模糊导致滚屏掉帧 */
-[data-webgl-hw='off'] .plain-glass-card,
-[data-webgl-hw='off'] .plain-glass-control {
-  -webkit-backdrop-filter: blur(4px) saturate(135%);
-  backdrop-filter: blur(4px) saturate(135%);
+/* 静止待机态隐藏的加载转圈与硬件 WebGL2 模式下的隐藏回退跑马灯暂停无限动画，保留可见搜索占位符滚动 */
+[data-glass-slide='spinner'][style='opacity: 0;'] [data-glass-spin],
+[data-theme='glass'][data-webgl-hw='on'] [data-glass-fallback] [data-glass-marquee] {
+  animation-play-state: paused;
 }
 
-[data-webgl-hw='off'] .plain-glass-card[data-glass-surface='clear'] {
+/* 确认处于纯 CPU 渲染环境（data-webgl-hw="off"）时关闭昂贵的 CPU 高斯模糊合成，改用高质感半透光泽表面，确保滚屏满帧 */
+[data-webgl-hw='off'] .plain-glass-card,
+[data-webgl-hw='off'] .plain-glass-control,
+[data-webgl-hw='off'] .plain-glass-tabs,
+[data-webgl-hw='off'] .plain-glass-popup,
+[data-webgl-hw='off'] .plain-glass-dialog,
+[data-webgl-hw='off'] .hero-status-pill {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+:where([data-theme='clean'], [data-theme='glass']:not([data-webgl-hw='on']))[data-webgl-hw='off'] .plain-glass-card,
+:where([data-theme='clean'], [data-theme='glass']:not([data-webgl-hw='on']))[data-webgl-hw='off'] .plain-glass-control {
+  background-color: rgba(255, 255, 255, 0.88);
+}
+
+[data-theme='glass'].dark[data-webgl-hw='off'] .plain-glass-card,
+[data-theme='glass'].dark[data-webgl-hw='off'] .plain-glass-control {
+  background-color: rgba(22, 27, 36, 0.88);
+}
+
+[data-theme='glass'][data-webgl-hw='off'] .plain-glass-card[data-glass-surface='clear'] {
+  background-color: rgba(15, 23, 42, 0.24);
+}
+
+[data-theme='glass'][data-webgl-hw='off'] .plain-glass-card[data-glass-surface='hybrid'] {
+  background-color: rgba(255, 255, 255, 0.62);
+}
+
+[data-theme='glass'].dark[data-webgl-hw='off'] .plain-glass-card[data-glass-surface='hybrid'] {
+  background-color: rgba(22, 27, 36, 0.72);
 }
 
 [data-theme='glass'].dark:not([data-webgl-hw='on']) .plain-glass-tabs {
@@ -685,6 +717,17 @@ dialog::backdrop {
 [data-dark-stage] .plain-glass-card {
   background-color: rgba(15, 23, 42, 0.76);
   border-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+[data-dark-stage] .plain-glass-tabs {
+  background-color: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e2e8f0;
+}
+
+[data-dark-stage] .plain-glass-tab-active {
+  background-color: rgba(255, 255, 255, 0.18);
   color: #ffffff;
 }
 

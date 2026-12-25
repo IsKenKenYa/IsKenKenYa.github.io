@@ -3,14 +3,14 @@ import type { Lang } from '../i18n/ui';
 import { useIsLiquidGlassTheme } from '../lib/liquid-glass-theme';
 import { notify } from '../lib/notify';
 import {
-  GlassButton,
   GlassDialog,
   GlassDialogClose,
   GlassDialogContent,
   GlassDialogDescription,
   GlassDialogFooter,
   GlassDialogTitle,
-} from './GlassUI';
+} from './GlassSecondaryUI';
+import { GlassButton } from './GlassUI';
 
 const GlassScheduleFields = lazy(() => import('./ScheduleGlassFields'));
 

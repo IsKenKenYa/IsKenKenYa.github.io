@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { GlassCard, GlassCheckbox, GlassSwitch, GlassTabs } from './GlassUI';
+import { GlassCheckbox, GlassSwitch } from './GlassSecondaryUI';
+import { GlassCard, GlassTabs } from './GlassUI';
 
 export type LensId = 'all' | 'ai' | 'fullstack' | 'native';
 export type DensityId = 'full' | 'brief';
