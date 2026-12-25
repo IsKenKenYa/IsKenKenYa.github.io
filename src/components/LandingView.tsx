@@ -193,8 +193,13 @@ export default function LandingView({
       >
         <picture>
           <source
+            type="image/avif"
+            srcSet="/wallpaper/today-828.avif 828w, /wallpaper/today-1280.avif 1280w, /wallpaper/today-1920.avif 1920w"
+            sizes="100vw"
+          />
+          <source
             type="image/webp"
-            srcSet="/wallpaper/today-1280.webp 1280w, /wallpaper/today-1920.webp 1920w"
+            srcSet="/wallpaper/today-828.webp 828w, /wallpaper/today-1280.webp 1280w, /wallpaper/today-1920.webp 1920w"
             sizes="100vw"
           />
           <img

@@ -27,7 +27,7 @@ function readExistingMeta() {
 }
 
 function wallpaperAssetsPresent() {
-  return ['today-1280.avif', 'today-1920.avif', 'today-1280.webp', 'today-1920.webp'].every(
+  return ['today-828.avif', 'today-1280.avif', 'today-1920.avif', 'today-828.webp', 'today-1280.webp', 'today-1920.webp'].every(
     (name) => fs.existsSync(path.join(WALL_DIR, name)),
   );
 }
@@ -82,7 +82,12 @@ async function buildWallpaperVariants(source) {
   fs.mkdirSync(WALL_DIR, { recursive: true });
   const base = sharp(source.buffer).rotate();
 
-  const [avif1280, avif1920, webp1280, webp1920, lqipBuf, rawGrid] = await Promise.all([
+  const [avif828, avif1280, avif1920, webp828, webp1280, webp1920, lqipBuf, rawGrid] = await Promise.all([
+    base
+      .clone()
+      .resize(828, 466, { fit: 'cover' })
+      .avif({ quality: 58, effort: 5 })
+      .toBuffer(),
     base
       .clone()
       .resize(1280, 720, { fit: 'cover' })
@@ -92,6 +97,11 @@ async function buildWallpaperVariants(source) {
       .clone()
       .resize(1920, 1080, { fit: 'cover' })
       .avif({ quality: 56, effort: 5 })
+      .toBuffer(),
+    base
+      .clone()
+      .resize(828, 466, { fit: 'cover' })
+      .webp({ quality: 78, effort: 5 })
       .toBuffer(),
     base
       .clone()
@@ -116,8 +126,10 @@ async function buildWallpaperVariants(source) {
       .toBuffer(),
   ]);
 
+  fs.writeFileSync(path.join(WALL_DIR, 'today-828.avif'), avif828);
   fs.writeFileSync(path.join(WALL_DIR, 'today-1280.avif'), avif1280);
   fs.writeFileSync(path.join(WALL_DIR, 'today-1920.avif'), avif1920);
+  fs.writeFileSync(path.join(WALL_DIR, 'today-828.webp'), webp828);
   fs.writeFileSync(path.join(WALL_DIR, 'today-1280.webp'), webp1280);
   fs.writeFileSync(path.join(WALL_DIR, 'today-1920.webp'), webp1920);
 
@@ -150,7 +162,7 @@ async function buildWallpaperVariants(source) {
   fs.mkdirSync(path.dirname(META_PATH), { recursive: true });
   fs.writeFileSync(META_PATH, `${JSON.stringify(meta)}\n`);
   console.log(
-    `[prepare-assets] wallpaper ${meta.date}: 1280.avif=${(avif1280.length / 1024).toFixed(1)}KB, 1920.avif=${(avif1920.length / 1024).toFixed(1)}KB, 1280.webp=${(webp1280.length / 1024).toFixed(1)}KB, lqip=${lqipBuf.length}B`,
+    `[prepare-assets] wallpaper ${meta.date}: 828.avif=${(avif828.length / 1024).toFixed(1)}KB, 1280.avif=${(avif1280.length / 1024).toFixed(1)}KB, 1920.avif=${(avif1920.length / 1024).toFixed(1)}KB, 1280.webp=${(webp1280.length / 1024).toFixed(1)}KB, lqip=${lqipBuf.length}B`,
   );
 }
 
