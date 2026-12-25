@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Lang } from '../i18n/ui';
 import {
-  hasHardwareWebGL2,
+  isLiquidGlassTheme,
   loadLiquidGlassKit,
   preloadLiquidGlassKit,
+  probeHardwareWebGL2Async,
   useIsLiquidGlassTheme,
 } from '../lib/liquid-glass-theme';
 import { notify } from '../lib/notify';
@@ -121,7 +122,15 @@ export default function LandingHero({
 }: Props) {
   const [cardSurface, setCardSurface] = useState<LandingCardSurface>('frosted');
   const liquidActive = useIsLiquidGlassTheme();
+  const [glassSelected, setGlassSelected] = useState<boolean>(() => isLiquidGlassTheme());
   const [webglReady, setWebglReady] = useState(true);
+
+  useEffect(() => {
+    const sync = () => setGlassSelected(isLiquidGlassTheme());
+    sync();
+    window.addEventListener('resume-theme-change', sync);
+    return () => window.removeEventListener('resume-theme-change', sync);
+  }, []);
 
   const handleSurfaceChange = (next: string) => {
     const val = next as LandingCardSurface;
@@ -130,38 +139,40 @@ export default function LandingHero({
     window.dispatchEvent(
       new CustomEvent<LandingCardSurface>('glass-surface-change', { detail: val }),
     );
-    // 在默认纯净毛玻璃模式下点选任意材质档位时，先核验硬件加速 WebGL2 可用性，避免软件渲染环境卡顿
-    if (document.documentElement.dataset.theme !== 'glass') {
-      if (!hasHardwareWebGL2()) {
+    const alreadyGlass = document.documentElement.dataset.theme === 'glass';
+    if (!alreadyGlass) {
+      applyTheme('glass');
+      setGlassSelected(true);
+    }
+    // 异步探测硬件 WebGL2：先完成本帧点击反馈与 CSS 材质切换，再按硬件能力无缝升级 WebGL2 实时折射
+    void probeHardwareWebGL2Async().then((hw) => {
+      if (!hw) {
         setWebglReady(false);
-        notify(
-          lang === 'zh'
-            ? '当前设备为软件渲染或未开启硬件加速，已自动保持轻量毛玻璃确保流畅'
-            : 'Hardware WebGL2 unavailable; keeping fast CSS frosted glass',
-        );
+        if (!alreadyGlass) {
+          notify(
+            lang === 'zh'
+              ? '已启用轻量 CSS 液态玻璃（支持磨砂 / 清透 / 混合切换，无硬件加速也能流畅浏览）'
+              : 'Enabled fast CSS Liquid Glass (supports frosted / clear / hybrid without GPU acceleration)',
+          );
+        }
         return;
       }
-      applyTheme('glass');
       void loadLiquidGlassKit().then((kit) => {
         const supported = Boolean(kit.getGlassEngine());
         setWebglReady(supported);
-        notify(
-          supported
-            ? lang === 'zh'
-              ? '已开启 WebGL2 液态玻璃模式'
-              : 'Enabled WebGL2 Liquid Glass'
-            : lang === 'zh'
-              ? '当前环境不支持 WebGL2，继续使用纯 CSS 毛玻璃'
-              : 'WebGL2 unavailable, staying on CSS frosted glass',
-        );
+        if (!alreadyGlass) {
+          notify(
+            supported
+              ? lang === 'zh'
+                ? '已开启硬件加速 WebGL2 液态玻璃'
+                : 'Enabled Hardware WebGL2 Liquid Glass'
+              : lang === 'zh'
+                ? '已启用轻量 CSS 液态玻璃'
+                : 'Enabled Fast CSS Liquid Glass',
+          );
+        }
       });
-    } else if (!hasHardwareWebGL2()) {
-      setWebglReady(false);
-    } else {
-      void loadLiquidGlassKit().then((kit) => {
-        setWebglReady(Boolean(kit.getGlassEngine()));
-      });
-    }
+    });
   };
 
   const copyEmail = async () => {
@@ -322,15 +333,19 @@ export default function LandingHero({
                   ? lang === 'zh'
                     ? '固定壁纸实时折射已开启 · 切换官方卡片材质'
                     : 'Live fixed-wallpaper refraction active'
-                  : lang === 'zh'
-                    ? '当前纯净毛玻璃 · 点选任意材质启用 WebGL2 液态玻璃'
-                    : 'Pure frosted CSS now · click any mode to enable WebGL2'}
+                  : glassSelected
+                    ? lang === 'zh'
+                      ? '轻量 CSS 液态玻璃已开启（无硬件加速）· 可切换磨砂 / 清透 / 混合'
+                      : 'Fast CSS Liquid Glass active · frosted / clear / hybrid'
+                    : lang === 'zh'
+                      ? '当前纯净毛玻璃 · 点选任意材质启用液态玻璃'
+                      : 'Pure frosted CSS now · click any mode to enable Liquid Glass'}
               </p>
             </div>
             <GlassTabs
               aria-label={lang === 'zh' ? '玻璃卡片材质' : 'Glass Card Surface'}
               size="sm"
-              value={liquidActive && webglReady ? cardSurface : null}
+              value={glassSelected ? cardSurface : null}
               onValueChange={handleSurfaceChange}
               options={[
                 { value: 'frosted', label: lang === 'zh' ? '磨砂' : 'Frosted' },

@@ -606,6 +606,69 @@ dialog::backdrop {
   color: #f1f5f9;
 }
 
+/* 无硬件加速或卡片分帧升级过渡期间：在纯 CSS 下忠实呈现 磨砂 / 清透 / 混合 三档光学层次 */
+[data-theme='glass']:not([data-webgl-hw='on']) .plain-glass-card,
+[data-theme='glass'][data-webgl-hw='on'] .plain-glass-card {
+  contain: layout style;
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+[data-theme='glass'] .plain-glass-card[data-glass-surface='clear'] {
+  background-color: rgba(255, 255, 255, 0.12);
+  background-image: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 255, 255, 0.06) 46%,
+    rgba(255, 255, 255, 0.18) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.52);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.78),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.24),
+    0 14px 36px -14px rgba(15, 23, 42, 0.34);
+  -webkit-backdrop-filter: blur(2px) saturate(145%);
+  backdrop-filter: blur(2px) saturate(145%);
+  color: #ffffff;
+}
+
+[data-theme='glass'] .plain-glass-card[data-glass-surface='hybrid'] {
+  background-color: rgba(255, 255, 255, 0.48);
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.34) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.94),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.32),
+    0 14px 34px -12px rgba(15, 23, 42, 0.26);
+  color: #0f172a;
+}
+
+[data-theme='glass'].dark .plain-glass-card[data-glass-surface='hybrid'] {
+  background-color: rgba(22, 27, 36, 0.56);
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(15, 23, 42, 0.45) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #f8fafc;
+}
+
+/* 确认处于纯 CPU 渲染环境（data-webgl-hw="off"）时收缩模糊半径，避免 CPU 合成大半径高斯模糊导致滚屏掉帧 */
+[data-webgl-hw='off'] .plain-glass-card,
+[data-webgl-hw='off'] .plain-glass-control {
+  -webkit-backdrop-filter: blur(4px) saturate(135%);
+  backdrop-filter: blur(4px) saturate(135%);
+}
+
+[data-webgl-hw='off'] .plain-glass-card[data-glass-surface='clear'] {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 [data-theme='glass'].dark:not([data-webgl-hw='on']) .plain-glass-tabs {
   background-color: rgba(22, 27, 36, 0.68);
   border-color: rgba(255, 255, 255, 0.16);

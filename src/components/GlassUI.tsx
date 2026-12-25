@@ -14,7 +14,11 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { useLiquidGlassKit, useStaggeredGlassCardKit } from '../lib/liquid-glass-theme';
+import {
+  useLiquidGlassKit,
+  useLiquidGlassOverlayKit,
+  useStaggeredGlassCardKit,
+} from '../lib/liquid-glass-theme';
 import type {
   GlassAccordionContentProps,
   GlassAccordionItemProps,
@@ -149,7 +153,7 @@ function PlainGlassCard(props: GlassCardProps) {
   const {
     children,
     material = 'clear',
-    surface: _s,
+    surface = 'frosted',
     tintAmount: _ta,
     tintColor: _tc,
     adaptive: _ad,
@@ -163,7 +167,11 @@ function PlainGlassCard(props: GlassCardProps) {
   const corners = /(^|\s)!?rounded-/.test(className) ? '' : 'rounded-[28px]';
   const base = material === 'clear' ? 'plain-glass-card' : '';
   return (
-    <div className={`${corners} ${base} ${className}`} {...rest}>
+    <div
+      data-glass-surface={material === 'clear' ? surface : undefined}
+      className={`${corners} ${base} ${className}`}
+      {...rest}
+    >
       {children}
     </div>
   );
@@ -1081,17 +1089,17 @@ export function GlassPopoverClose(props: GlassPopoverCloseProps) {
 }
 
 export function GlassDialog(props: GlassDialogProps) {
-  const kit = useLiquidGlassKit();
+  const kit = useLiquidGlassOverlayKit();
   return kit ? <kit.GlassDialog {...props} /> : <PlainGlassDialog {...props} />;
 }
 
 export function GlassDialogTrigger(props: GlassDialogTriggerProps) {
-  const kit = useLiquidGlassKit();
+  const kit = useLiquidGlassOverlayKit();
   return kit ? <kit.GlassDialogTrigger {...props} /> : <PlainGlassDialogTrigger {...props} />;
 }
 
 export function GlassDialogContent(props: GlassDialogContentProps) {
-  const kit = useLiquidGlassKit();
+  const kit = useLiquidGlassOverlayKit();
   return kit ? <kit.GlassDialogContent {...props} /> : <PlainGlassDialogContent {...props} />;
 }
 
@@ -1100,7 +1108,7 @@ export function GlassDialogTitle({
   children,
   ...rest
 }: { className?: string; children?: ReactNode } & ComponentPropsWithoutRef<'h2'>) {
-  const kit = useLiquidGlassKit();
+  const kit = useLiquidGlassOverlayKit();
   if (kit) return <kit.GlassDialogTitle className={className}>{children}</kit.GlassDialogTitle>;
   return (
     <PlainGlassDialogTitle className={className} {...rest}>
@@ -1114,7 +1122,7 @@ export function GlassDialogDescription({
   children,
   ...rest
 }: { className?: string; children?: ReactNode } & ComponentPropsWithoutRef<'p'>) {
-  const kit = useLiquidGlassKit();
+  const kit = useLiquidGlassOverlayKit();
   if (kit) {
     return (
       <kit.GlassDialogDescription className={className}>{children}</kit.GlassDialogDescription>
@@ -1136,7 +1144,7 @@ export function GlassDialogFooter({
   className?: string;
   stack?: boolean;
 }) {
-  const kit = useLiquidGlassKit();
+  const kit = useLiquidGlassOverlayKit();
   if (kit) {
     return (
       <kit.GlassDialogFooter stack={stack} className={className}>
@@ -1154,26 +1162,26 @@ export function GlassDialogFooter({
 }
 
 export function GlassDialogClose(props: GlassDialogCloseProps) {
-  const kit = useLiquidGlassKit();
+  const kit = useLiquidGlassOverlayKit();
   return kit ? <kit.GlassDialogClose {...props} /> : <PlainGlassDialogClose {...props} />;
 }
 
 export function GlassAccordion(props: GlassAccordionProps) {
-  const kit = useLiquidGlassKit();
+  const kit = useLiquidGlassOverlayKit();
   return kit ? <kit.GlassAccordion {...props} /> : <PlainGlassAccordion {...props} />;
 }
 
 export function GlassAccordionItem(props: GlassAccordionItemProps) {
-  const kit = useLiquidGlassKit();
+  const kit = useLiquidGlassOverlayKit();
   return kit ? <kit.GlassAccordionItem {...props} /> : <PlainGlassAccordionItem {...props} />;
 }
 
 export function GlassAccordionTrigger(props: GlassAccordionTriggerProps) {
-  const kit = useLiquidGlassKit();
+  const kit = useLiquidGlassOverlayKit();
   return kit ? <kit.GlassAccordionTrigger {...props} /> : <PlainGlassAccordionTrigger {...props} />;
 }
 
 export function GlassAccordionContent(props: GlassAccordionContentProps) {
-  const kit = useLiquidGlassKit();
+  const kit = useLiquidGlassOverlayKit();
   return kit ? <kit.GlassAccordionContent {...props} /> : <PlainGlassAccordionContent {...props} />;
 }
