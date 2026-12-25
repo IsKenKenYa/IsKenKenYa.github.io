@@ -164,6 +164,7 @@ export default function LandingWorks({
               <GlassCard
                 key={project.slug}
                 surface={cardSurface}
+                adaptive={cardSurface !== 'clear'}
                 className="group flex flex-col overflow-hidden"
               >
                 <div
@@ -190,7 +191,13 @@ export default function LandingWorks({
                   </span>
                 </div>
 
-                <div className="flex flex-1 flex-col justify-between p-5">
+                <div
+                  className={`flex flex-1 flex-col justify-between p-5 ${
+                    cardSurface === 'clear'
+                      ? 'text-white [text-shadow:0_1px_10px_rgba(0,0,0,0.5)]'
+                      : ''
+                  }`}
+                >
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="text-base font-bold tracking-tight">{project.title}</h3>
@@ -210,7 +217,7 @@ export default function LandingWorks({
                     </ul>
                   </div>
 
-                  <div className="mt-5 flex flex-wrap items-center gap-2">
+                  <div className="mt-5 flex flex-wrap items-center gap-2 [text-shadow:none]">
                     <GlassButton
                       asChild
                       size="sm"
@@ -248,19 +255,28 @@ export default function LandingWorks({
 
             <GlassCard
               surface={cardSurface}
+              adaptive={cardSurface !== 'clear'}
               className="flex flex-col items-center justify-center p-7 text-center"
             >
-              <p className="font-mono text-[11px] tracking-widest opacity-80 uppercase">ARCHIVE</p>
-              <h3 className="mt-2 text-lg font-bold">
-                {lang === 'zh' ? '其他与实验作品' : 'More & Experiments'}
-              </h3>
-              <p className="mt-1.5 max-w-xs text-xs leading-5 opacity-85">
-                {lang === 'zh'
-                  ? `查看其余 ${archiveWorks.length} 个早期交付与开源探索项目`
-                  : `Explore ${archiveWorks.length} archived & experimental projects`}
-              </p>
+              <div
+                className={`flex flex-col items-center ${
+                  cardSurface === 'clear'
+                    ? 'text-white [text-shadow:0_1px_10px_rgba(0,0,0,0.5)]'
+                    : ''
+                }`}
+              >
+                <p className="font-mono text-[11px] tracking-widest opacity-80 uppercase">ARCHIVE</p>
+                <h3 className="mt-2 text-lg font-bold">
+                  {lang === 'zh' ? '其他与实验作品' : 'More & Experiments'}
+                </h3>
+                <p className="mt-1.5 max-w-xs text-xs leading-5 opacity-85">
+                  {lang === 'zh'
+                    ? `查看其余 ${archiveWorks.length} 个早期交付与开源探索项目`
+                    : `Explore ${archiveWorks.length} archived & experimental projects`}
+                </p>
+              </div>
 
-              <div className="mt-6">
+              <div className="mt-6 [text-shadow:none]">
                 <GlassDialog>
                   <GlassDialogTrigger
                     size="md"
@@ -311,59 +327,68 @@ export default function LandingWorks({
         <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_1.15fr] lg:items-start">
           <GlassCard
             surface={cardSurface}
+            adaptive={cardSurface !== 'clear'}
             className="rounded-[32px] p-6 sm:p-8"
           >
-            <p className="font-mono text-xs font-semibold tracking-widest text-accent uppercase">
-              ABOUT ME
-            </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight">
-              {lang === 'zh' ? '关于我与工程习惯' : 'About & Craft'}
-            </h2>
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {identityTags.map((tag) => (
-                <li
-                  key={tag}
-                  className="rounded-full border border-current/15 bg-current/8 px-3 py-1 text-xs font-medium"
-                >
-                  {tag}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-5 space-y-3 text-sm leading-7 opacity-85">
-              {lang === 'zh' ? (
-                <>
-                  <p>我是啃啃，常驻福州的全栈与 AI 应用开发者。</p>
-                  <p>
-                    白天的重心在商业级 AI 创作平台的架构演进，业余喜欢做跨平台运维客户端和纯原生远控串流工具——比起概念堆砌，更在意模块边界清晰、首帧瞬时响应与真正顺手的体验。
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p>I’m Ken, a full-stack and AI application developer based in Fuzhou, China.</p>
-                  <p>
-                    By day I architect commercial AI creative platforms; on the side I build cross-platform ops tools and pure-native GPU streaming software focused on crisp boundaries and zero-lag responsiveness.
-                  </p>
-                </>
-              )}
-            </div>
+            <div
+              className={
+                cardSurface === 'clear'
+                  ? 'text-white [text-shadow:0_1px_10px_rgba(0,0,0,0.5)]'
+                  : ''
+              }
+            >
+              <p className="font-mono text-xs font-semibold tracking-widest text-accent uppercase">
+                ABOUT ME
+              </p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight">
+                {lang === 'zh' ? '关于我与工程习惯' : 'About & Craft'}
+              </h2>
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {identityTags.map((tag) => (
+                  <li
+                    key={tag}
+                    className="rounded-full border border-current/15 bg-current/8 px-3 py-1 text-xs font-medium"
+                  >
+                    {tag}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-5 space-y-3 text-sm leading-7 opacity-85">
+                {lang === 'zh' ? (
+                  <>
+                    <p>我是啃啃，常驻福州的全栈与 AI 应用开发者。</p>
+                    <p>
+                      白天的重心在商业级 AI 创作平台的架构演进，业余喜欢做跨平台运维客户端和纯原生远控串流工具——比起概念堆砌，更在意模块边界清晰、首帧瞬时响应与真正顺手的体验。
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>I’m Ken, a full-stack and AI application developer based in Fuzhou, China.</p>
+                    <p>
+                      By day I architect commercial AI creative platforms; on the side I build cross-platform ops tools and pure-native GPU streaming software focused on crisp boundaries and zero-lag responsiveness.
+                    </p>
+                  </>
+                )}
+              </div>
 
-            <div className="mt-6 border-t border-current/15 pt-5">
-              <h3 className="text-base font-bold">{ctaTitle}</h3>
-              <p className="mt-1 text-xs leading-5 opacity-85">{ctaDesc}</p>
-              <div className="mt-4 flex flex-wrap items-center gap-2.5">
-                <GlassButton asChild size="md" material="tinted" className="bg-sky-600 text-white">
-                  <Link href={resumeUrl}>
-                    {openResumeLabel}
-                  </Link>
-                </GlassButton>
-                <GlassButton
-                  size="md"
-                  material="tinted"
-                  className="bg-neutral-900/85 text-white dark:bg-white/90 dark:text-neutral-900 [[data-glass-tone=dark]_&]:bg-white/90 [[data-glass-tone=dark]_&]:text-neutral-900"
-                  onClick={copyEmail}
-                >
-                  {email}
-                </GlassButton>
+              <div className="mt-6 border-t border-current/15 pt-5">
+                <h3 className="text-base font-bold">{ctaTitle}</h3>
+                <p className="mt-1 text-xs leading-5 opacity-85">{ctaDesc}</p>
+                <div className="mt-4 flex flex-wrap items-center gap-2.5 [text-shadow:none]">
+                  <GlassButton asChild size="md" material="tinted" className="bg-sky-600 text-white">
+                    <Link href={resumeUrl}>
+                      {openResumeLabel}
+                    </Link>
+                  </GlassButton>
+                  <GlassButton
+                    size="md"
+                    material="tinted"
+                    className="bg-neutral-900/85 text-white dark:bg-white/90 dark:text-neutral-900 [[data-glass-tone=dark]_&]:bg-white/90 [[data-glass-tone=dark]_&]:text-neutral-900"
+                    onClick={copyEmail}
+                  >
+                    {email}
+                  </GlassButton>
+                </div>
               </div>
             </div>
           </GlassCard>

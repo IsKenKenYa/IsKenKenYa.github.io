@@ -257,6 +257,7 @@ export default function LandingHero({
               <GlassCard
                 key={metric.label}
                 surface={cardSurface}
+                adaptive={cardSurface !== 'clear'}
                 className="relative p-5"
               >
                 {i === 0 && (
@@ -264,18 +265,33 @@ export default function LandingHero({
                     2026
                   </span>
                 )}
-                <dt className="text-xs font-medium opacity-85">{metric.label}</dt>
-                <dd className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{metric.value}</dd>
-                <dd className="mt-1.5 text-[11px] leading-4 opacity-85">{metric.detail}</dd>
+                <div
+                  className={
+                    cardSurface === 'clear'
+                      ? 'text-white [text-shadow:0_1px_12px_rgba(0,0,0,0.52)]'
+                      : ''
+                  }
+                >
+                  <dt className="text-xs font-medium opacity-85">{metric.label}</dt>
+                  <dd className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{metric.value}</dd>
+                  <dd className="mt-1.5 text-[11px] leading-4 opacity-85">{metric.detail}</dd>
+                </div>
               </GlassCard>
             ))}
           </dl>
 
           <GlassCard
             surface={cardSurface}
+            adaptive={cardSurface !== 'clear'}
             className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div className="min-w-0">
+            <div
+              className={`min-w-0 ${
+                cardSurface === 'clear'
+                  ? 'text-white [text-shadow:0_1px_12px_rgba(0,0,0,0.5)]'
+                  : ''
+              }`}
+            >
               <p className="text-xs font-semibold">
                 {lang === 'zh' ? '液态玻璃卡片材质' : 'Liquid Glass Card Surface'}
               </p>
